@@ -68,6 +68,7 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Sessions render in batches.** `dashboard.tsx:SESSION_PAGE`: 40 at first, then more as the list scrolls, because thousands of cards at once are slow.
 * **Drag state stays out of React state.** `dashboard.tsx:DragStore`: only the cards a drag touches re-render. Each card subscribes to its own slice.
 * **Card callbacks are stable.** `dashboard.tsx:SessionManager` (`cardActions`): one object always calls the latest closures, so memoized cards are not re-rendered by a new handler.
+* **A running restore disables its Restore control.** `dashboard.tsx:SessionManager` (`restoringIds`): the session being restored or switched to shows its Restore and Restore options disabled until the worker answers, so the control says the action is in flight. A set holds the ids, so a second session's restore finishing does not re-enable the first. Other sessions keep their controls.
 * **Links are saved only by drops on a session.** `dashboard.tsx:SessionManager` (the window drop listener): a stray drop elsewhere is swallowed, so the page does not navigate to the link.
 * **Reconcile on each saved state only.** `dashboard.tsx:SessionManager`: changing the folder filter does not re-run the reconcile.
 * **The keyboard moves a session.** `dashboard.tsx:moveGroup`: one step up or down in the list as shown, as the alternative to dragging.
