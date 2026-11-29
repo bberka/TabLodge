@@ -16,10 +16,20 @@ private const val DEEP_LINK_SCHEME = "tablodge"
 private const val FOCUS_WAIT_MS = 2000L
 
 class QuickTilesModule : Module() {
+  private var deliveredToRunningActivity = false
+
   override fun definition() = ModuleDefinition {
     Name("QuickTiles")
 
+    OnNewIntent {
+      deliveredToRunningActivity = true
+    }
+
     Function("launchedByIntent") {
+      if (deliveredToRunningActivity) {
+        return@Function false
+      }
+
       val intent = appContext.currentActivity?.intent ?: return@Function false
       intent.action == Intent.ACTION_SEND ||
         intent.action == Intent.ACTION_SEND_MULTIPLE ||
