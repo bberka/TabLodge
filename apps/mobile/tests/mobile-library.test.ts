@@ -452,6 +452,36 @@ describe('several bookmarks', () => {
 			'c2',
 		);
 	});
+
+	test('restores an unfiled bookmark under Unfiled, where it was', () => {
+		const store = build();
+		const unfiled = {
+			...store,
+			bookmarks: [
+				{...store.bookmarks[0], id: 'u0', columnId: 'gone'},
+				{...store.bookmarks[1], id: 'u1', columnId: 'gone'},
+				store.bookmarks[1],
+				{...store.bookmarks[2], id: 'u2', columnId: 'gone'},
+			],
+		};
+		const picked = new Set(['u1', 'u2']);
+		const back = restoreBookmarks(
+			removeBookmarks(unfiled, picked, NOW),
+			removedBookmarks(unfiled, picked),
+			['n1', 'n2'],
+			NOW + 1,
+		);
+		assert.deepEqual(
+			bookmarksIn(back, BOOKMARK_UNFILED_ID).map((bookmark) => bookmark.id),
+			['u0', 'n1', 'n2'],
+		);
+		assert.deepEqual(
+			back.bookmarks
+				.filter((bookmark) => bookmark.id === 'n1' || bookmark.id === 'n2')
+				.map((bookmark) => bookmark.columnId),
+			['gone', 'gone'],
+		);
+	});
 });
 
 describe('splitShared', () => {

@@ -359,6 +359,7 @@ describe('the trash during an import', () => {
 				kind: 'bookmark',
 				bookmark: bookmark('b1', 'https://bookmark.example/'),
 				after: null,
+				hadColumn: true,
 			},
 			{
 				kind: 'column',
