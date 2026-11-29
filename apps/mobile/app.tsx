@@ -90,7 +90,7 @@ import {startPageCopies} from './src/library/page-copies';
 import {ReaderHost} from './src/screens/copy/reader';
 import {ImageViewerHost} from './src/screens/image/viewer';
 import {startSavedImages} from './src/library/saved-images';
-import {readClipboard} from './modules/quick-tiles';
+import {launchedByIntent, readClipboard} from './modules/quick-tiles';
 
 type Tab = 'bookmarks' | 'sessions' | 'settings';
 const TABS: Array<BarTab<Tab>> = [
@@ -108,9 +108,6 @@ const TABS: Array<BarTab<Tab>> = [
 		active: 'settings',
 	},
 ];
-
-const BOOT = Date.now();
-const COLD_MS = 6000;
 
 type Draft = {
 	key: number;
@@ -345,7 +342,7 @@ function Main() {
 		}
 
 		const share: IncomingShare = shareIntent;
-		const quick = Date.now() - BOOT < COLD_MS;
+		const quick = launchedByIntent();
 		claimRoute(quick ? 'bookmarks' : undefined);
 		resetShareIntent();
 		void openShare(readShare(share), quick).finally(() => {
@@ -368,7 +365,7 @@ function Main() {
 				return;
 			}
 
-			const quick = Date.now() - BOOT < COLD_MS;
+			const quick = launchedByIntent();
 			const parts = splitShared(await readClipboard());
 			if (opening !== openingRef.current) {
 				return;
