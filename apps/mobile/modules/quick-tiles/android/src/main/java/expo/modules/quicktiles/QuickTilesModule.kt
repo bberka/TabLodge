@@ -16,6 +16,10 @@ class QuickTilesModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("QuickTiles")
 
+    Function("launchedByIntent") {
+      ActivityLaunch.byIntent
+    }
+
     // The clipboard's text once the app's window has focus, or null when it is empty or Android refuses.
     AsyncFunction("clipboardText") { promise: Promise ->
       val activity = appContext.currentActivity
