@@ -3,37 +3,21 @@ package expo.modules.quicktiles
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.view.ViewTreeObserver
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-
-private const val DEEP_LINK_SCHEME = "tablodge"
 
 // Android 10 and newer hand the clipboard only to the app whose window has focus, which comes a moment after a tile
 // brings the app forward. Past this wait the read is tried anyway, for when a dialog's window holds the focus.
 private const val FOCUS_WAIT_MS = 2000L
 
 class QuickTilesModule : Module() {
-  private var deliveredToRunningActivity = false
-
   override fun definition() = ModuleDefinition {
     Name("QuickTiles")
 
-    OnNewIntent {
-      deliveredToRunningActivity = true
-    }
-
     Function("launchedByIntent") {
-      if (deliveredToRunningActivity) {
-        return@Function false
-      }
-
-      val intent = appContext.currentActivity?.intent ?: return@Function false
-      intent.action == Intent.ACTION_SEND ||
-        intent.action == Intent.ACTION_SEND_MULTIPLE ||
-        (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == DEEP_LINK_SCHEME)
+      ActivityLaunch.byIntent
     }
 
     // The clipboard's text once the app's window has focus, or null when it is empty or Android refuses.
