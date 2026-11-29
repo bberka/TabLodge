@@ -2,7 +2,7 @@ import {requireOptionalNativeModule} from 'expo';
 
 type OpenLinksModule = {
 	addListener: (
-		name: 'screenOff',
+		name: 'screenOff' | 'keyboard',
 		callback: () => void,
 	) => {remove: () => void};
 	openAll: (urls: string[], how: string, packageName: string | null) => boolean;
@@ -53,4 +53,17 @@ export function onScreenOff(callback: () => void): (() => void) | false {
 
 export function nativeKeyboardHeight(): number | undefined {
 	return native?.keyboardHeight();
+}
+
+export function onKeyboardInsetsChange(
+	callback: () => void,
+): (() => void) | false {
+	if (!native) {
+		return false;
+	}
+
+	const subscription = native.addListener('keyboard', callback);
+	return () => {
+		subscription.remove();
+	};
 }

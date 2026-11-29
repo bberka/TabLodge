@@ -13,6 +13,9 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,6 +29,35 @@ import expo.modules.kotlin.modules.ModuleDefinition
  */
 class OpenLinksModule : Module() {
   private var screenOffReceiver: BroadcastReceiver? = null
+  private var insetsProbe: View? = null
+  private var lastImeHeight = 0.0
+
+  private fun imeHeight(activity: Activity, insets: WindowInsetsCompat): Double {
+    if (!insets.isVisible(WindowInsetsCompat.Type.ime())) {
+      return 0.0
+    }
+    return insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density
+  }
+
+  private fun watchIme() {
+    if (insetsProbe != null) {
+      return
+    }
+    val activity = appContext.currentActivity ?: return
+    val content = activity.window.decorView.findViewById<ViewGroup>(android.R.id.content) ?: return
+    val probe = View(activity)
+    content.addView(probe, 0, FrameLayout.LayoutParams(0, 0))
+    ViewCompat.setOnApplyWindowInsetsListener(probe) { _, insets ->
+      val height = imeHeight(activity, insets)
+      if (height != lastImeHeight) {
+        lastImeHeight = height
+        sendEvent("keyboard", mapOf<String, Any>())
+      }
+      insets
+    }
+    ViewCompat.requestApplyInsets(probe)
+    insetsProbe = probe
+  }
 
   // An app's icon as a 96 pixel PNG in base64, drawn whatever kind of drawable it is (launcher icons are adaptive).
   private fun iconBase64(drawable: Drawable, size: Int = 96): String {
@@ -62,8 +94,9 @@ class OpenLinksModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OpenLinks")
 
-    // Tells the app when the screen turns off, which is when the phone locks, so the private library can lock too.
-    Events("screenOff")
+    // Tells the app when the screen turns off, which is when the phone locks, so the private library can lock too,
+    // and when the keyboard's share of the window insets changes.
+    Events("screenOff", "keyboard")
 
     OnCreate {
       val context = appContext.reactContext
@@ -81,6 +114,16 @@ class OpenLinksModule : Module() {
         }
         screenOffReceiver = receiver
       }
+      watchIme()
+    }
+
+    OnActivityEntersForeground {
+      watchIme()
+    }
+
+    OnActivityDestroys {
+      insetsProbe = null
+      lastImeHeight = 0.0
     }
 
     OnDestroy {
@@ -93,10 +136,10 @@ class OpenLinksModule : Module() {
     Function("keyboardHeight") {
       val activity = appContext.currentActivity
       val insets = activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it) }
-      if (activity == null || insets == null || !insets.isVisible(WindowInsetsCompat.Type.ime())) {
+      if (activity == null || insets == null) {
         0.0
       } else {
-        insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density.toDouble()
+        imeHeight(activity, insets)
       }
     }
 

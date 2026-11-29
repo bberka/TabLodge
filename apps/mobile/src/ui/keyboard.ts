@@ -7,18 +7,16 @@ import {
 	Keyboard,
 	TextInput,
 } from 'react-native';
-import {nativeKeyboardHeight} from '../../modules/open-links';
+import {
+	nativeKeyboardHeight,
+	onKeyboardInsetsChange,
+} from '../../modules/open-links';
 import {motion} from './motion';
 
 const VERIFY_AFTER_MS = 500;
 
-const SNAP_AFTER_MS = 400;
-
-const POLL_MS = 500;
-
 let height = 0;
 let watching = false;
-let poller: ReturnType<typeof setInterval> | undefined;
 const listeners = new Set<() => void>();
 const inset = new Animated.Value(0);
 
@@ -32,13 +30,6 @@ function setHeight(next: number): void {
 		listener();
 	}
 
-	if (next > 0 && poller === undefined) {
-		poller = setInterval(settleKeyboard, POLL_MS);
-	} else if (next === 0 && poller !== undefined) {
-		clearInterval(poller);
-		poller = undefined;
-	}
-
 	inset.stopAnimation();
 	Animated.timing(inset, {
 		toValue: next,
@@ -46,11 +37,6 @@ function setHeight(next: number): void {
 		easing: Easing.out(Easing.cubic),
 		useNativeDriver: false,
 	}).start();
-	setTimeout(() => {
-		if (height === next) {
-			inset.setValue(next);
-		}
-	}, SNAP_AFTER_MS);
 }
 
 function watch(): void {
@@ -80,6 +66,9 @@ function watch(): void {
 	Keyboard.addListener('keyboardDidHide', () => {
 		setHeight(0);
 		verify();
+	});
+	onKeyboardInsetsChange(() => {
+		settleKeyboard();
 	});
 }
 
