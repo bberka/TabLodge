@@ -357,7 +357,9 @@ export function SessionManager({
 		group: Session;
 		tab: SavedTabRecord;
 	} | null>(null);
-	const [restoringIds, setRestoringIds] = useState(() => new Set<string>());
+	const [restoringCounts, setRestoringCounts] = useState(
+		() => new Map<string, number>(),
+	);
 	const [importOpen, setImportOpen] = useState(false);
 	const {openShare, shareDialog} = useShareDialog(showStatus);
 	const dragItemRef = useRef<DragItem | null>(null);
@@ -839,10 +841,11 @@ export function SessionManager({
 	}
 
 	function markRestoring(groupId: string, restoring: boolean) {
-		setRestoringIds((ids) => {
-			const next = new Set(ids);
-			if (restoring) {
-				next.add(groupId);
+		setRestoringCounts((counts) => {
+			const next = new Map(counts);
+			const count = (next.get(groupId) ?? 0) + (restoring ? 1 : -1);
+			if (count > 0) {
+				next.set(groupId, count);
 			} else {
 				next.delete(groupId);
 			}
@@ -2101,7 +2104,7 @@ export function SessionManager({
 											selectedTabsForDrag={selectedTabsForDrag}
 											selectionActive={selected.size > 0}
 											canSwitch={canSwitch}
-											restoring={restoringIds.has(group.id)}
+											restoring={restoringCounts.has(group.id)}
 											actions={cardActions}
 											dragStore={dragStore}
 										/>
