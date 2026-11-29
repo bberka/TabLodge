@@ -83,9 +83,7 @@ export function settleKeyboard(): void {
 		return;
 	}
 
-	if (height > 0 && actual === 0) {
-		setHeight(0);
-	} else if (height === 0 && actual > 0) {
+	if (actual !== height) {
 		setHeight(actual);
 	}
 }

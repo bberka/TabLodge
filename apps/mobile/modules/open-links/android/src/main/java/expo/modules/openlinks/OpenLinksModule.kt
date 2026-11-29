@@ -37,7 +37,7 @@ class OpenLinksModule : Module() {
     if (!insets.isVisible(WindowInsetsCompat.Type.ime())) {
       return 0.0
     }
-    return insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density
+    return insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density.toDouble()
   }
 
   private fun watchIme() {
