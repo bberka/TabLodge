@@ -357,8 +357,7 @@ export function SessionManager({
 		group: Session;
 		tab: SavedTabRecord;
 	} | null>(null);
-	// eslint-disable-next-line @eslint-react/use-state -- write-only on purpose
-	const [, setBusy] = useState('');
+	const [restoringIds, setRestoringIds] = useState(() => new Set<string>());
 	const [importOpen, setImportOpen] = useState(false);
 	const {openShare, shareDialog} = useShareDialog(showStatus);
 	const dragItemRef = useRef<DragItem | null>(null);
@@ -839,6 +838,19 @@ export function SessionManager({
 		return selectedSources;
 	}
 
+	function markRestoring(groupId: string, restoring: boolean) {
+		setRestoringIds((ids) => {
+			const next = new Set(ids);
+			if (restoring) {
+				next.add(groupId);
+			} else {
+				next.delete(groupId);
+			}
+
+			return next;
+		});
+	}
+
 	async function restoreGroup(
 		group: Session,
 		forceRemove = false,
@@ -850,14 +862,14 @@ export function SessionManager({
 			requestedMode || (event?.ctrlKey || event?.metaKey ? 'keep' : undefined);
 		const restoreTarget =
 			requestedTarget ?? (event?.shiftKey ? 'always-new-window' : undefined);
-		setBusy(`restore:${group.id}`);
+		markRestoring(group.id, true);
 		const result = await send('RESTORE_GROUP', {
 			groupId: group.id,
 			forceRemove,
 			restoreMode,
 			restoreTarget,
 		});
-		setBusy('');
+		markRestoring(group.id, false);
 		if (!result?.ok) {
 			showStatus(result?.error || 'Could not restore this session.', true);
 			return;
@@ -887,9 +899,9 @@ export function SessionManager({
 	}
 
 	async function switchToGroup(group: Session) {
-		setBusy(`restore:${group.id}`);
+		markRestoring(group.id, true);
 		const result = await send('SWITCH_WORKSPACE', {groupId: group.id});
-		setBusy('');
+		markRestoring(group.id, false);
 		if (!result?.ok) {
 			showStatus(result?.error || 'Could not switch to this session.', true);
 			await reload();
@@ -2089,6 +2101,7 @@ export function SessionManager({
 											selectedTabsForDrag={selectedTabsForDrag}
 											selectionActive={selected.size > 0}
 											canSwitch={canSwitch}
+											restoring={restoringIds.has(group.id)}
 											actions={cardActions}
 											dragStore={dragStore}
 										/>
@@ -2726,6 +2739,7 @@ type GroupCardProps = {
 	selectedTabsForDrag: SavedTabRecord[];
 	selectionActive: boolean;
 	canSwitch: boolean;
+	restoring: boolean;
 	actions: CardActions;
 	dragStore: DragStore;
 };
@@ -2747,6 +2761,7 @@ const GroupCard = memo(
 		selectedTabsForDrag,
 		selectionActive,
 		canSwitch,
+		restoring,
 		actions: handlers,
 		dragStore,
 	}: GroupCardProps) => {
@@ -3304,6 +3319,7 @@ const GroupCard = memo(
 										size="sm"
 										variant={isExpanded ? 'default' : 'secondary'}
 										className="rounded-r-none"
+										disabled={restoring}
 										onClick={(event) => onRestore(event)}
 									>
 										<RotateCcw />
@@ -3318,6 +3334,7 @@ const GroupCard = memo(
 												className="w-7 rounded-l-none border-l border-background/40 px-0"
 												title="Restore options"
 												aria-label={`Restore options for ${name}`}
+												disabled={restoring}
 											>
 												<ChevronDown />
 											</Button>
