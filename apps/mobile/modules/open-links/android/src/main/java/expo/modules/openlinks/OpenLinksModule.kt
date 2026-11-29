@@ -138,8 +138,10 @@ class OpenLinksModule : Module() {
       screenOffReceiver?.let { appContext.reactContext?.unregisterReceiver(it) }
       screenOffReceiver = null
       insetsProbe?.let { probe ->
-        ViewCompat.setOnApplyWindowInsetsListener(probe, null)
-        (probe.parent as? ViewGroup)?.removeView(probe)
+        probe.post {
+          ViewCompat.setOnApplyWindowInsetsListener(probe, null)
+          (probe.parent as? ViewGroup)?.removeView(probe)
+        }
       }
       insetsProbe = null
       lastImeHeight = 0.0
