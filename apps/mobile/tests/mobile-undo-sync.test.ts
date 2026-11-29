@@ -343,6 +343,7 @@ describe('the trash restores what was deleted and synced', () => {
 			kind: 'bookmark',
 			bookmark: removed.bookmark,
 			after: removed.after,
+			hadColumn: removed.hadColumn,
 		});
 		await edit(phone, extension, (s) =>
 			removeBookmarks(s, new Set(['b2']), clock),

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
 import {afterEach, beforeEach, describe, test, vi} from 'vite-plus/test';
+import {BOOKMARK_UNFILED_ID} from '../../extension/src/shared/bookmark-rules';
 import {SENT_COLUMN_ID} from '../../extension/src/shared/send-to-private';
 import {SYNC_CONFIG_KEY} from '../../extension/src/shared/sync/client';
-import {addBookmark, addColumn, deleteColumn} from '../src/library/board-edits';
+import {
+	addBookmark,
+	addColumn,
+	bookmarksIn,
+	deleteColumn,
+} from '../src/library/board-edits';
 import {addSession, renameSession} from '../src/library/session-edits';
 import type * as RegularModule from '../src/library/library-store';
 import type * as PrivateModule from '../src/private/private-library';
@@ -113,6 +119,18 @@ async function withRegularLinks(app: App) {
 		),
 	);
 	return app.regular.getLibrary();
+}
+
+async function withUnfiledBookmark(app: App) {
+	const regular = await withRegularLinks(app);
+	const bookmarkId = regular.bookmarks[0].id;
+	await app.regular.editRegular((store) => ({
+		...store,
+		bookmarks: store.bookmarks.map((entry) =>
+			entry.id === bookmarkId ? {...entry, columnId: 'gone-column'} : entry,
+		),
+	}));
+	return bookmarkId;
 }
 
 const pending = () => memory.get(PENDING_KEY);
@@ -343,6 +361,31 @@ describe('Send to private storage on the phone', () => {
 				.bookmarks.map((entry) => entry.url)
 				.toSorted(),
 			['https://first.example/', 'https://second.example/'],
+		);
+	});
+
+	test('Undo of sending an unfiled bookmark leaves it unfiled', async () => {
+		const app = await startApp();
+		await app.privateLibrary.setupPrivate(PASSWORD);
+		const bookmarkId = await withUnfiledBookmark(app);
+
+		assert.equal(
+			await app.send.sendToPrivate([{kind: 'bookmark', bookmarkId}]),
+			true,
+		);
+		const undone = lastSnack()?.action?.run();
+		lastSnack()?.action?.closed?.();
+		await undone;
+
+		const back = app.regular
+			.getLibrary()
+			.bookmarks.find((entry) => entry.url === SECRET);
+		assert.equal(back?.columnId, 'gone-column');
+		assert.equal(
+			bookmarksIn(app.regular.getLibrary(), BOOKMARK_UNFILED_ID).some(
+				(entry) => entry.url === SECRET,
+			),
+			true,
 		);
 	});
 

@@ -38,7 +38,12 @@ type Details =
 			sessionName: string;
 			folderId: string;
 	  }
-	| {kind: 'bookmark'; bookmark: Bookmark; after: string | null}
+	| {
+			kind: 'bookmark';
+			bookmark: Bookmark;
+			after: string | null;
+			hadColumn: boolean;
+	  }
 	| {kind: 'column'; column: BookmarkColumn; bookmarks: Bookmark[]}
 	| {kind: 'folder'; folder: Folder; sessionIds: string[]};
 
@@ -94,6 +99,7 @@ const entryFor = (
 					columnId: details.bookmark.columnId,
 					prevId: details.after,
 					nextId: null,
+					hadColumn: details.hadColumn,
 				},
 			};
 		}
@@ -168,6 +174,7 @@ function fromEarlier(value: unknown): TrashEntry | undefined {
 						kind: 'bookmark',
 						bookmark: value.bookmark as Bookmark,
 						after: typeof value.after === 'string' ? value.after : null,
+						hadColumn: value.hadColumn !== false,
 					}
 				: undefined;
 			break;
@@ -428,9 +435,12 @@ export function restoreEntry(
 				return failed(store, 'That bookmark could not be restored.');
 			}
 
-			const columnGone = !columnIds.has(
-				typeof data.columnId === 'string' ? data.columnId : bookmark.columnId,
-			);
+			const hadColumn = data.hadColumn !== false;
+			const columnGone =
+				hadColumn &&
+				!columnIds.has(
+					typeof data.columnId === 'string' ? data.columnId : bookmark.columnId,
+				);
 			const original = {
 				...bookmark,
 				columnId:
@@ -452,7 +462,7 @@ export function restoreEntry(
 			return {
 				store: restoreBookmarks(
 					store,
-					[{bookmark: original, after: before}],
+					[{bookmark: original, after: before, hadColumn}],
 					[newId()],
 					now,
 				),

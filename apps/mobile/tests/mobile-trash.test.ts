@@ -83,7 +83,14 @@ describe('trash list', () => {
 		);
 		const both = addToTrash(
 			first,
-			[{kind: 'bookmark', bookmark: bookmark('b1', 'c1'), after: null}],
+			[
+				{
+					kind: 'bookmark',
+					bookmark: bookmark('b1', 'c1'),
+					after: null,
+					hadColumn: true,
+				},
+			],
 			['t9'],
 			NOW + 1,
 		);
@@ -269,7 +276,12 @@ describe('trash in the shape every device shares', () => {
 					folderId: 'f1',
 				},
 				{kind: 'folder', folder: folder('f1'), sessionIds: []},
-				{kind: 'bookmark', bookmark: bookmark('b', 'c1'), after: null},
+				{
+					kind: 'bookmark',
+					bookmark: bookmark('b', 'c1'),
+					after: null,
+					hadColumn: true,
+				},
 				{kind: 'column', column: column('c1'), bookmarks: []},
 			],
 			['a', 'b', 'c', 'd', 'e'],
@@ -530,7 +542,12 @@ describe('restoring from the trash', () => {
 		};
 		const result = restoreEntry(
 			store,
-			trashed({kind: 'bookmark', bookmark: bookmark('m', 'c1'), after: 'x'}),
+			trashed({
+				kind: 'bookmark',
+				bookmark: bookmark('m', 'c1'),
+				after: 'x',
+				hadColumn: true,
+			}),
 			() => 'fresh',
 			NOW,
 		);
@@ -545,12 +562,50 @@ describe('restoring from the trash', () => {
 		const store = {...emptyStore(1), bookmarkColumns: [column('c2')]};
 		const result = restoreEntry(
 			store,
-			trashed({kind: 'bookmark', bookmark: bookmark('m', 'gone'), after: null}),
+			trashed({
+				kind: 'bookmark',
+				bookmark: bookmark('m', 'gone'),
+				after: null,
+				hadColumn: true,
+			}),
 			() => 'fresh',
 			NOW,
 		);
 		assert.equal(result.store.bookmarks[0].columnId, 'c2');
 		assert.match(result.note ?? '', /column is gone/);
+	});
+
+	test('an unfiled bookmark comes back unfiled, where it was', () => {
+		const store = {
+			...emptyStore(1),
+			bookmarkColumns: [column('c1')],
+			bookmarks: [
+				bookmark('u0', 'gone'),
+				bookmark('x', 'c1'),
+				bookmark('u2', 'gone'),
+			],
+		};
+		const result = restoreEntry(
+			store,
+			trashed({
+				kind: 'bookmark',
+				bookmark: bookmark('m', 'gone'),
+				after: 'u0',
+				hadColumn: false,
+			}),
+			() => 'fresh',
+			NOW,
+		);
+		assert.deepEqual(
+			result.store.bookmarks.map((entry) => [entry.id, entry.columnId]),
+			[
+				['u0', 'gone'],
+				['fresh', 'gone'],
+				['x', 'c1'],
+				['u2', 'gone'],
+			],
+		);
+		assert.equal(result.note, undefined);
 	});
 
 	test('a column returns with the bookmarks it held', () => {

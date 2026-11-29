@@ -334,22 +334,26 @@ export function moveBookmarks(
 	return {...store, bookmarks: [...rest, ...moved], updatedAt: now};
 }
 
-export type RemovedBookmark = {bookmark: Bookmark; after: string | null};
+export type RemovedBookmark = {
+	bookmark: Bookmark;
+	after: string | null;
+	hadColumn: boolean;
+};
 
 export function removedBookmarks(
 	store: Store,
 	ids: ReadonlySet<string>,
 ): RemovedBookmark[] {
+	const known = new Set(store.bookmarkColumns.map((column) => column.id));
 	const removed: RemovedBookmark[] = [];
 	const lastKept = new Map<string, string>();
 	for (const bookmark of store.bookmarks) {
+		const hadColumn = known.has(bookmark.columnId);
+		const group = hadColumn ? bookmark.columnId : BOOKMARK_UNFILED_ID;
 		if (ids.has(bookmark.id)) {
-			removed.push({
-				bookmark,
-				after: lastKept.get(bookmark.columnId) ?? null,
-			});
+			removed.push({bookmark, after: lastKept.get(group) ?? null, hadColumn});
 		} else {
-			lastKept.set(bookmark.columnId, bookmark.id);
+			lastKept.set(group, bookmark.id);
 		}
 	}
 
@@ -365,19 +369,21 @@ export function restoreBookmarks(
 	const known = new Set(store.bookmarkColumns.map((column) => column.id));
 	const bookmarks = [...store.bookmarks];
 	const lastBehind = new Map<string, string>();
-	for (const [index, {bookmark, after}] of removed.entries()) {
-		const moved = !known.has(bookmark.columnId);
-		const columnId = moved
+	for (const [index, {bookmark, after, hadColumn}] of removed.entries()) {
+		const columnGone = hadColumn && !known.has(bookmark.columnId);
+		const columnId = columnGone
 			? (store.bookmarkColumns[0]?.id ?? bookmark.columnId)
 			: bookmark.columnId;
+		const unfiled = !columnGone && !known.has(columnId);
+		const group = unfiled ? BOOKMARK_UNFILED_ID : columnId;
 		const restored = {...bookmark, id: newIds[index], columnId, updatedAt: now};
-		const key = `${columnId}\n${moved ? '' : (after ?? '')}`;
-		const behind = lastBehind.get(key) ?? (moved ? null : after);
+		const key = `${group}\n${columnGone ? '' : (after ?? '')}`;
+		const behind = lastBehind.get(key) ?? (columnGone ? null : after);
 		const anchor = behind
 			? bookmarks.findIndex((entry) => entry.id === behind)
 			: -1;
-		const firstInColumn = bookmarks.findIndex(
-			(entry) => entry.columnId === columnId,
+		const firstInColumn = bookmarks.findIndex((entry) =>
+			unfiled ? !known.has(entry.columnId) : entry.columnId === columnId,
 		);
 		let at = bookmarks.length;
 		if (anchor !== -1) {
