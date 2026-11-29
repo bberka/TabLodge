@@ -14,6 +14,8 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -44,20 +46,25 @@ class OpenLinksModule : Module() {
     if (insetsProbe != null) {
       return
     }
-    val activity = appContext.currentActivity ?: return
-    val content = activity.window.decorView.findViewById<ViewGroup>(android.R.id.content) ?: return
-    val probe = View(activity)
-    content.addView(probe, 0, FrameLayout.LayoutParams(0, 0))
-    ViewCompat.setOnApplyWindowInsetsListener(probe) { _, insets ->
-      val height = imeHeight(activity, insets)
-      if (height != lastImeHeight) {
-        lastImeHeight = height
-        sendEvent("keyboard", mapOf<String, Any>())
+    Handler(Looper.getMainLooper()).post {
+      if (insetsProbe != null) {
+        return@post
       }
-      insets
+      val activity = appContext.currentActivity ?: return@post
+      val content = activity.window.decorView.findViewById<ViewGroup>(android.R.id.content) ?: return@post
+      val probe = View(activity)
+      content.addView(probe, 0, FrameLayout.LayoutParams(0, 0))
+      ViewCompat.setOnApplyWindowInsetsListener(probe) { _, insets ->
+        val height = imeHeight(activity, insets)
+        if (height != lastImeHeight) {
+          lastImeHeight = height
+          sendEvent("keyboard", mapOf<String, Any>())
+        }
+        insets
+      }
+      ViewCompat.requestApplyInsets(probe)
+      insetsProbe = probe
     }
-    ViewCompat.requestApplyInsets(probe)
-    insetsProbe = probe
   }
 
   // An app's icon as a 96 pixel PNG in base64, drawn whatever kind of drawable it is (launcher icons are adaptive).
@@ -130,6 +137,12 @@ class OpenLinksModule : Module() {
     OnDestroy {
       screenOffReceiver?.let { appContext.reactContext?.unregisterReceiver(it) }
       screenOffReceiver = null
+      insetsProbe?.let { probe ->
+        ViewCompat.setOnApplyWindowInsetsListener(probe, null)
+        (probe.parent as? ViewGroup)?.removeView(probe)
+      }
+      insetsProbe = null
+      lastImeHeight = 0.0
     }
 
     // How much of the screen's bottom the on-screen keyboard covers right now, in dp (0 while it is closed). It is read
