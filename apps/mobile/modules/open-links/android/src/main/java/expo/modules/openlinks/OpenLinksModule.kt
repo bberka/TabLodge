@@ -1,5 +1,6 @@
 package expo.modules.openlinks
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,6 +14,11 @@ import android.util.Base64
 import java.io.ByteArrayOutputStream
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -26,6 +32,40 @@ import expo.modules.kotlin.modules.ModuleDefinition
  */
 class OpenLinksModule : Module() {
   private var screenOffReceiver: BroadcastReceiver? = null
+  private var insetsProbe: View? = null
+  private var lastImeHeight = 0.0
+
+  private fun imeHeight(activity: Activity, insets: WindowInsetsCompat): Double {
+    if (!insets.isVisible(WindowInsetsCompat.Type.ime())) {
+      return 0.0
+    }
+    return insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density.toDouble()
+  }
+
+  private fun watchIme() {
+    if (insetsProbe != null) {
+      return
+    }
+    Handler(Looper.getMainLooper()).post {
+      if (insetsProbe != null) {
+        return@post
+      }
+      val activity = appContext.currentActivity ?: return@post
+      val content = activity.window.decorView.findViewById<ViewGroup>(android.R.id.content) ?: return@post
+      val probe = View(activity)
+      content.addView(probe, 0, FrameLayout.LayoutParams(0, 0))
+      ViewCompat.setOnApplyWindowInsetsListener(probe) { _, insets ->
+        val height = imeHeight(activity, insets)
+        if (height != lastImeHeight) {
+          lastImeHeight = height
+          sendEvent("keyboard", mapOf<String, Any>())
+        }
+        insets
+      }
+      ViewCompat.requestApplyInsets(probe)
+      insetsProbe = probe
+    }
+  }
 
   // An app's icon as a 96 pixel PNG in base64, drawn whatever kind of drawable it is (launcher icons are adaptive).
   private fun iconBase64(drawable: Drawable, size: Int = 96): String {
@@ -62,8 +102,9 @@ class OpenLinksModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("OpenLinks")
 
-    // Tells the app when the screen turns off, which is when the phone locks, so the private library can lock too.
-    Events("screenOff")
+    // Tells the app when the screen turns off, which is when the phone locks, so the private library can lock too,
+    // and when the keyboard's share of the window insets changes.
+    Events("screenOff", "keyboard")
 
     OnCreate {
       val context = appContext.reactContext
@@ -81,11 +122,29 @@ class OpenLinksModule : Module() {
         }
         screenOffReceiver = receiver
       }
+      watchIme()
+    }
+
+    OnActivityEntersForeground {
+      watchIme()
+    }
+
+    OnActivityDestroys {
+      insetsProbe = null
+      lastImeHeight = 0.0
     }
 
     OnDestroy {
       screenOffReceiver?.let { appContext.reactContext?.unregisterReceiver(it) }
       screenOffReceiver = null
+      insetsProbe?.let { probe ->
+        probe.post {
+          ViewCompat.setOnApplyWindowInsetsListener(probe, null)
+          (probe.parent as? ViewGroup)?.removeView(probe)
+        }
+      }
+      insetsProbe = null
+      lastImeHeight = 0.0
     }
 
     // How much of the screen's bottom the on-screen keyboard covers right now, in dp (0 while it is closed). It is read
@@ -93,10 +152,10 @@ class OpenLinksModule : Module() {
     Function("keyboardHeight") {
       val activity = appContext.currentActivity
       val insets = activity?.window?.decorView?.let { ViewCompat.getRootWindowInsets(it) }
-      if (activity == null || insets == null || !insets.isVisible(WindowInsetsCompat.Type.ime())) {
+      if (activity == null || insets == null) {
         0.0
       } else {
-        insets.getInsets(WindowInsetsCompat.Type.ime()).bottom / activity.resources.displayMetrics.density.toDouble()
+        imeHeight(activity, insets)
       }
     }
 

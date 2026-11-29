@@ -51,13 +51,13 @@ Status: accepted, 2026-11-23. Issue #442.
 
 ### Keyboard
 
-* **Android does not always report the keyboard closing.** `src/ui/keyboard.ts:verify`. A drawer's input can go away with the keyboard still believed open, which leaves the next drawer floating mid-screen. The window's own height is asked and corrects the belief in either direction. Without native support the fallback is the one certain thing: no focused input means no keyboard (`settleKeyboard`).
+* **Android does not always report the keyboard closing.** `src/ui/keyboard.ts:settleKeyboard`. A drawer's input can go away with the keyboard still believed open, which leaves the next drawer floating mid-screen. React Native's keyboard events come from the root view's layout pass, and the root view does not lay out again for a keyboard that belonged to a drawer's own modal window. The window's insets are the last word instead: a zero size view in the window's content (`OpenLinksModule`, the `keyboard` event) sees every insets change Android sends, whether the keyboard went away or grew, and `settleKeyboard` corrects the belief in either direction. Without native support the fallback is the one certain thing: no focused input means no keyboard.
 * **The reported height stops at the navigation bar.** `keyboard.ts:verify`. The keyboard is drawn behind it, so what it covers runs from its top edge to the bottom of the screen.
 * **The window is asked again a moment after the events settle.** `keyboard.ts:VERIFY_AFTER_MS`.
 * **The animated copy of the height follows the real one.** `keyboard.ts:useKeyboardHeight`. It is for layout that must move smoothly, such as a drawer's room for the keyboard.
+* **The animated copy is only ever stopped to be replaced.** `keyboard.ts:setHeight`. Each height change cancels the copy's animation and starts a new one from where it is, so the animation always lands on the real height and no drawer is left lifted for a keyboard that is gone.
 * **A screen's bottom room is the keyboard's height or the tab bar's.** `keyboard.ts:keyboardInset`. The tab bar is out of the way while the keyboard is up, so the two never add up.
 * **The keyboard's height is a plain value for a list's bottom room.** `keyboard.ts:actual`.
-* **Timing constants are the ones tested on device.** `keyboard.ts:SNAP_AFTER_MS` and `POLL_MS`. See Excuses for the polling.
 
 ### Motion
 
@@ -108,10 +108,3 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Plain iOS buttons are bare text; Material ones are outlined.** `src/ui/widgets.tsx`, the button.
 * **A field's border never changes width.** `widgets.tsx:border`. Focusing or flagging a field cannot move what is around it. The focus ring is drawn outside the layout.
 * **A saved quote's passage link reads "Go to passage".** `src/ui/note-text.tsx`. Without `onOpen`, while selecting, the label only shows.
-
-## Excuses
-
-Two workarounds in `src/ui/keyboard.ts` were justified by comments. The comments are deleted. The hacks, and their fixes, are listed in #496.
-
-* `keyboard.ts`, `POLL_MS` and the polling loop: the window is asked every few hundred milliseconds while the keyboard is believed open, because Android sometimes closes it without an event.
-* `keyboard.ts:setHeight`: an animation that never reached its end left drawers lifted for a keyboard that was gone, so the value is set outright once it should have finished.
