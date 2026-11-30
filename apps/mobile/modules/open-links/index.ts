@@ -1,4 +1,4 @@
-import {requireOptionalNativeModule} from 'expo';
+import {requireNativeModule, requireOptionalNativeModule} from 'expo';
 
 type OpenLinksModule = {
 	addListener: (
@@ -40,12 +40,10 @@ export function systemAccent(): {light: string; dark: string} | undefined {
 	return found ? {light: found[0], dark: found[1]} : undefined;
 }
 
-export function onScreenOff(callback: () => void): (() => void) | false {
-	if (!native) {
-		return false;
-	}
-
-	const subscription = native.addListener('screenOff', callback);
+export function onScreenOff(callback: () => void): () => void {
+	const subscription = requireNativeModule<OpenLinksModule>(
+		'OpenLinks',
+	).addListener('screenOff', callback);
 	return () => {
 		subscription.remove();
 	};

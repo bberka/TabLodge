@@ -162,7 +162,7 @@ describe('without a server', () => {
 
 	test('nothing in the private area waits on, or complains about, a server that is not there', async () => {
 		const phone = await startPhone();
-		await phone.setupPrivate();
+		await phone.setupPrivate(PIN);
 		await addLink(phone, 'https://a.example/');
 		await phone.syncPrivate();
 		await phone.pausePrivate();
@@ -233,14 +233,17 @@ describe('without a server', () => {
 		assert.deepEqual(urlsOf(other.getPrivateStore()), ['https://ext.example/']);
 	});
 
-	test('a password is added to a library that had none, and asked for after a restart', async () => {
+	test('a library an earlier version left without a password opens only once it has one, and asks for it after a restart', async () => {
 		let phone = await startPhone();
-		await phone.setupPrivate();
+		await phone.setupPrivate(PIN);
 		await addLink(phone, 'https://a.example/');
-		assert.equal(phone.getPrivateState().needsPassword, true);
+		memory.delete('tablodge.private.lock');
+		phone = await startPhone();
+		assert.equal(phone.getPrivateState().hasLock, false);
 		assert.equal(phone.isPrivateOpen(), false);
+		assert.equal(await phone.unlockPrivate(PIN.value), 'error');
 		await phone.protectPrivate(PIN);
-		assert.equal(phone.getPrivateState().needsPassword, false);
+		assert.equal(phone.getPrivateState().hasLock, true);
 		assert.equal(phone.isPrivateOpen(), true);
 		assert.equal(phone.canLockPrivate(), true);
 		phone = await startPhone();
@@ -270,7 +273,6 @@ describe('without a server', () => {
 		await assert.rejects(async () => phone.removePrivate(), /storage failed/);
 		assert.equal(phone.privateExists(), false);
 		assert.equal(phone.isPrivateOpen(), false);
-		assert.equal(phone.getPrivateState().needsPassword, false);
 
 		phone = await startPhone();
 		assert.equal(phone.privateExists(), false);
@@ -348,9 +350,12 @@ const sealedCount = async () =>
 	(await serverRecords()).filter((record) => isSealed(record.value)).length;
 
 describe('with the extension on the same server', () => {
-	test('a library with no password does not sync, so nothing leaves it unsealed, until it has one', async () => {
+	test('a library an older version left without a password does not sync, so nothing leaves it unsealed, until it has one', async () => {
 		const phone = await startPhone();
-		await phone.setupPrivate();
+		await phone.setupPrivate(PIN);
+		await phone.lockPrivate();
+		memory.delete('tablodge.private.lock');
+		await phone.startPrivate();
 		await addLink(phone, 'https://a.example/');
 		await connectPhone(phone);
 		await phone.syncPrivate();
@@ -513,7 +518,6 @@ describe('with the extension on the same server', () => {
 
 		assert.deepEqual(await phone.openFromServer(PIN.value), {ok: true});
 		assert.equal(phone.getPrivateState().hasLock, true);
-		assert.equal(phone.getPrivateState().needsPassword, false);
 		await phone.lockPrivate();
 		assert.equal(await phone.unlockPrivate(PIN.value), 'ok');
 	});
@@ -580,15 +584,16 @@ describe('with the extension on the same server', () => {
 		);
 		const phone = await startPhone();
 		await connectPhone(phone);
-		assert.equal(phone.getPrivateState().needsPassword, true);
+		assert.equal(phone.getPrivateState().hasLock, false);
+		assert.equal(phone.isPrivateOpen(), false);
 		assert.deepEqual(await phone.openFromServer('0000'), {
 			ok: false,
 			reason: 'wrong',
 		});
-		assert.equal(phone.getPrivateState().needsPassword, true);
+		assert.equal(phone.getPrivateState().hasLock, false);
 		assert.deepEqual(await phone.openFromServer(PIN.value), {ok: true});
-		assert.equal(phone.getPrivateState().needsPassword, false);
 		assert.equal(phone.getPrivateState().hasLock, true);
+		assert.equal(phone.getPrivateState().locked, false);
 	});
 
 	test('with private sync off, joining says so instead of asking to connect', async () => {
@@ -741,7 +746,7 @@ describe('with the extension on the same server', () => {
 		release();
 		await Promise.all([joining, phone.setupPrivate(PIN)]);
 
-		assert.equal(phone.getPrivateState().needsPassword, false);
+		assert.equal(phone.getPrivateState().hasLock, true);
 		assert.equal(server.privateLog.key, keyBefore);
 		await phone.lockPrivate();
 		assert.equal(await phone.unlockPrivate(PIN.value), 'ok');
@@ -1118,7 +1123,7 @@ describe('with the extension on the same server', () => {
 		await extension.sync();
 
 		const phone = await startPhone();
-		await phone.setupPrivate();
+		await phone.setupPrivate(PIN);
 		await addLink(phone, 'https://phone-1.example/');
 		await addLink(phone, 'https://phone-2.example/');
 		await connectPhone(phone);
@@ -1282,10 +1287,12 @@ describe('with the extension on the same server', () => {
 		const before = (await serverRecords()).length;
 
 		const phone = await startPhone();
-		await phone.setupPrivate();
-		await connectPhone(phone);
-		await phone.protectPrivate(PIN);
-		await phone.syncPrivate();
+		await phone.setupPrivate(PIN);
+		memory.delete('tablodge.private.lock');
+		const upgraded = await startPhone();
+		await connectPhone(upgraded);
+		await upgraded.protectPrivate(PIN);
+		await upgraded.syncPrivate();
 		const records = await serverRecords();
 		assert.equal(records.length, before);
 		assert.ok(
@@ -1316,14 +1323,15 @@ describe('with the extension on the same server', () => {
 
 	test('a password added while the server is out of reach is sent sealed once it is back', async () => {
 		const phone = await startPhone();
-		await phone.setupPrivate();
-		await addLink(phone, 'https://a.example/');
-		await connectPhone(phone);
-		await phone.syncPrivate();
+		await phone.setupPrivate(PIN);
+		memory.delete('tablodge.private.lock');
+		const upgraded = await startPhone();
+		await addLink(upgraded, 'https://a.example/');
+		await connectPhone(upgraded);
 		server.setOnline(false);
-		await phone.protectPrivate(PIN);
+		await upgraded.protectPrivate(PIN);
 		server.setOnline(true);
-		await phone.syncPrivate();
+		await upgraded.syncPrivate();
 		assert.ok(
 			(await serverRecords()).every((record) => isSealed(record.value)),
 		);
