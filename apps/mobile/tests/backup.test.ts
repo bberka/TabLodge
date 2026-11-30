@@ -125,6 +125,15 @@ describe('a backup the phone makes, read by the extension', () => {
 		assert.deepEqual(idsOf(restored), idsOf(store));
 	});
 
+	test('the phone never takes the Firefox new tab branch when restoring', async () => {
+		const store = phoneLibrary();
+		store.settings = {...store.settings, newTabEnabled: false};
+		const file = await buildBackup(store, 'TabLodge');
+		const read = await readBackup(file.bytes);
+		assert.ok(read.ok);
+		assert.equal(read.store.settings.newTabEnabled, false);
+	});
+
 	test('bookmark notes come back from a backup on the phone and in the extension', async () => {
 		const store = addBookmark(
 			phoneLibrary(),

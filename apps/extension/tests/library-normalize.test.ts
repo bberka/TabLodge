@@ -28,6 +28,40 @@ describe('Ask before deleting', () => {
 	});
 });
 
+describe('New tab page flag', () => {
+	test('Firefox keeps its built in page even when a saved setting turns the page off', () => {
+		assert.equal(
+			normalizeSettings({newTabEnabled: false}, {isFirefox: true})
+				.newTabEnabled,
+			true,
+		);
+	});
+
+	test('every other platform honours the saved setting', () => {
+		assert.equal(
+			normalizeSettings({newTabEnabled: false}, {isFirefox: false})
+				.newTabEnabled,
+			false,
+		);
+		assert.equal(
+			normalizeSettings({newTabEnabled: false}).newTabEnabled,
+			false,
+		);
+	});
+
+	test('the store hands the flag to its settings', () => {
+		const raw = {settings: {newTabEnabled: false}};
+		assert.equal(
+			normalizeStore(raw, {isFirefox: true}).settings.newTabEnabled,
+			true,
+		);
+		assert.equal(
+			normalizeStore(raw, {isFirefox: false}).settings.newTabEnabled,
+			false,
+		);
+	});
+});
+
 describe('normalizeStore', () => {
 	test('turns nothing into an empty library with the default column and folder', () => {
 		const store = normalizeStore(null);
