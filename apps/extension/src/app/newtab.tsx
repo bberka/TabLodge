@@ -140,6 +140,7 @@ import {sourceSavingInto} from './site-sources';
 import {
 	AppHeader,
 	EmptyState,
+	PageMain,
 	StatusLine,
 	saveWindowLabel,
 	send,
@@ -2398,15 +2399,17 @@ function NewTab() {
 		}
 
 		return (
-			<main className="mx-auto min-h-screen max-w-6xl px-5 py-6 sm:px-8 sm:py-9">
+			<div className="mx-auto min-h-screen max-w-6xl px-5 py-6 sm:px-8 sm:py-9">
 				<AppHeader active="dashboard" />
-				<p role="alert" className="text-sm font-medium text-destructive">
-					{error}{' '}
-					<a href={`newtab.html${location.search}`} className="underline">
-						Reload
-					</a>
-				</p>
-			</main>
+				<PageMain>
+					<p role="alert" className="text-sm font-medium text-destructive">
+						{error}{' '}
+						<a href={`newtab.html${location.search}`} className="underline">
+							Reload
+						</a>
+					</p>
+				</PageMain>
+			</div>
 		);
 	}
 
@@ -3033,7 +3036,7 @@ function NewTab() {
 
 	return (
 		<LinkPreviewProvider enabled={settings.linkPreviews === true}>
-			<main
+			<div
 				className={cn(
 					'mx-auto',
 					dashboardMaxWidthClass,
@@ -3126,23 +3129,25 @@ function NewTab() {
 					</DropdownMenu>
 				</AppHeader>
 
-				<FinderPalette
-					open={finderOpen}
-					state={state}
-					actions={finderCommands}
-					onOpenChange={setFinderOpen}
-				/>
+				<PageMain>
+					<FinderPalette
+						open={finderOpen}
+						state={state}
+						actions={finderCommands}
+						onOpenChange={setFinderOpen}
+					/>
 
-				<RecoveryBanner
-					showStatus={showStatus}
-					onReview={() => setSnapshotsOpen(true)}
-					onSessionsChanged={reload}
-				/>
-				<SyncProblemBanner />
-				{sessionsOnTop ? sessionsSection : bookmarksSection}
-				<hr className="my-8 border-border" aria-hidden="true" />
-				{sessionsOnTop ? bookmarksSection : sessionsSection}
-				<StatusLine status={error ? {message: error, error: true} : status} />
+					<RecoveryBanner
+						showStatus={showStatus}
+						onReview={() => setSnapshotsOpen(true)}
+						onSessionsChanged={reload}
+					/>
+					<SyncProblemBanner />
+					{sessionsOnTop ? sessionsSection : bookmarksSection}
+					<hr className="my-8 border-border" aria-hidden="true" />
+					{sessionsOnTop ? bookmarksSection : sessionsSection}
+					<StatusLine status={error ? {message: error, error: true} : status} />
+				</PageMain>
 
 				{shareDialog}
 				{nameDialog}
@@ -3750,7 +3755,7 @@ function NewTab() {
 					onClose={() => setTargetPicker(null)}
 				/>
 				{confirmationDialog}
-			</main>
+			</div>
 		</LinkPreviewProvider>
 	);
 }
