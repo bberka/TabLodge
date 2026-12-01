@@ -5,7 +5,10 @@ import {
 	EXCLUDED_SHARE_PROBLEM,
 	LINK_FORMAT_PROBLEM,
 	MANAGE_EXCLUDED_LABEL,
+	type ParkedSave,
+	restoredForm,
 	shouldResumeSave,
+	type SaveLinkSnapshot,
 } from '../src/screens/save/excluded-share';
 
 const EXCLUDED = ['example.com', 'news.example.org'];
@@ -76,19 +79,60 @@ describe('returning from Excluded websites', () => {
 		assert.equal(after.url, before.url);
 	});
 
+	const form: SaveLinkSnapshot = {
+		text: shared,
+		title: 'Example Domain',
+		titleEdited: true,
+		notes: 'read later',
+		library: 'regular',
+		destination: 'bookmark',
+		sessionPick: '__new-session__',
+		sessionName: '',
+		picked: 'column-1',
+		newName: '',
+		newIcon: '',
+		newColor: '',
+		tagged: {tags: ['kept']},
+		tagsTouched: true,
+		tagDraft: 'draft',
+	};
+	const parked = (generation: number): ParkedSave => ({
+		key: 4,
+		generation,
+		form,
+	});
+
 	test('the drawer reopens on the save it was left from', () => {
-		assert.equal(shouldResumeSave(true, 'bookmarks', true), true);
+		assert.equal(shouldResumeSave(parked(1), 1, 'bookmarks', true), true);
+	});
+
+	test('it reopens with the form the person had filled in', () => {
+		const restored = restoredForm(parked(1), 4);
+		assert.equal(restored?.title, 'Example Domain');
+		assert.equal(restored?.notes, 'read later');
+		assert.equal(restored?.tagged.tags?.[0], 'kept');
+		assert.equal(restored?.tagDraft, 'draft');
+		assert.equal(restored?.picked, 'column-1');
+	});
+
+	test('it does not restore into a different save session', () => {
+		assert.equal(restoredForm(parked(1), 5), undefined);
 	});
 
 	test('it waits until the library is ready', () => {
-		assert.equal(shouldResumeSave(true, 'bookmarks', false), false);
+		assert.equal(shouldResumeSave(parked(1), 1, 'bookmarks', false), false);
 	});
 
 	test('it waits while the person is still in Settings', () => {
-		assert.equal(shouldResumeSave(true, 'settings', true), false);
+		assert.equal(shouldResumeSave(parked(1), 1, 'settings', true), false);
 	});
 
 	test('it does nothing when no save was left behind', () => {
-		assert.equal(shouldResumeSave(false, 'bookmarks', true), false);
+		assert.equal(shouldResumeSave(undefined, 1, 'bookmarks', true), false);
+	});
+
+	test('a later open replaces the parked save', () => {
+		const stale = parked(1);
+		assert.equal(shouldResumeSave(stale, 2, 'bookmarks', true), false);
 	});
 });

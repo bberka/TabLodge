@@ -51,10 +51,47 @@ export function checkLink(
 	};
 }
 
+export type SaveLinkSnapshot = {
+	text: string;
+	title: string;
+	titleEdited: boolean;
+	notes: string;
+	library: 'regular' | 'private';
+	destination: string;
+	sessionPick: string;
+	sessionName: string;
+	picked: string;
+	newName: string;
+	newIcon: string;
+	newColor: string;
+	tagged: {tags?: readonly string[]; hiddenKinds?: readonly string[]};
+	tagsTouched: boolean;
+	tagDraft: string;
+};
+
+export type ParkedSave = {
+	key: number;
+	generation: number;
+	form: SaveLinkSnapshot;
+};
+
 export function shouldResumeSave(
-	pending: boolean,
+	parked: ParkedSave | undefined,
+	generation: number,
 	tab: string,
 	booted: boolean,
 ): boolean {
-	return pending && booted && tab === 'bookmarks';
+	return (
+		parked !== undefined &&
+		parked.generation === generation &&
+		booted &&
+		tab === 'bookmarks'
+	);
+}
+
+export function restoredForm(
+	parked: ParkedSave | undefined,
+	key: number,
+): SaveLinkSnapshot | undefined {
+	return parked !== undefined && parked.key === key ? parked.form : undefined;
 }

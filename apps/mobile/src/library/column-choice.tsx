@@ -15,15 +15,16 @@ const NEW_COLUMN = '__new-column__';
 export function useColumnChoice(
 	initial = '',
 	library: LibraryName = 'regular',
+	seed: {newName?: string; newIcon?: string; newColor?: string} = {},
 ) {
 	const store = useLibraryOf(library);
 	const columns = columnViews(store).filter((column) =>
 		store.bookmarkColumns.some((own) => own.id === column.id),
 	);
 	const [picked, setPicked] = useState(initial);
-	const [newName, setNewName] = useState('');
-	const [newIcon, setNewIcon] = useState('');
-	const [newColor, setNewColor] = useState('');
+	const [newName, setNewName] = useState(seed.newName ?? '');
+	const [newIcon, setNewIcon] = useState(seed.newIcon ?? '');
+	const [newColor, setNewColor] = useState(seed.newColor ?? '');
 
 	const creating = picked === NEW_COLUMN || columns.length === 0;
 	const columnId = columns.some((column) => column.id === picked)
@@ -38,6 +39,7 @@ export function useColumnChoice(
 		columns,
 		creating,
 		columnId,
+		picked,
 		setPicked,
 		newName,
 		setNewName,

@@ -73,7 +73,12 @@ import {type SavedQuote, SaveQuoteForm} from './src/screens/save/save-quote';
 import {SessionsScreen} from './src/screens/sessions/sessions';
 import {SettingsScreen} from './src/screens/settings/settings';
 import {SECTIONS} from './src/screens/settings/settings-index';
-import {shouldResumeSave} from './src/screens/save/excluded-share';
+import {
+	type ParkedSave,
+	type SaveLinkSnapshot,
+	restoredForm,
+	shouldResumeSave,
+} from './src/screens/save/excluded-share';
 import {PrivateSheetHost} from './src/private/private-sheets';
 import {SnackbarHost, showSnack} from './src/ui/snackbar';
 import {type BarTab, TabBar} from './src/ui/tab-bar';
@@ -153,22 +158,34 @@ function Main() {
 		quick: false,
 	});
 	const [open, setOpen] = useState(false);
-	const [resumeSave, setResumeSave] = useState(false);
-	const manageExcluded = useCallback((text: string) => {
-		setOpen(false);
-		setDraft((current) => ({...current, key: current.key + 1, text}));
-		setResumeSave(true);
-		setTab('settings');
-		requestJump({screen: 'settings', query: SECTIONS.excluded.title});
-	}, []);
+	const [parked, setParked] = useState<ParkedSave>();
+	const [restored, setRestored] = useState<SaveLinkSnapshot>();
+	const generationRef = useRef(0);
+	const manageExcluded = useCallback(
+		(form: SaveLinkSnapshot) => {
+			generationRef.current += 1;
+			setParked({key: draft.key, generation: generationRef.current, form});
+			setOpen(false);
+			setTab('settings');
+			requestJump({screen: 'settings', query: SECTIONS.excluded.title});
+		},
+		[draft.key],
+	);
 	useEffect(() => {
-		if (!shouldResumeSave(resumeSave, tab, booted)) {
+		if (!shouldResumeSave(parked, generationRef.current, tab, booted)) {
 			return;
 		}
 
-		setResumeSave(false);
+		const resume = restoredForm(parked, draft.key);
+		setParked(undefined);
+		if (!resume) {
+			return;
+		}
+
+		setRestored(resume);
+		setDraft((current) => ({...current, key: current.key + 1}));
 		setOpen(true);
-	}, [resumeSave, tab, booted]);
+	}, [parked, tab, booted, draft.key]);
 	const [sharedFile, setSharedFile] = useState<
 		| {kind: 'import'; source: ImportSource}
 		| {kind: 'backup'; source: RestoreSource}
@@ -377,6 +394,8 @@ function Main() {
 			const opening = ++openingRef.current;
 			setView('regular');
 			claimRoute('bookmarks');
+			setParked(undefined);
+			generationRef.current += 1;
 			if (route === 'search') {
 				setOpen(false);
 				requestSearch();
@@ -503,6 +522,7 @@ function Main() {
 		const {quick} = draft;
 		const opening = openingRef.current;
 		setOpen(false);
+		setRestored(undefined);
 		void decideCloseAfterShare(
 			quick,
 			loadPreferences,
@@ -632,6 +652,7 @@ function Main() {
 						key={draft.key}
 						initialText={draft.text}
 						initialTitle={draft.title}
+						restored={restored}
 						onMany={(text) => {
 							setDraft((current) => ({
 								...current,

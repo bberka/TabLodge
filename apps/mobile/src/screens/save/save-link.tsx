@@ -52,7 +52,11 @@ import {SheetHeader} from '../../ui/bottom-sheet';
 import {useColors} from '../../ui/theme';
 import {Button, Chips, Field, Icon} from '../../ui/widgets';
 import {SAVE_TARGET_ROWS, type SaveTarget} from './save-target';
-import {checkLink, MANAGE_EXCLUDED_LABEL} from './excluded-share';
+import {
+	checkLink,
+	MANAGE_EXCLUDED_LABEL,
+	type SaveLinkSnapshot,
+} from './excluded-share';
 
 const NEW_SESSION = '__new-session__';
 
@@ -60,6 +64,7 @@ export function SaveLinkForm({
 	initialText,
 	initialTitle,
 	editing,
+	restored,
 	onMany,
 	onQuote,
 	onDone,
@@ -68,42 +73,79 @@ export function SaveLinkForm({
 	initialText: string;
 	initialTitle: string;
 	editing?: Bookmark;
+	restored?: SaveLinkSnapshot;
 	onMany?: (text: string) => void;
 	onQuote?: () => void;
 	onDone: (saved?: string) => void;
-	onManageExcluded?: (text: string) => void;
+	onManageExcluded?: (form: SaveLinkSnapshot) => void;
 }) {
 	const colors = useColors();
 	const settings = useLinkSettings();
 	const view = useView();
 	const [library, setLibrary] = useState<LibraryName>(
-		view === 'private' ? 'private' : 'regular',
+		restored?.library ?? (view === 'private' ? 'private' : 'regular'),
 	);
-	const choice = useColumnChoice(editing?.columnId, library);
+	const choice = useColumnChoice(
+		restored?.picked || editing?.columnId,
+		library,
+		{
+			newName: restored?.newName,
+			newIcon: restored?.newIcon,
+			newColor: restored?.newColor,
+		},
+	);
 	const store = useLibraryOf(library);
 	const sessions = sessionsIn(store, ALL_SESSIONS_ID, settings.sessionSort);
-	const [destination, setDestination] = useState<SaveTarget>('bookmark');
-	const [sessionPick, setSessionPick] = useState(NEW_SESSION);
-	const [sessionName, setSessionName] = useState('');
+	const [destination, setDestination] = useState<SaveTarget>(
+		(restored?.destination as SaveTarget) ?? 'bookmark',
+	);
+	const [sessionPick, setSessionPick] = useState(
+		restored?.sessionPick ?? NEW_SESSION,
+	);
+	const [sessionName, setSessionName] = useState(restored?.sessionName ?? '');
 	const toSession = destination === 'session' && !editing;
 	const sessionId = sessions.some((session) => session.id === sessionPick)
 		? sessionPick
 		: NEW_SESSION;
-	const [text, setText] = useState(
-		() => extractUrl(initialText) ?? initialText,
+	const [text, setText] = useState(() =>
+		restored ? restored.text : (extractUrl(initialText) ?? initialText),
 	);
-	const [title, setTitle] = useState(initialTitle);
-	const [titleEdited, setTitleEdited] = useState(initialTitle !== '');
-	const [notes, setNotes] = useState(editing?.notes ?? '');
+	const [title, setTitle] = useState(restored?.title ?? initialTitle);
+	const [titleEdited, setTitleEdited] = useState(
+		restored?.titleEdited ?? initialTitle !== '',
+	);
+	const [notes, setNotes] = useState(restored?.notes ?? editing?.notes ?? '');
 	const [tagged, setTagged] = useState<TagEdit>({
-		tags: editing?.tags,
-		hiddenKinds: editing?.hiddenKinds,
+		tags: (restored?.tagged.tags as Bookmark['tags']) ?? editing?.tags,
+		hiddenKinds:
+			(restored?.tagged.hiddenKinds as Bookmark['hiddenKinds']) ??
+			editing?.hiddenKinds,
 	});
-	const [tagsTouched, setTagsTouched] = useState(false);
-	const [tagDraft, setTagDraft] = useState('');
+	const [tagsTouched, setTagsTouched] = useState(
+		restored?.tagsTouched ?? false,
+	);
+	const [tagDraft, setTagDraft] = useState(restored?.tagDraft ?? '');
 	const [saving, setSaving] = useState(false);
 	const [problem, setProblem] = useState('');
 	const [notice, setNotice] = useState('');
+
+	const snapshot = (): SaveLinkSnapshot => ({
+		text,
+		title,
+		titleEdited,
+		notes,
+		library,
+		destination,
+		sessionPick,
+		sessionName,
+		picked: choice.picked,
+		newName: choice.newName,
+		newIcon: choice.newIcon,
+		newColor: choice.newColor,
+		tagged: {tags: tagged.tags, hiddenKinds: tagged.hiddenKinds},
+		tagsTouched,
+		tagDraft,
+	});
 
 	const excludedSites = useRegularLibrary().settings.excludedOrigins ?? [];
 	const check = checkLink(text, excludedSites, Boolean(editing));
@@ -298,7 +340,7 @@ export function SaveLinkForm({
 						kind="plain"
 						label={MANAGE_EXCLUDED_LABEL}
 						icon="ban-outline"
-						onPress={() => onManageExcluded(text)}
+						onPress={() => onManageExcluded(snapshot())}
 					/>
 				)}
 				{onMany && !editing && (
