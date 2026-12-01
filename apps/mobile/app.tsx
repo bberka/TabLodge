@@ -72,6 +72,8 @@ import {SaveLinksForm} from './src/screens/save/save-links';
 import {type SavedQuote, SaveQuoteForm} from './src/screens/save/save-quote';
 import {SessionsScreen} from './src/screens/sessions/sessions';
 import {SettingsScreen} from './src/screens/settings/settings';
+import {SECTIONS} from './src/screens/settings/settings-index';
+import {shouldResumeSave} from './src/screens/save/excluded-share';
 import {PrivateSheetHost} from './src/private/private-sheets';
 import {SnackbarHost, showSnack} from './src/ui/snackbar';
 import {type BarTab, TabBar} from './src/ui/tab-bar';
@@ -151,6 +153,22 @@ function Main() {
 		quick: false,
 	});
 	const [open, setOpen] = useState(false);
+	const [resumeSave, setResumeSave] = useState(false);
+	const manageExcluded = useCallback((text: string) => {
+		setOpen(false);
+		setDraft((current) => ({...current, key: current.key + 1, text}));
+		setResumeSave(true);
+		setTab('settings');
+		requestJump({screen: 'settings', query: SECTIONS.excluded.title});
+	}, []);
+	useEffect(() => {
+		if (!shouldResumeSave(resumeSave, tab, booted)) {
+			return;
+		}
+
+		setResumeSave(false);
+		setOpen(true);
+	}, [resumeSave, tab, booted]);
 	const [sharedFile, setSharedFile] = useState<
 		| {kind: 'import'; source: ImportSource}
 		| {kind: 'backup'; source: RestoreSource}
@@ -636,6 +654,7 @@ function Main() {
 								: undefined
 						}
 						onDone={finish}
+						onManageExcluded={manageExcluded}
 					/>
 				)}
 			</BottomSheet>

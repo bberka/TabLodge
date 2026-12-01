@@ -39,7 +39,6 @@ import {
 	useLibraryOf,
 	useRegularLibrary,
 } from '../../library/library-store';
-import {hostIsExcluded} from '../../../../extension/src/shared/excluded-sites';
 import {LibraryChoice} from '../../library/library-choice';
 import {ChoiceGroup} from '../settings/select-row';
 import {useView} from '../../library/view';
@@ -53,6 +52,7 @@ import {SheetHeader} from '../../ui/bottom-sheet';
 import {useColors} from '../../ui/theme';
 import {Button, Chips, Field, Icon} from '../../ui/widgets';
 import {SAVE_TARGET_ROWS, type SaveTarget} from './save-target';
+import {checkLink, MANAGE_EXCLUDED_LABEL} from './excluded-share';
 
 const NEW_SESSION = '__new-session__';
 
@@ -63,6 +63,7 @@ export function SaveLinkForm({
 	onMany,
 	onQuote,
 	onDone,
+	onManageExcluded,
 }: {
 	initialText: string;
 	initialTitle: string;
@@ -70,6 +71,7 @@ export function SaveLinkForm({
 	onMany?: (text: string) => void;
 	onQuote?: () => void;
 	onDone: (saved?: string) => void;
+	onManageExcluded?: (text: string) => void;
 }) {
 	const colors = useColors();
 	const settings = useLinkSettings();
@@ -103,10 +105,9 @@ export function SaveLinkForm({
 	const [problem, setProblem] = useState('');
 	const [notice, setNotice] = useState('');
 
-	const url = extractUrl(text);
 	const excludedSites = useRegularLibrary().settings.excludedOrigins ?? [];
-	const isExcluded =
-		!editing && url !== undefined && hostIsExcluded(hostOf(url), excludedSites);
+	const check = checkLink(text, excludedSites, Boolean(editing));
+	const {url} = check;
 	const {savePreview} = usePreferences();
 	const {loading, preview} = useLinkPreview(url, savePreview && !editing);
 	useEffect(() => {
@@ -280,13 +281,7 @@ export function SaveLinkForm({
 					autoCapitalize="none"
 					autoCorrect={false}
 					keyboardType="url"
-					error={
-						text.length > 0 && !url
-							? 'Enter a web address that starts with http:// or https://.'
-							: isExcluded
-								? 'This website is in your excluded websites, so it is not saved.'
-								: undefined
-					}
+					error={check.problem}
 					onChangeText={(next) => {
 						if (onMany && extractUrls(next).length > 1) {
 							onMany(next);
@@ -298,6 +293,14 @@ export function SaveLinkForm({
 						setText('');
 					}}
 				/>
+				{check.canManageExcluded && onManageExcluded && (
+					<Button
+						kind="plain"
+						label={MANAGE_EXCLUDED_LABEL}
+						icon="ban-outline"
+						onPress={() => onManageExcluded(text)}
+					/>
+				)}
 				{onMany && !editing && (
 					<Button
 						kind="plain"
@@ -417,7 +420,7 @@ export function SaveLinkForm({
 				<Button
 					label="Save"
 					icon="checkmark"
-					disabled={!url || isExcluded || (!toSession && choice.incomplete)}
+					disabled={check.saveBlocked || (!toSession && choice.incomplete)}
 					loading={saving}
 					onPress={() => void save()}
 				/>
