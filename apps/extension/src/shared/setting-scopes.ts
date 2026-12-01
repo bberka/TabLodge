@@ -72,7 +72,7 @@ export const LIBRARY_SETTINGS = {
 	],
 	toastPosition: [
 		'platform',
-		"Where the extension's messages appear; the phone has its own Message position.",
+		"Where the extension's messages appear; the phone has its own Notice position.",
 	],
 	toastDuration: ['all', BOTH],
 	cleanTitles: ['all', BOTH],

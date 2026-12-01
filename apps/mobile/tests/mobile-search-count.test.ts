@@ -33,9 +33,11 @@ describe('search count', () => {
 
 	test('says so when nothing is found elsewhere either', () => {
 		assert.equal(elsewhereIntro('Bookmarks', 2, 0), 'Nothing found elsewhere.');
+		assert.equal(elsewhereIntro('Bookmarks', 0, 0), '');
 		assert.equal(
-			elsewhereIntro('Bookmarks', 0, 0),
-			'Nothing in Bookmarks matches, and nothing else does either.',
+			elsewhereIntro('Sessions', 0, 0),
+			'',
+			'the screen shows its own No match message, so this adds none',
 		);
 	});
 });

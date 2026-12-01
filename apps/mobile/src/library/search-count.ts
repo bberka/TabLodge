@@ -14,9 +14,7 @@ export function elsewhereIntro(
 	found: number,
 ): string {
 	if (found === 0) {
-		return localCount > 0
-			? 'Nothing found elsewhere.'
-			: `Nothing in ${placeName} matches, and nothing else does either.`;
+		return localCount > 0 ? 'Nothing found elsewhere.' : '';
 	}
 
 	return localCount === 0
