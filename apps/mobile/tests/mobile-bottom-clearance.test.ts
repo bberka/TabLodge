@@ -186,3 +186,42 @@ test('clamps fontScale below 1.0 and reserves selection bar height when selectin
 		SELECTION_BAR_HEIGHT + INSET_BOTTOM + CLEARANCE_MARGIN * 2,
 	);
 });
+
+test('uses the larger clearance when selecting while search is open', () => {
+	const selectionClearance =
+		SELECTION_BAR_HEIGHT + INSET_BOTTOM + CLEARANCE_MARGIN;
+	const floatingSearchClearance =
+		INSET_BOTTOM + BAR_GAP + FAB_SIZE * 2 + FAB_STACK_GAP + CLEARANCE_MARGIN;
+	const dockedSearchClearance =
+		DOCKED_BAR_SPACE + FAB_SIZE * 2 + FAB_STACK_GAP + CLEARANCE_MARGIN;
+
+	assert.equal(
+		bottomClearance({
+			floatingBar: true,
+			barSpace: FULL_FLOATING_BAR_SPACE,
+			barHeight: FULL_BAR_HEIGHT,
+			barGap: BAR_GAP,
+			insetBottom: INSET_BOTTOM,
+			keyboardHeight: 0,
+			searchOpen: true,
+			selecting: true,
+			fontScale: 1,
+		}),
+		Math.max(selectionClearance, floatingSearchClearance),
+	);
+
+	assert.equal(
+		bottomClearance({
+			floatingBar: false,
+			barSpace: DOCKED_BAR_SPACE,
+			barHeight: FULL_BAR_HEIGHT,
+			barGap: BAR_GAP,
+			insetBottom: INSET_BOTTOM,
+			keyboardHeight: 0,
+			searchOpen: true,
+			selecting: true,
+			fontScale: 1,
+		}),
+		Math.max(selectionClearance, dockedSearchClearance),
+	);
+});

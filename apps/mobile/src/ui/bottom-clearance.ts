@@ -29,10 +29,7 @@ export function bottomClearance({
 	fontScale,
 }: BottomClearanceInput): number {
 	const margin = Math.ceil(CLEARANCE_MARGIN * Math.max(1, fontScale));
-
-	if (selecting) {
-		return SELECTION_BAR_HEIGHT + insetBottom + margin;
-	}
+	const selectionClearance = SELECTION_BAR_HEIGHT + insetBottom + margin;
 
 	if (searchOpen) {
 		const dockBottom =
@@ -41,7 +38,14 @@ export function bottomClearance({
 				: floatingBar
 					? insetBottom + barGap
 					: barSpace;
-		return dockBottom + FAB_SIZE * 2 + FAB_STACK_GAP + margin;
+		const searchClearance = dockBottom + FAB_SIZE * 2 + FAB_STACK_GAP + margin;
+		return selecting
+			? Math.max(selectionClearance, searchClearance)
+			: searchClearance;
+	}
+
+	if (selecting) {
+		return selectionClearance;
 	}
 
 	const floatingStackTop = insetBottom + barGap + barHeight * 2 + FAB_STACK_GAP;
