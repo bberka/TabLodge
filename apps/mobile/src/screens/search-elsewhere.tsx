@@ -12,7 +12,7 @@ import {
 	searchElsewhere,
 	settingsForSearch,
 } from '../library/search-elsewhere';
-import {elsewhereIntro} from '../library/search-count';
+import {elsewhereIntro, introToShow} from '../library/search-count';
 import {useLinkSettings} from '../library/use-link-settings';
 import {openLink} from '../platform/open-links';
 import {useSettledText} from '../ui/search-count';
@@ -88,7 +88,7 @@ export function SearchElsewhere({
 		}
 	};
 
-	const introText = intro ?? introNow;
+	const introText = introToShow(introNow, intro);
 	if (introText === '' && found === 0) {
 		return null;
 	}

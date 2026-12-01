@@ -221,6 +221,8 @@ export const SECTIONS = {
 			'notices',
 			'tab names',
 			'tab labels',
+			'message position',
+			'messages stay',
 		],
 		rows: [
 			ROWS.style,

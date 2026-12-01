@@ -55,6 +55,8 @@ describe('settings search', () => {
 	test('the renamed Appearance rows are still found by the old words', () => {
 		assert.deepEqual(visible('tab names'), ['Appearance']);
 		assert.deepEqual(visible('tab labels'), ['Appearance']);
+		assert.deepEqual(visible('message position'), ['Appearance']);
+		assert.deepEqual(visible('messages stay'), ['Appearance']);
 		assert.ok(visible('notices').includes('Appearance'));
 		assert.deepEqual(visible('messages'), ['Appearance']);
 	});

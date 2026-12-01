@@ -8,6 +8,10 @@ export function resultCount(count: number): string {
 	return count === 1 ? '1 result' : `${count} results`;
 }
 
+export function introToShow(introNow: string, settled?: string): string {
+	return introNow === '' ? '' : (settled ?? introNow);
+}
+
 export function elsewhereIntro(
 	placeName: string,
 	localCount: number,
