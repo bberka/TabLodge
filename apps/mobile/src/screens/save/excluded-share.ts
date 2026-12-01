@@ -95,3 +95,17 @@ export function restoredForm(
 ): SaveLinkSnapshot | undefined {
 	return parked !== undefined && parked.key === key ? parked.form : undefined;
 }
+
+export type RestoredSave = {
+	key: number;
+	form: SaveLinkSnapshot;
+};
+
+export function restorableSnapshot(
+	restored: RestoredSave | undefined,
+	key: number,
+): SaveLinkSnapshot | undefined {
+	return restored !== undefined && restored.key === key
+		? restored.form
+		: undefined;
+}

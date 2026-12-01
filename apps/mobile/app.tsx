@@ -75,6 +75,8 @@ import {SettingsScreen} from './src/screens/settings/settings';
 import {SECTIONS} from './src/screens/settings/settings-index';
 import {
 	type ParkedSave,
+	restorableSnapshot,
+	type RestoredSave,
 	type SaveLinkSnapshot,
 	restoredForm,
 	shouldResumeSave,
@@ -159,7 +161,7 @@ function Main() {
 	});
 	const [open, setOpen] = useState(false);
 	const [parked, setParked] = useState<ParkedSave>();
-	const [restored, setRestored] = useState<SaveLinkSnapshot>();
+	const [restored, setRestored] = useState<RestoredSave>();
 	const generationRef = useRef(0);
 	const manageExcluded = useCallback(
 		(form: SaveLinkSnapshot) => {
@@ -182,7 +184,7 @@ function Main() {
 			return;
 		}
 
-		setRestored(resume);
+		setRestored({key: draft.key + 1, form: resume});
 		setDraft((current) => ({...current, key: current.key + 1}));
 		setOpen(true);
 	}, [parked, tab, booted, draft.key]);
@@ -276,6 +278,7 @@ function Main() {
 		async (outcome: ShareOutcome, quick: boolean) => {
 			const opening = ++openingRef.current;
 			setSharedFile(undefined);
+			setRestored(undefined);
 			openImport(undefined);
 			if (outcome.kind === 'refused') {
 				const closeAfter = await decideCloseAfterShare(
@@ -395,6 +398,7 @@ function Main() {
 			setView('regular');
 			claimRoute('bookmarks');
 			setParked(undefined);
+			setRestored(undefined);
 			generationRef.current += 1;
 			if (route === 'search') {
 				setOpen(false);
@@ -447,6 +451,9 @@ function Main() {
 			claimRoute();
 			openingRef.current += 1;
 			setView('regular');
+			setParked(undefined);
+			setRestored(undefined);
+			generationRef.current += 1;
 			setOpen(false);
 			requestJump({screen: 'bookmarks', columnId});
 		};
@@ -462,6 +469,7 @@ function Main() {
 
 	const openBlank = useCallback(() => {
 		openingRef.current += 1;
+		setRestored(undefined);
 		setDraft((current) => ({
 			key: current.key + 1,
 			text: '',
@@ -477,6 +485,7 @@ function Main() {
 		const {quick} = draft;
 		const opening = openingRef.current;
 		setOpen(false);
+		setRestored(undefined);
 		void decideCloseAfterShare(
 			quick,
 			loadPreferences,
@@ -652,7 +661,7 @@ function Main() {
 						key={draft.key}
 						initialText={draft.text}
 						initialTitle={draft.title}
-						restored={restored}
+						restored={restorableSnapshot(restored, draft.key)}
 						onMany={(text) => {
 							setDraft((current) => ({
 								...current,

@@ -6,6 +6,7 @@ import {
 	LINK_FORMAT_PROBLEM,
 	MANAGE_EXCLUDED_LABEL,
 	type ParkedSave,
+	restorableSnapshot,
 	restoredForm,
 	shouldResumeSave,
 	type SaveLinkSnapshot,
@@ -134,5 +135,20 @@ describe('returning from Excluded websites', () => {
 	test('a later open replaces the parked save', () => {
 		const stale = parked(1);
 		assert.equal(shouldResumeSave(stale, 2, 'bookmarks', true), false);
+	});
+
+	test('the resumed form only reaches the save session it was resumed into', () => {
+		assert.equal(
+			restorableSnapshot({key: 5, form}, 5)?.title,
+			'Example Domain',
+		);
+	});
+
+	test('a share that opens later does not inherit the resumed form', () => {
+		assert.equal(restorableSnapshot({key: 5, form}, 6), undefined);
+	});
+
+	test('nothing is restored when no save was resumed', () => {
+		assert.equal(restorableSnapshot(undefined, 5), undefined);
 	});
 });
