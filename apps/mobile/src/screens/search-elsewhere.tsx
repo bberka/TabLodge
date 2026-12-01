@@ -12,7 +12,7 @@ import {
 	searchElsewhere,
 	settingsForSearch,
 } from '../library/search-elsewhere';
-import {elsewhereIntro} from '../library/search-count';
+import {elsewhereIntro, introToShow} from '../library/search-count';
 import {useLinkSettings} from '../library/use-link-settings';
 import {openLink} from '../platform/open-links';
 import {useSettledText} from '../ui/search-count';
@@ -88,15 +88,22 @@ export function SearchElsewhere({
 		}
 	};
 
+	const introText = introToShow(introNow, intro);
+	if (introText === '' && found === 0) {
+		return null;
+	}
+
 	return (
 		<View style={styles.box}>
-			<Text
-				accessibilityRole="header"
-				accessibilityLiveRegion="polite"
-				style={[styles.intro, {color: colors.muted}]}
-			>
-				{intro ?? introNow}
-			</Text>
+			{introText !== '' && (
+				<Text
+					accessibilityRole="header"
+					accessibilityLiveRegion="polite"
+					style={[styles.intro, {color: colors.muted}]}
+				>
+					{introText}
+				</Text>
+			)}
 			{sections.map((section) => (
 				<View key={section.kind}>
 					<Text style={[styles.label, {color: colors.muted}]}>

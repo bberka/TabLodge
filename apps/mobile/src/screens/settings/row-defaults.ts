@@ -91,6 +91,15 @@ export function isChanged(
 	return now.some((value, index) => value !== wanted[index]);
 }
 
+export function spokenRowLabel(
+	label: string,
+	value: string | undefined,
+	changed: boolean,
+): string {
+	const parts = [label, value ?? '', changed ? 'changed from its default' : ''];
+	return parts.filter((part) => part !== '').join(', ');
+}
+
 export function resetLabel(
 	row: Row,
 	defaults: SettingValues,

@@ -10,6 +10,7 @@ import {
 import {BottomSheet} from '../../ui/bottom-sheet';
 import {TARGET, useColors} from '../../ui/theme';
 import {Icon, type IconName} from '../../ui/widgets';
+import {spokenRowLabel} from './row-defaults';
 import {useRowReset} from './row-reset';
 import {useRowVisible} from './settings-card';
 import type {Row} from './settings-index';
@@ -101,7 +102,7 @@ export function ValueRow({
 		<>
 			<Pressable
 				accessibilityRole="button"
-				accessibilityLabel={`${row.label}, ${value}`}
+				accessibilityLabel={spokenRowLabel(row.label, value, reset.changed)}
 				accessibilityHint={row.hint}
 				style={({pressed}) => [
 					styles.row,

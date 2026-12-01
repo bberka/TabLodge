@@ -52,6 +52,15 @@ describe('settings search', () => {
 		assert.ok(visible('theme').includes('Appearance'));
 	});
 
+	test('the renamed Appearance rows are still found by the old words', () => {
+		assert.deepEqual(visible('tab names'), ['Appearance']);
+		assert.deepEqual(visible('tab labels'), ['Appearance']);
+		assert.deepEqual(visible('message position'), ['Appearance']);
+		assert.deepEqual(visible('messages stay'), ['Appearance']);
+		assert.ok(visible('notices').includes('Appearance'));
+		assert.deepEqual(visible('messages'), ['Appearance']);
+	});
+
 	test('shows nothing for a word no setting uses', () => {
 		assert.deepEqual(visible('zzzz'), []);
 		assert.equal(matchCount('zzzz'), 0);

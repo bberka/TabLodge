@@ -11,8 +11,8 @@ export const ROWS = {
 		hint: 'Full, small while scrolling, or always small',
 	},
 	barLabels: {
-		label: 'Tab names',
-		hint: 'Under the open tab, under every tab, or hidden',
+		label: 'Bottom bar labels',
+		hint: 'Tab names in the bottom bar: under the open tab, under every tab, or hidden',
 	},
 	glassEffect: {
 		label: 'Glass effect',
@@ -54,12 +54,12 @@ export const ROWS = {
 		hint: "Buttons and highlights. System follows your phone's color",
 	},
 	messagePosition: {
-		label: 'Message position',
-		hint: 'Where Undo messages appear',
+		label: 'Notice position',
+		hint: 'Where the Undo notice appears',
 	},
 	toastDuration: {
-		label: 'Messages stay',
-		hint: 'How long an Undo message stays',
+		label: 'Notices stay',
+		hint: 'How long an Undo notice stays',
 	},
 	compactSessions: {
 		label: 'Compact session cards',
@@ -218,6 +218,11 @@ export const SECTIONS = {
 			'snackbar',
 			'undo',
 			'messages',
+			'notices',
+			'tab names',
+			'tab labels',
+			'message position',
+			'messages stay',
 		],
 		rows: [
 			ROWS.style,
