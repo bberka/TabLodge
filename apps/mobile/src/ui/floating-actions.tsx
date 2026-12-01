@@ -14,14 +14,49 @@ import {GlassBackdrop, useGlass} from './glass';
 import {keyboardInset, useKeyboardHeight} from './keyboard';
 import {motion} from './motion';
 import {useBackAction} from './back-actions';
+import {
+	bottomClearance,
+	DOCKED_FAB_GAP,
+	FAB_SIZE,
+	FAB_STACK_GAP,
+	KEYBOARD_DOCK_GAP,
+} from './bottom-clearance';
 import {setSearching, setSearchAction} from './search-action';
-import {useBarHeight} from './tab-bar';
+import {useBarHeight, useBarSpace} from './tab-bar';
 import {useColors, useShape} from './theme';
 import {Icon, IconButton, type IconName} from './widgets';
 
-const SIZE = 52;
+export const ROOM_FOR_BUTTONS = FAB_SIZE + 24;
 
-export const ROOM_FOR_BUTTONS = SIZE + 24;
+export function useBottomClearance({
+	searchOpen,
+	selecting = false,
+}: {
+	searchOpen: boolean;
+	selecting?: boolean;
+}): number {
+	const {floatingBar} = usePreferences();
+	const insets = useSafeAreaInsets();
+	const {barGap} = useShape();
+	const barSpace = useBarSpace();
+	const currentBarHeight = useBarHeight();
+	const keyboardHeight = useKeyboardHeight();
+	const {fontScale} = useWindowDimensions();
+	const barHeight = floatingBar
+		? Math.max(currentBarHeight, barSpace - insets.bottom - barGap * 2)
+		: currentBarHeight;
+	return bottomClearance({
+		floatingBar,
+		barSpace,
+		barHeight,
+		barGap,
+		insetBottom: insets.bottom,
+		keyboardHeight,
+		searchOpen,
+		selecting,
+		fontScale,
+	});
+}
 
 export function useSearch() {
 	const [open, setOpen] = useState(false);
@@ -152,7 +187,7 @@ export function FloatingActions({
 			useNativeDriver: false,
 		}).start();
 	}, [barHeight, size]);
-	const each = floatingBar ? size : SIZE;
+	const each = floatingBar ? size : FAB_SIZE;
 	const search = onSearch && floatingBar && (
 		<RoundButton
 			icon="search"
@@ -191,7 +226,7 @@ export function FloatingActions({
 							flexDirection: 'column',
 							alignItems: 'flex-end',
 						}
-					: {bottom: bottom + 16},
+					: {bottom: bottom + DOCKED_FAB_GAP},
 			]}
 		>
 			{floatingBar ? (
@@ -239,19 +274,22 @@ export function SearchDock({
 	const glass = glassOn;
 	const rest = floatingBar ? barGap + insets.bottom : bottom;
 	const dockBottom = keyboardOpen
-		? Animated.add(inset, floatingBar ? 8 : 0)
+		? Animated.add(inset, floatingBar ? KEYBOARD_DOCK_GAP : 0)
 		: rest;
 	return (
 		<>
 			{onUp && (
 				<Animated.View
 					pointerEvents="box-none"
-					style={[styles.row, {bottom: Animated.add(dockBottom, SIZE + 12)}]}
+					style={[
+						styles.row,
+						{bottom: Animated.add(dockBottom, FAB_SIZE + FAB_STACK_GAP)},
+					]}
 				>
 					<RoundButton
 						icon="arrow-up"
 						label="Scroll to top"
-						size={SIZE}
+						size={FAB_SIZE}
 						onPress={onUp}
 					/>
 				</Animated.View>
@@ -325,14 +363,14 @@ const styles = StyleSheet.create({
 		right: 16,
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 12,
+		gap: FAB_STACK_GAP,
 	},
-	pair: {flexDirection: 'row', alignItems: 'center', gap: 12},
+	pair: {flexDirection: 'row', alignItems: 'center', gap: FAB_STACK_GAP},
 	button: {overflow: 'hidden', elevation: 3},
 	fill: {flex: 1, alignItems: 'center', justifyContent: 'center'},
 	dock: {
 		position: 'absolute',
-		height: SIZE,
+		height: FAB_SIZE,
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 10,
@@ -342,7 +380,7 @@ const styles = StyleSheet.create({
 	floating: {
 		right: 16,
 		overflow: 'hidden',
-		borderRadius: SIZE / 2,
+		borderRadius: FAB_SIZE / 2,
 		borderWidth: 1,
 		elevation: 6,
 	},
@@ -356,9 +394,9 @@ const styles = StyleSheet.create({
 	inputBox: {flex: 1},
 	input: {fontSize: 16, paddingVertical: 0},
 	close: {
-		width: SIZE,
-		height: SIZE,
-		borderRadius: SIZE / 2,
+		width: FAB_SIZE,
+		height: FAB_SIZE,
+		borderRadius: FAB_SIZE / 2,
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
