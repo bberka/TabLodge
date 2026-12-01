@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {type BrowserContext, type Locator} from 'playwright';
+import {type BrowserContext, type Locator, type Page} from 'playwright';
 import {type ExtensionApi} from './fixtures.ts';
 import {
 	check,
@@ -78,6 +78,115 @@ export async function popupUnsavablePageCheck(env: Env) {
 				'This page cannot be saved.',
 			);
 			await popup.close();
+		},
+	);
+}
+
+async function boxOf(locator: Locator) {
+	const box = await locator.boundingBox();
+	assert.ok(box, 'the element has a box');
+	return box;
+}
+
+async function chooseTabsClearsFooter(page: Page) {
+	const section = page.locator('section[aria-label="Choose tabs to save"]');
+	await section.waitFor();
+	const footer = await boxOf(page.locator('footer'));
+	const sectionBox = await boxOf(section);
+	assert.ok(
+		sectionBox.y >= 0,
+		`the checklist starts inside the viewport (${sectionBox.y})`,
+	);
+	assert.ok(
+		sectionBox.y + sectionBox.height <= footer.y + 1,
+		`the checklist bottom ${sectionBox.y + sectionBox.height} clears the footer ${footer.y}`,
+	);
+	await until(async () => {
+		const viewport = await page
+			.locator('[data-radix-scroll-area-viewport]')
+			.first()
+			.evaluate((node: {scrollTop: number}) => node.scrollTop);
+		return viewport > 0;
+	}, 'the popup to scroll the expanded checklist into view');
+}
+
+export async function popupChooseTabsCheck(env: Env, theme: Theme) {
+	const {context, extensionId} = env;
+	await check(
+		`popup Choose tabs and title expands above the footer (${theme})`,
+		async () => {
+			const url = `https://example.com/popup-choose-${theme}`;
+			const webPage = await context.newPage();
+			try {
+				await webPage.route(url, async (route) =>
+					route.fulfill({
+						contentType: 'text/html',
+						body: '<title>Popup choose tabs test</title>',
+					}),
+				);
+				await webPage.goto(url);
+				for (const width of [380, 320]) {
+					await webPage.bringToFront();
+					const popup = await openPage(context, extensionId, 'popup');
+					try {
+						await setTheme(popup, theme);
+						await popup.setViewportSize({width, height: 560});
+						const pinned = popup.locator('#popup-include-pinned');
+						const saveWindow = popup.getByRole('button', {
+							name: /^Save current window/,
+						});
+						const pinnedBox = await boxOf(pinned);
+						const saveWindowBox = await boxOf(saveWindow);
+						assert.ok(
+							pinnedBox.y + pinnedBox.height <= saveWindowBox.y,
+							'the pinned-tabs switch sits above Save current window',
+						);
+						const toggle = popup.getByRole('button', {
+							name: 'Choose tabs and title',
+							exact: true,
+						});
+						const toggleBox = await boxOf(toggle);
+						const footerBox = await boxOf(popup.locator('footer'));
+						assert.ok(
+							toggleBox.y + toggleBox.height <= footerBox.y + 1,
+							'the toggle is not clipped behind the footer',
+						);
+						await toggle.focus();
+						assert.equal(
+							await toggle.evaluate(
+								(node: {ownerDocument: {activeElement: unknown}}) =>
+									node === node.ownerDocument.activeElement,
+							),
+							true,
+						);
+						await popup.keyboard.press('Enter');
+						assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+						await chooseTabsClearsFooter(popup);
+						const title = popup.getByRole('textbox', {name: 'Session title'});
+						await title.focus();
+						await popup.keyboard.type('Keyboard title');
+						assert.equal(await title.inputValue(), 'Keyboard title');
+						const checkbox = popup
+							.getByRole('checkbox', {name: /^Include /})
+							.first();
+						const wasChecked = await checkbox.isChecked();
+						await checkbox.focus();
+						await popup.keyboard.press('Space');
+						assert.equal(
+							await checkbox.isChecked(),
+							!wasChecked,
+							'a tab checkbox toggles from the keyboard',
+						);
+						await toggle.focus();
+						await popup.keyboard.press('Enter');
+						assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+					} finally {
+						await popup.close();
+					}
+				}
+			} finally {
+				await webPage.close();
+			}
 		},
 	);
 }
