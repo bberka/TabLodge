@@ -102,6 +102,7 @@ import {
 } from './share.ts';
 import {
 	dialogFocusReturnCheck,
+	landmarkCheck,
 	narrowHeaderCheck,
 	searchAnnouncementCheck,
 	sidePanelHeaderIconsCheck,
@@ -215,6 +216,7 @@ async function main() {
 			shareAllSessionsCheck,
 		]);
 		await dialogFocusReturnCheck(env);
+		await eachTheme(env, [landmarkCheck]);
 		await searchAnnouncementCheck(env);
 		await bookmarkAddToSessionCheck(env);
 		await askBeforeDeletingCheck(env);

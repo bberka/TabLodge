@@ -9,6 +9,73 @@ import {
 	setTheme,
 } from './pages.ts';
 
+export async function landmarkCheck(env: Env, theme: Theme) {
+	const {context, extensionId} = env;
+	await check(
+		`page chrome stays out of the main landmark (${theme})`,
+		async () => {
+			for (const name of ['newtab', 'options', 'help']) {
+				const page = await openPage(context, extensionId, name);
+				try {
+					await setTheme(page, theme);
+					const main = page.getByRole('main');
+					const skipLink = page.locator('a[href="#main-content"]');
+					assert.equal(await main.count(), 1, `${name} has one main landmark`);
+					assert.equal(
+						await main.getByRole('banner').count(),
+						0,
+						`${name} keeps the header out of main`,
+					);
+					assert.equal(
+						await main.locator('nav[aria-label$="pages"]').count(),
+						0,
+						`${name} keeps the primary navigation out of main`,
+					);
+					assert.equal(
+						await main.locator('aside, footer').count(),
+						0,
+						`${name} keeps complementary content and the page footer out of main`,
+					);
+					assert.equal(
+						await main.locator('a[href="#main-content"]').count(),
+						0,
+						`${name} keeps the skip link out of main`,
+					);
+					assert.equal(await skipLink.count(), 1, `${name} has one skip link`);
+					assert.equal(
+						await page.getByRole('banner').count(),
+						1,
+						`${name} has one banner`,
+					);
+					assert.equal(
+						await page
+							.getByRole('banner')
+							.locator('nav[aria-label$="pages"]')
+							.count(),
+						1,
+						`${name} puts the primary navigation in the banner`,
+					);
+					assert.equal(
+						await page
+							.locator('a[href="#main-content"], main')
+							.first()
+							.getAttribute('href'),
+						'#main-content',
+						`${name} puts the skip link before main`,
+					);
+					assert.equal(
+						await main.getAttribute('id'),
+						'main-content',
+						`${name} names the main landmark after the skip link target`,
+					);
+				} finally {
+					await page.close();
+				}
+			}
+		},
+	);
+}
+
 export async function narrowHeaderCheck(env: Env, theme: Theme) {
 	const {context, extensionId} = env;
 	await check(
@@ -64,7 +131,7 @@ export async function narrowHeaderCheck(env: Env, theme: Theme) {
 					path: fromRoot(`.dev/evidence/dashboard-${width}-${theme}.png`),
 				});
 				for (const control of await page
-					.locator('main > header a, main button')
+					.locator('header a, main button')
 					.all()) {
 					const rect = await control.boundingBox();
 					if (!rect) {
@@ -78,7 +145,7 @@ export async function narrowHeaderCheck(env: Env, theme: Theme) {
 					);
 				}
 
-				const header = page.locator('main > header');
+				const header = page.locator('header');
 				const brand = await header
 					.getByRole('link', {name: 'TabLodge', exact: true})
 					.boundingBox();
