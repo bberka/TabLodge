@@ -1,6 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, FlatList, StyleSheet, View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {SyncProblemBanner} from '../../ui/sync-problem-banner';
 import type {Session} from '../../../../extension/src/shared/types';
 import {GlassTarget} from '../../ui/glass';
@@ -19,8 +18,8 @@ import {useBackAction} from '../../ui/back-actions';
 import {useSelection} from '../../ui/use-selection';
 import {
 	FloatingActions,
-	ROOM_FOR_BUTTONS,
 	SearchDock,
+	useBottomClearance,
 	useSearch,
 } from '../../ui/floating-actions';
 import {
@@ -82,7 +81,6 @@ export function SessionsScreen({
 	onSelecting: (selecting: boolean) => void;
 }) {
 	const colors = useColors();
-	const insets = useSafeAreaInsets();
 	const space = useRoomBelow(useBarSpace());
 	const store = useLibrary();
 	const sharedPagesAction = useSharedPagesAction();
@@ -102,6 +100,10 @@ export function SessionsScreen({
 	const scrollTop = useScrollTop(listRef);
 	const [revealId, setRevealId] = useState<string>();
 	const selection = useSelection();
+	const bottomPadding = useBottomClearance({
+		searchOpen: search.open,
+		selecting: selection.active,
+	});
 	useBackAction(selection.active, selection.stop);
 	useEffect(() => {
 		onSelecting(selection.active);
@@ -361,11 +363,7 @@ export function SessionsScreen({
 						keyExtractor={(session) => session.id}
 						contentContainerStyle={[
 							styles.list,
-							{
-								paddingBottom: selection.active
-									? 72 + insets.bottom
-									: space + 8 + ROOM_FOR_BUTTONS,
-							},
+							{paddingBottom: bottomPadding},
 						]}
 						keyboardShouldPersistTaps="handled"
 						initialNumToRender={6}

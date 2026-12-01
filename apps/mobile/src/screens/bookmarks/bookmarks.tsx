@@ -1,6 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, FlatList, StyleSheet, View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useImageThumbs} from '../../library/image-thumbs';
 import {openImageViewer} from '../image/viewer';
 import {SyncProblemBanner} from '../../ui/sync-problem-banner';
@@ -77,8 +76,8 @@ import {useSettledText} from '../../ui/search-count';
 import {takeSearchRequest, useSearchWanted} from '../../ui/search-action';
 import {
 	FloatingActions,
-	ROOM_FOR_BUTTONS,
 	SearchDock,
+	useBottomClearance,
 	useSearch,
 } from '../../ui/floating-actions';
 import {Button, Chips, Empty, Header, IconButton} from '../../ui/widgets';
@@ -122,10 +121,7 @@ export function BookmarksScreen({
 }) {
 	const colors = useColors();
 	const chipLook = useChipLook();
-	const insets = useSafeAreaInsets();
-	const barSpace = useBarSpace();
-	const space = useRoomBelow(barSpace);
-	const isKeyboardOpen = space !== barSpace;
+	const space = useRoomBelow(useBarSpace());
 	const store = useLibrary();
 	const selection = useSelection();
 	const view = useView();
@@ -139,6 +135,10 @@ export function BookmarksScreen({
 	const [inside, setInside] = useState(startColumn !== undefined);
 	const isListView = usePreferences().bookmarkView === 'list';
 	const search = useSearch();
+	const bottomPadding = useBottomClearance({
+		searchOpen: search.open,
+		selecting: selection.active,
+	});
 	const [tipsOpen, setTipsOpen] = useState(false);
 	const {query} = search;
 	const {refreshing, refresh} = useRefresh();
@@ -750,12 +750,7 @@ export function BookmarksScreen({
 						refreshing={refreshing}
 						contentContainerStyle={[
 							styles.list,
-							{
-								paddingBottom: isKeyboardOpen
-									? space + 8 + (search.open ? ROOM_FOR_BUTTONS : 0)
-									: (selection.active ? 72 + insets.bottom : space) +
-										ROOM_FOR_BUTTONS,
-							},
+							{paddingBottom: bottomPadding},
 						]}
 						keyboardShouldPersistTaps="handled"
 						initialNumToRender={14}
