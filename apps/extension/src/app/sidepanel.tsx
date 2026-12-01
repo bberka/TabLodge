@@ -863,17 +863,6 @@ function SidePanel() {
 						</IconTooltip>
 					</div>
 				</header>
-				<div className="relative mb-3">
-					<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						type="search"
-						aria-label={searchLabel}
-						placeholder={searchLabel}
-						value={query}
-						className="pl-9"
-						onChange={(event) => setQuery(event.target.value)}
-					/>
-				</div>
 				<div
 					role="tablist"
 					aria-label={`${PROJECT.name} sections`}
@@ -902,6 +891,17 @@ function SidePanel() {
 							</span>
 						</button>
 					))}
+				</div>
+				<div className="relative mb-3">
+					<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+					<Input
+						type="search"
+						aria-label={searchLabel}
+						placeholder={searchLabel}
+						value={query}
+						className="pl-9"
+						onChange={(event) => setQuery(event.target.value)}
+					/>
 				</div>
 			</div>
 			<ScrollArea className="min-h-0 flex-1" viewportClassName="px-3 pb-3">
