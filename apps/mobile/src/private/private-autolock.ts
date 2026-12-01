@@ -38,10 +38,7 @@ export function startPrivateAutoLock(): () => void {
 	const app = AppState.addEventListener('change', (state) => {
 		const {privateLockMode} = getPreferences();
 		if (state === 'background') {
-			if (
-				privateLockMode === 'leave' ||
-				(privateLockMode === 'screen' && stopScreen === false)
-			) {
+			if (privateLockMode === 'leave') {
 				void lockIfOpen();
 			}
 		} else if (state === 'active') {
@@ -60,8 +57,6 @@ export function startPrivateAutoLock(): () => void {
 	return () => {
 		clearInterval(timer);
 		app.remove();
-		if (stopScreen) {
-			stopScreen();
-		}
+		stopScreen();
 	};
 }

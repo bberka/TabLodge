@@ -8,15 +8,17 @@ export function resultCount(count: number): string {
 	return count === 1 ? '1 result' : `${count} results`;
 }
 
+export function introToShow(introNow: string, settled?: string): string {
+	return introNow === '' ? '' : (settled ?? introNow);
+}
+
 export function elsewhereIntro(
 	placeName: string,
 	localCount: number,
 	found: number,
 ): string {
 	if (found === 0) {
-		return localCount > 0
-			? 'Nothing found elsewhere.'
-			: `Nothing in ${placeName} matches, and nothing else does either.`;
+		return localCount > 0 ? 'Nothing found elsewhere.' : '';
 	}
 
 	return localCount === 0

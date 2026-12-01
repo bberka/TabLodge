@@ -5,6 +5,7 @@ import {
 	isChanged,
 	resetLabel,
 	type SettingValues,
+	spokenRowLabel,
 } from '../src/screens/settings/row-defaults';
 import {ROWS} from '../src/screens/settings/settings-index';
 import type {Preferences} from '../src/settings/preferences';
@@ -98,5 +99,33 @@ describe('row defaults', () => {
 	test('falls back to "default" when no choice carries the default', () => {
 		assert.equal(resetLabel(ROWS.openApp, defaults, []), 'Reset to default');
 		assert.equal(resetLabel(ROWS.barLabels, defaults), 'Reset to default');
+	});
+
+	test('a row speaks its value and, when away from the default, that it changed', () => {
+		assert.equal(
+			spokenRowLabel('Bottom bar labels', 'All tabs', false),
+			'Bottom bar labels, All tabs',
+		);
+		assert.equal(
+			spokenRowLabel('Bottom bar labels', 'None', true),
+			'Bottom bar labels, None, changed from its default',
+		);
+	});
+
+	test('a switch speaks that it changed without a value of its own', () => {
+		assert.equal(
+			spokenRowLabel('Glass effect', undefined, true),
+			'Glass effect, changed from its default',
+		);
+		assert.equal(
+			spokenRowLabel('Glass effect', undefined, false),
+			'Glass effect',
+		);
+	});
+
+	test('the Settings labels that named the wrong thing now say what they change', () => {
+		assert.equal(ROWS.barLabels.label, 'Bottom bar labels');
+		assert.equal(ROWS.messagePosition.label, 'Notice position');
+		assert.equal(ROWS.toastDuration.label, 'Notices stay');
 	});
 });

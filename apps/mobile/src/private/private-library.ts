@@ -91,14 +91,12 @@ export type PrivateState = {
 	exists: boolean;
 	locked: boolean;
 	hasLock: boolean;
-	needsPassword: boolean;
 };
 
 const stateOf = (): PrivateState => ({
 	exists,
-	locked: exists && lock !== undefined && unlockedKey === undefined,
+	locked: exists && (lock === undefined || unlockedKey === undefined),
 	hasLock: lock !== undefined,
-	needsPassword: exists && lock === undefined,
 });
 
 let state: PrivateState = stateOf();
@@ -108,8 +106,7 @@ const refreshState = () => {
 	if (
 		next.exists !== state.exists ||
 		next.locked !== state.locked ||
-		next.hasLock !== state.hasLock ||
-		next.needsPassword !== state.needsPassword
+		next.hasLock !== state.hasLock
 	) {
 		state = next;
 	}
@@ -158,10 +155,10 @@ const markUnpushed = async () => {
 	await writeJson(UNPUSHED_KEY, true);
 };
 
-const setLock = async (next: Lock | undefined) => {
+const setLock = async (next: Lock) => {
 	epoch += 1;
 	lock = next;
-	await (next ? writeJson(LOCK_KEY, next) : removeKeys([LOCK_KEY]));
+	await writeJson(LOCK_KEY, next);
 };
 
 async function target(): Promise<{url: string; token: string} | undefined> {
@@ -403,13 +400,7 @@ export async function refreshPrivateStatus(): Promise<void> {
 }
 
 function runClient(): void {
-	if (
-		client ||
-		!exists ||
-		state.locked ||
-		state.needsPassword ||
-		!getPreferences().syncPrivate
-	) {
+	if (client || !exists || state.locked || !getPreferences().syncPrivate) {
 		return;
 	}
 
@@ -441,21 +432,7 @@ export async function startPrivate(): Promise<void> {
 	}
 
 	lock = parseLock(await readJson(LOCK_KEY));
-	if (!lock) {
-		const old = await readJson(PRIVATE_KEY_KEY);
-		if (
-			isRecord(old) &&
-			typeof old.id === 'string' &&
-			typeof old.wrapped === 'string'
-		) {
-			await setLock({id: old.id, wrapped: old.wrapped});
-			exists = true;
-			await writeJson(ON_KEY, true);
-		}
-
-		await removeKeys([PRIVATE_KEY_KEY]);
-	}
-
+	await removeKeys([PRIVATE_KEY_KEY]);
 	kept = lock ? undefined : parseKept(await readJson(KEPT_KEY));
 	unlockedKey = kept?.raw;
 	const saved = await readJson(LIBRARY_KEY);
@@ -468,15 +445,14 @@ export async function startPrivate(): Promise<void> {
 	await refreshPrivateStatus();
 }
 
-export const isPrivateOpen = (): boolean =>
-	exists && !state.locked && !state.needsPassword;
+export const isPrivateOpen = (): boolean => exists && !state.locked;
 
 export const canLockPrivate = (): boolean =>
 	exists && lock !== undefined && unlockedKey !== undefined;
 
 export const privateExists = (): boolean => exists;
 
-export async function setupPrivate(credential?: Credential): Promise<void> {
+export async function setupPrivate(credential: Credential): Promise<void> {
 	await serial(async () => {
 		await settleErase();
 		core.load(emptyStore(Date.now()));
@@ -484,7 +460,7 @@ export async function setupPrivate(credential?: Credential): Promise<void> {
 		await core.write(core.store);
 		exists = true;
 		await writeJson(ON_KEY, true);
-		await (credential ? protect(credential) : setLock(undefined));
+		await protect(credential);
 	});
 	refreshState();
 	runClient();
@@ -569,7 +545,7 @@ export type UnlockResult = 'ok' | 'wrong' | 'error';
 
 export async function unlockPrivate(credential: string): Promise<UnlockResult> {
 	if (!lock) {
-		return 'ok';
+		return 'error';
 	}
 
 	const started = epoch;

@@ -20,6 +20,7 @@ import {BOOKMARK_SORT_CHOICES} from '../../library/bookmark-sort';
 import {useLinkSettings} from '../../library/use-link-settings';
 import {Field, type IconName, SwitchFace} from '../../ui/widgets';
 import {useRowReset} from './row-reset';
+import {spokenRowLabel} from './row-defaults';
 import {SettingsCard, SettingsQuery, useRowVisible} from './settings-card';
 import {RowLabel, SelectRow} from './select-row';
 import {type Row, ROWS, SECTIONS} from './settings-index';
@@ -83,7 +84,7 @@ export function Toggle({
 	return (
 		<Pressable
 			accessibilityRole="switch"
-			accessibilityLabel={label}
+			accessibilityLabel={spokenRowLabel(label, undefined, reset.changed)}
 			accessibilityHint={hint}
 			accessibilityState={{checked: value}}
 			accessibilityActions={reset.accessibilityActions}

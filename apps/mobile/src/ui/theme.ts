@@ -3,90 +3,11 @@ import {useColorScheme} from 'react-native';
 import {systemAccent} from '../../modules/open-links';
 import {resolveLook, usePreferences} from '../settings/preferences';
 import {resolveAccent} from './accent';
+import {type Colors, palette} from './palettes';
 
-const light = {
-	background: '#faf9f7',
-	surface: '#ffffff',
-	pressed: '#efedf5',
-	text: '#1c1b22',
-	muted: '#5f5d6b',
-	border: '#dcd9e3',
-	accent: '#5043c4',
-	accentSoft: '#e8e5fb',
-	onAccent: '#ffffff',
-	danger: '#b3261e',
-	ok: '#1f7a45',
-	warn: '#8a5a00',
-	info: '#1d5fbf',
-	teal: '#0b7a75',
-};
-
-const darkMaterial: typeof light = {
-	background: '#16151b',
-	surface: '#1f1e26',
-	pressed: '#2b2a35',
-	text: '#f1f0f5',
-	muted: '#a9a6b6',
-	border: '#383643',
-	accent: '#a99fff',
-	accentSoft: '#2f2b52',
-	onAccent: '#16151b',
-	danger: '#e5484d',
-	ok: '#7fd9a0',
-	warn: '#f0c36d',
-	info: '#7db4ff',
-	teal: '#5fd3c8',
-};
-
-export type Colors = typeof light;
-
-const iosLight: Colors = {
-	background: '#f2f2f7',
-	surface: '#ffffff',
-	pressed: '#e5e5ea',
-	text: '#000000',
-	muted: '#6c6c70',
-	border: '#c6c6c8',
-	accent: '#007aff',
-	accentSoft: '#e5f0ff',
-	onAccent: '#ffffff',
-	danger: '#ff3b30',
-	ok: '#248a3d',
-	warn: '#b25000',
-	info: '#0a60c8',
-	teal: '#0a7d73',
-};
-
-const iosDark: Colors = {
-	background: '#000000',
-	surface: '#1c1c1e',
-	pressed: '#2c2c2e',
-	text: '#ffffff',
-	muted: '#98989f',
-	border: '#38383a',
-	accent: '#0a84ff',
-	accentSoft: '#0a2a4d',
-	onAccent: '#ffffff',
-	danger: '#ff453a',
-	ok: '#32d74b',
-	warn: '#ff9f0a',
-	info: '#64a8ff',
-	teal: '#40d0c4',
-};
+export type {Colors} from './palettes';
 
 const system = systemAccent();
-
-function palette(look: ReturnType<typeof resolveLook>, dark: boolean): Colors {
-	switch (look) {
-		case 'ios': {
-			return dark ? iosDark : iosLight;
-		}
-
-		default: {
-			return dark ? darkMaterial : light;
-		}
-	}
-}
 
 export const useColors = (): Colors => {
 	const dark = useColorScheme() === 'dark';

@@ -1,6 +1,7 @@
 import {
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 	type SyntheticEvent,
 	type MouseEvent,
@@ -133,6 +134,7 @@ function Popup() {
 	} | null>(null);
 	const [sessionId, setSessionId] = useState('');
 	const [chooseOpen, setChooseOpen] = useState(false);
+	const chooseSectionRef = useRef<HTMLElement | null>(null);
 	const [currentTabs, setCurrentTabs] = useState<WebTab[]>([]);
 	const [selectedIds, setSelectedIds] = useState<number[]>([]);
 	const [groupName, setGroupName] = useState('');
@@ -254,6 +256,24 @@ function Popup() {
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the two inputs on purpose
 	}, [chooseOpen, includePinnedTabs]);
+
+	useEffect(() => {
+		if (!chooseOpen) {
+			return;
+		}
+
+		const section = chooseSectionRef.current;
+		if (!section) {
+			return;
+		}
+
+		const frame = requestAnimationFrame(() => {
+			section.scrollIntoView({block: 'nearest'});
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+		};
+	}, [chooseOpen, currentTabs.length]);
 
 	async function save(
 		scope: SaveScope,
@@ -726,11 +746,11 @@ function Popup() {
 					</IconTooltip>
 				</div>
 			</header>
-			<ScrollArea className="min-h-0 flex-1" viewportClassName="p-4">
+			<ScrollArea className="min-h-0 flex-1" viewportClassName="px-4 py-3">
 				{sharedPageUrl && (
 					<section
 						aria-labelledby="popup-shared-page"
-						className="mb-4 rounded-lg border border-primary/30 bg-primary/6 p-3"
+						className="mb-3 rounded-lg border border-primary/30 bg-primary/6 p-3"
 					>
 						<h2 id="popup-shared-page" className="text-sm font-medium">
 							A shared page of links
@@ -757,7 +777,7 @@ function Popup() {
 				{stats.length > 0 && (
 					<dl
 						className={cn(
-							'mb-4 grid divide-x divide-border rounded-lg border border-border bg-card py-2.5',
+							'mb-3 grid divide-x divide-border rounded-lg border border-border bg-card py-2.5',
 							stats.length === 3
 								? 'grid-cols-3'
 								: stats.length === 2
@@ -785,7 +805,7 @@ function Popup() {
 						))}
 					</dl>
 				)}
-				<div className="space-y-2">
+				<div className="space-y-1.5">
 					{!pageSavable && (
 						<p id="page-unsavable" className="sr-only">
 							This page cannot be saved.
@@ -839,6 +859,22 @@ function Popup() {
 							)}{' '}
 							Keep a copy
 						</Button>
+					)}
+					{!state?.settings?.includePinnedTabs && (
+						<div className="flex min-h-8 items-center justify-between gap-3 rounded-md border border-dashed border-border px-3">
+							<Label
+								htmlFor="popup-include-pinned"
+								className="flex min-w-0 cursor-pointer items-center gap-3 text-xs font-medium text-muted-foreground"
+							>
+								<Pin className="h-4 w-4 shrink-0" aria-hidden="true" />
+								Include pinned tabs in this save
+							</Label>
+							<Switch
+								id="popup-include-pinned"
+								checked={allowPinnedOnce}
+								onCheckedChange={setAllowPinnedOnce}
+							/>
+						</div>
 					)}
 					<Button
 						className="h-auto w-full justify-start gap-3 px-3 py-2.5 text-left"
@@ -898,22 +934,6 @@ function Popup() {
 							? 'No duplicate tabs'
 							: `Close ${plural(duplicateCount, 'duplicate tab')}`}
 					</Button>
-					{!state?.settings?.includePinnedTabs && (
-						<div className="flex min-h-8 items-center justify-between gap-3 rounded-md border border-dashed border-border px-3">
-							<Label
-								htmlFor="popup-include-pinned"
-								className="flex min-w-0 cursor-pointer items-center gap-3 text-xs font-medium text-muted-foreground"
-							>
-								<Pin className="h-4 w-4 shrink-0" aria-hidden="true" />
-								Include pinned tabs in this save
-							</Label>
-							<Switch
-								id="popup-include-pinned"
-								checked={allowPinnedOnce}
-								onCheckedChange={setAllowPinnedOnce}
-							/>
-						</div>
-					)}
 					<Button
 						size="sm"
 						variant="ghost"
@@ -933,7 +953,8 @@ function Popup() {
 					</Button>
 					{chooseOpen && (
 						<section
-							className="rounded-md border border-border bg-card p-3"
+							ref={chooseSectionRef}
+							className="scroll-mb-3 rounded-md border border-border bg-card p-3"
 							aria-label="Choose tabs to save"
 						>
 							<div className="mb-3 space-y-1.5">

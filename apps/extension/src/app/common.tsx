@@ -995,7 +995,6 @@ export function AppHeader({
 					</div>
 				)}
 			</header>
-			<div id={MAIN_CONTENT_ID} tabIndex={-1} className="outline-hidden" />
 		</>
 	);
 }
@@ -1033,13 +1032,25 @@ export function LoadError({
 	);
 }
 
+export function PageMain({
+	children,
+	className = '',
+	...props
+}: ComponentPropsWithoutRef<'main'>) {
+	return (
+		<main {...props} id={MAIN_CONTENT_ID} tabIndex={-1} className={className}>
+			{children}
+		</main>
+	);
+}
+
 export function PageShell({
 	children,
 	className = '',
 	...props
 }: ComponentPropsWithoutRef<'main'>) {
 	return (
-		<main
+		<PageMain
 			className={cn(
 				'mx-auto w-full max-w-6xl px-5 py-6 sm:px-8 sm:py-9',
 				className,
@@ -1047,7 +1058,7 @@ export function PageShell({
 			{...props}
 		>
 			{children}
-		</main>
+		</PageMain>
 	);
 }
 

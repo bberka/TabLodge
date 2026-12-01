@@ -98,7 +98,7 @@ import {
 	LoadError,
 	AppHeader,
 	LoadingLine,
-	PageShell,
+	PageMain,
 	SectionCard,
 	StatusLine,
 	messageOf,
@@ -739,10 +739,12 @@ function Options() {
 
 	if (!state && error) {
 		return (
-			<PageShell className="max-w-4xl">
+			<div className="mx-auto w-full max-w-4xl px-5 py-6 sm:px-8 sm:py-9">
 				<PageTop />
-				<LoadError message={error} />
-			</PageShell>
+				<PageMain>
+					<LoadError message={error} />
+				</PageMain>
+			</div>
 		);
 	}
 
@@ -1154,8 +1156,8 @@ function Options() {
 	));
 
 	return (
-		<PageShell
-			className="max-w-6xl lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-x-8"
+		<div
+			className="mx-auto w-full max-w-6xl px-5 py-6 sm:px-8 sm:py-9 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-x-8"
 			aria-busy={!state}
 		>
 			{!state && <LoadingLine />}
@@ -1248,7 +1250,7 @@ function Options() {
 			</p>
 
 			{searching && !matchCount ? (
-				<div className="lg:col-start-2 lg:row-start-3">
+				<PageMain className="lg:col-start-2 lg:row-start-3">
 					<EmptyState
 						icon={Search}
 						title={`No settings match “${query.trim()}”`}
@@ -1267,9 +1269,9 @@ function Options() {
 					>
 						Try a different word, such as “tabs”, “restore”, or “back up”.
 					</EmptyState>
-				</div>
+				</PageMain>
 			) : (
-				<div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:col-start-2 lg:row-start-3">
+				<PageMain className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:col-start-2 lg:row-start-3">
 					{showAppearance && (
 						<SectionCard
 							id={sectionId(APPEARANCE.title)}
@@ -1751,7 +1753,7 @@ function Options() {
 							</Button>
 						</div>
 					)}
-				</div>
+				</PageMain>
 			)}
 			<ConfirmationDialog
 				open={questionOpen}
@@ -2049,7 +2051,7 @@ function Options() {
 					))}
 				</nav>
 			</footer>
-		</PageShell>
+		</div>
 	);
 }
 

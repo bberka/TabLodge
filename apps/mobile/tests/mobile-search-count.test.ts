@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'vite-plus/test';
-import {elsewhereIntro, resultCount} from '../src/library/search-count';
+import {
+	elsewhereIntro,
+	introToShow,
+	resultCount,
+} from '../src/library/search-count';
 
 describe('search count', () => {
 	test('says none, one, and many', () => {
@@ -33,9 +37,29 @@ describe('search count', () => {
 
 	test('says so when nothing is found elsewhere either', () => {
 		assert.equal(elsewhereIntro('Bookmarks', 2, 0), 'Nothing found elsewhere.');
+		assert.equal(elsewhereIntro('Bookmarks', 0, 0), '');
 		assert.equal(
-			elsewhereIntro('Bookmarks', 0, 0),
-			'Nothing in Bookmarks matches, and nothing else does either.',
+			elsewhereIntro('Sessions', 0, 0),
+			'',
+			'the screen shows its own No match message, so this adds none',
+		);
+	});
+
+	test('drops the settled sentence the moment there is nothing to say', () => {
+		assert.equal(
+			introToShow('', '2 results found elsewhere:'),
+			'',
+			'a settled intro from the previous search does not outlive it',
+		);
+		assert.equal(introToShow('', undefined), '');
+		assert.equal(
+			introToShow('1 result found elsewhere:', undefined),
+			'1 result found elsewhere:',
+		);
+		assert.equal(
+			introToShow('1 result found elsewhere:', '2 results found elsewhere:'),
+			'2 results found elsewhere:',
+			'otherwise the settled text wins until it catches up',
 		);
 	});
 });

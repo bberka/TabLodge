@@ -23,7 +23,7 @@ Status: accepted, 2026-11-23. Issue #442.
 ### Platform
 
 * **The app loads its polyfills first.** `apps/mobile/index.ts` and `src/platform/polyfills.ts`. The shared sync code runs on the phone, so the polyfills are imported before the app. React Native's `URL` cuts hash routes at the slash, rejects an upper case scheme, and does not normalize a host, which broke the link cleaning the extension and the app share, so the standard `URL` replaces it. Hermes has no `toSorted` or `Promise.withResolvers`; each is added only when missing.
-* **The phone has no `chrome` API.** `src/platform/chrome.d.ts`. The shared normalizer tests `chrome.runtime.getURL` to detect Firefox. The phone always fails that test, because it has no `chrome`. Only the one type the shared code names is declared.
+* **The phone has no `chrome` API.** `src/platform/chrome.d.ts` declares only the tab group colours the shared model names. The shared normalizer takes its browser flag as an argument, so the extension passes its own Firefox check and the phone passes `false`.
 * **Storage is split by what it holds.** `src/platform/storage.ts`. The server token goes to the Android keystore (`expo-secure-store`). The library and the sync bookkeeping go to SQLite, which has no AsyncStorage size limit.
 * **The private library's sync key sits in the keystore.** `storage.ts:PRIVATE_KEY_KEY` and `KEPT_KEY_KEY`, beside the server token.
 * **SecureStore key names allow only word characters, dots, and dashes.** `storage.ts:secure` turns any other character into `_`.

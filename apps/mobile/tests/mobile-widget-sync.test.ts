@@ -84,7 +84,7 @@ describe('the widget snapshot writer', () => {
 				2,
 			),
 		);
-		await privateLibrary.setupPrivate();
+		await privateLibrary.setupPrivate({value: '4821'});
 		await privateLibrary.editPrivate((store) =>
 			addBookmark(
 				addColumn(store, 'Secret column', 'secret', 1),

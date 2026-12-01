@@ -14,18 +14,18 @@ export function LibraryChoice({
 	const state = usePrivateState();
 	const [waiting, setWaiting] = useState(false);
 	useEffect(() => {
-		if (!(waiting && state.exists) || state.locked || state.needsPassword) {
+		if (!(waiting && state.exists) || state.locked) {
 			return;
 		}
 
 		setWaiting(false);
 		onChange('private');
-	}, [waiting, state.exists, state.locked, state.needsPassword, onChange]);
+	}, [waiting, state.exists, state.locked, onChange]);
 	if (!state.exists) {
 		return null;
 	}
 
-	const locked = state.locked || state.needsPassword;
+	const {locked} = state;
 	return (
 		<ChoiceGroup
 			title="Library"
@@ -49,7 +49,7 @@ export function LibraryChoice({
 			onPick={(next) => {
 				if (next === 'private' && locked) {
 					setWaiting(true);
-					openPrivateSheet(state.needsPassword ? 'protect' : 'unlock');
+					openPrivateSheet(state.hasLock ? 'unlock' : 'protect');
 				} else {
 					setWaiting(false);
 					onChange(next);

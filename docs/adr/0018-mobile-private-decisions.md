@@ -12,7 +12,7 @@ Status: accepted, 2026-11-23. Issue #442.
 
 * **The private library is its own library, not a view of the regular one.** `src/private/private-library.ts`, the module header. It is edited like the regular library, with or without a server. Its data key is random. Only a copy wrapped by the password is kept, in the envelope the extension writes. The unwrapped key lives in memory while the library is unlocked.
 * **The library is stored unsealed on the phone.** `private-library.ts`, module header. The password decides who can open it in the app. Sealing is for the server, which can then read nothing without the password.
-* **A library with no password does not sync.** `private-library.ts:runClient`. What it would send would not be sealed.
+* **A library with no lock does not open and does not sync.** `private-library.ts:stateOf` and `runClient`. An earlier version could leave a library with no lock. `locked` covers it, so it opens only once it has a password, and nothing unsealed leaves the phone until then.
 * **Lock changes run one at a time.** `private-library.ts:serial`. The steps that change the library (set up, join, erase) share one queue. Each checks the lock again inside it, so a step that started earlier cannot overwrite one that ran first.
 * **A change count tells a slow join that the library changed under it.** `private-library.ts:epoch`.
 * **The wrapped data key is the lock.** `private-library.ts:setLock`. The lock record holds the id and the wrapped key. Its `kind` field (`pin` or `password`) from older versions is ignored, and none is written.
@@ -41,10 +41,12 @@ Status: accepted, 2026-11-23. Issue #442.
 * **An unfinished erase is finished before a library is made over what is left.** `private-library.ts:startPrivate`.
 * **An unlock is kept even when the status read fails.** `private-library.ts:unlockPrivate`. The key is in before the status is read.
 * **A password check that outlives the library's state is dropped.** `unlockPrivate`. If the library was erased, set up again, or given another lock while the password was checked, the unlock does nothing.
-* **Setting a password on a library that has none sends every record again.** `private-library.ts:protectPrivate`. Each record goes again, sealed with the new key.
+* **Setting a password on a library an earlier version left without one sends every record again.** `private-library.ts:protectPrivate`. Each record goes again, sealed with the new key.
 * **Changing the password rewraps the same key.** `private-library.ts:changePrivateLock`. Nothing is encrypted again. The server's copy follows at the next round, and other devices keep their copy of the key.
 * **A new library never reuses a server's key.** `private-library.ts:setupPrivate` and `protect`. A key kept from the server is tied to that server's credential, so a new library always gets a key and a lock of its own.
-* **Startup reads the old unwrapped key only to move it.** `private-library.ts:startPrivate`. See Excuses.
+* **A setup always takes a credential.** `private-library.ts:setupPrivate`. The lock is written from the password, so a library can never be made without one.
+* **An unlock needs a lock.** `private-library.ts:unlockPrivate`. A library with no lock answers `error`, never `ok`, so the state it would open is never reached.
+* **The unwrapped key an earlier version kept is removed, never read.** `private-library.ts:startPrivate`. A lock comes only from the password now, so the stored key is deleted and no migration takes it.
 
 ### Joining a server's library
 
@@ -57,9 +59,9 @@ Status: accepted, 2026-11-23. Issue #442.
 
 ### Locking and autolock
 
-* **Locking a library with no password only goes back to the regular library.** `private-library.ts:lockPrivate`. Locking forgets the key and stops syncing. The data stays on the phone.
+* **Locking a library with no lock only goes back to the regular library.** `private-library.ts:lockPrivate`. Locking forgets the key and stops syncing. The data stays on the phone. A library an earlier version left without a lock is already locked, so locking it changes nothing.
 * **Any touch restarts the idle wait.** `src/private/private-autolock.ts:markActive`.
-* **Background locking is a fallback for builds without the screen-off signal.** `private-autolock.ts:startPrivateAutoLock`. See Excuses.
+* **The screen-off signal is required.** `private-autolock.ts:startPrivateAutoLock`. `screen` mode locks when the screen turns off, which only the current native module reports, so `onScreenOff` uses `requireNativeModule` and the build cannot start without it.
 
 ### Sheets and forms
 
@@ -82,8 +84,8 @@ Status: accepted, 2026-11-23. Issue #442.
 
 ## Excuses
 
-Three hacks in this folder were justified by comments. Those comments are deleted. The hacks, and their fixes, are listed in #491.
+Three hacks in this folder were justified by comments. Those comments are deleted, and #491 removed the hacks.
 
-* `src/private/private-library.ts:startPrivate` moves a server key an earlier version kept unwrapped in the keystore.
-* `src/private/private-autolock.ts:startPrivateAutoLock` locks on background in `screen` mode on builds without the screen-off signal.
-* `src/private/private-library.ts` accepts a library with no password, from an earlier version, and does not sync it.
+* `src/private/private-library.ts:startPrivate` deleted the unwrapped key an earlier version kept in the keystore. It only deletes it now.
+* `src/private/private-autolock.ts:startPrivateAutoLock` locked on background in `screen` mode on builds without the screen-off signal. The signal is required now.
+* `src/private/private-library.ts` accepted a library with no password from an earlier version. Such a library is locked until it gets one, so the first start after upgrade asks for a password, and `needsPassword` is gone.

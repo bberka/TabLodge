@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import {test, vi} from 'vite-plus/test';
-import {toBase64} from '../../extension/src/shared/private-lock';
+import {
+	generateDataKey,
+	importDataKey,
+	isSealed,
+	openValue,
+	sealValue,
+	toBase64,
+} from '../../extension/src/shared/private-lock';
 import {
 	THUMB_MAX_BYTES,
+	base64Size,
 	createImageStore,
 	imageId,
 	type ImageStore,
 } from '../../extension/src/shared/image-store';
+import {recordKey} from '../../extension/src/shared/sync/changes';
 import {
 	PNG,
 	memoryStorage,
@@ -1849,6 +1858,133 @@ test('a version from before thumbnails never sees or erases them', async () => {
 		(await fresh.images.synced()).map((record) => record.id),
 		[imageId('https://cdn.example/cat.png')],
 	);
+});
+
+function realCodec(key: CryptoKey): SyncCodec {
+	return {
+		async prepare() {},
+		async seal(change) {
+			return change.deleted
+				? change
+				: {
+						...change,
+						value: await sealValue(key, recordKey(change), change.value),
+					};
+		},
+		async open(change) {
+			if (!isSealed(change.value)) {
+				return {change, reseal: false};
+			}
+
+			return {
+				change: {
+					...change,
+					value: await openValue(key, recordKey(change), change.value),
+				},
+				reseal: false,
+			};
+		},
+	};
+}
+
+const MAX_URL_CHARS = 16_384;
+const PUSH = 500;
+
+const maxSizeThumbs = () => {
+	const {data: _data, thumb: _thumb, ...meta} = picture();
+	const thumb = toBase64(
+		Uint8Array.from({length: THUMB_MAX_BYTES}, (_, index) =>
+			'RIFF....WEBP'.codePointAt(index % 12)!,
+		),
+	);
+	return Array.from({length: PUSH}, (_, index) => ({
+		...meta,
+		thumb,
+		url: `https://cdn.example/${index}/`.padEnd(MAX_URL_CHARS, 'p'),
+	}));
+};
+
+async function pushFullThumbBatch(sealed: boolean) {
+	const server = makeServer();
+	const key = sealed ? await importDataKey(generateDataKey()) : undefined;
+	const a = makeDevice(server, emptyStore(), {
+		withImages: true,
+		codec: key && realCodec(key),
+	});
+	await a.client.connect(URL_BASE, TOKEN);
+	const records = maxSizeThumbs();
+	await a.images.applySynced(records, []);
+	const stored = await a.images.synced();
+	assert.equal(stored.length, PUSH);
+	assert.deepEqual(
+		[...new Set(stored.map((record) => record.value.url.length))],
+		[MAX_URL_CHARS],
+	);
+	assert.deepEqual(
+		[...new Set(stored.map((record) => base64Size(record.value.thumb)))],
+		[THUMB_MAX_BYTES],
+	);
+
+	server.pushed.length = 0;
+	a.client.localChanged();
+	await a.client.syncNow();
+
+	const status = await a.client.status();
+	assert.deepEqual([status.error, status.pending], [null, 0]);
+	assert.ok(
+		server.pushed.length > 1,
+		`${PUSH} full size thumbs go up in several pushes, not ${server.pushed.length}`,
+	);
+
+	const changes: Array<{kind: string; value: unknown}> = [];
+	for (const body of server.pushed) {
+		assert.ok(
+			body.length < 8 * 1024 * 1024,
+			`a push of ${body.length} bytes stays under the 8 MB request limit`,
+		);
+		const parsed = JSON.parse(body) as {changes: typeof changes};
+		for (const change of parsed.changes) {
+			const size = JSON.stringify(change).length;
+			assert.ok(
+				size < 256 * 1024,
+				`a per-change size of ${size} bytes stays under the 256 KB change limit`,
+			);
+			assert.equal(change.kind, 'thumb');
+			assert.equal(isSealed(change.value), sealed);
+			changes.push(change);
+		}
+	}
+
+	assert.equal(changes.length, PUSH);
+	const sent = server.pushed.reduce((sum, body) => sum + body.length, 0);
+	assert.ok(
+		sent > 8 * 1024 * 1024,
+		`the ${sent} bytes of all ${PUSH} records cannot travel in one 8 MB request`,
+	);
+
+	const b = makeDevice(server, emptyStore(), {
+		withImages: true,
+		codec: key && realCodec(key),
+	});
+	await b.client.connect(URL_BASE, TOKEN);
+	await b.client.syncNow();
+	const arrived = await b.images.synced();
+	assert.deepEqual(
+		arrived.map((record) => record.value.url).toSorted(),
+		records.map((record) => record.url).toSorted(),
+	);
+	assert.deepEqual(
+		[...new Set(arrived.map((record) => base64Size(record.value.thumb)))],
+		[THUMB_MAX_BYTES],
+	);
+}
+
+test('500 full size thumbnails, unsealed, each stay under the change limit and fit their pushes under the request limit', async () => {
+	await pushFullThumbBatch(false);
+});
+
+test('500 full size thumbnails, sealed, each stay under the change limit and fit their pushes under the request limit', async () => {
+	await pushFullThumbBatch(true);
 });
 
 test('more thumbnails than one request can carry go up in several pushes', async () => {

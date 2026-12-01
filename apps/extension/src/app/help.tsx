@@ -32,7 +32,7 @@ import '../../styles/extension-app.css';
 import {ThemeProvider} from '../shared/theme';
 import {SHORTCUTS_HINT, isFirefox, openShortcutsPage} from '../shared/browser';
 import {PrivateWindowAppearance} from './private-window-appearance';
-import {AppHeader, type IconComponent} from './common';
+import {AppHeader, PageMain, type IconComponent} from './common';
 import {PROJECT} from './project';
 
 const SHORTCUTS_URL = 'chrome://extensions/shortcuts';
@@ -1201,7 +1201,7 @@ function Help() {
 	);
 
 	return (
-		<main className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-9 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-x-8">
+		<div className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-9 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-x-8">
 			<div className="lg:col-span-2">
 				<AppHeader active="help" />
 			</div>
@@ -1270,7 +1270,7 @@ function Help() {
 				</nav>
 			</aside>
 
-			<div className="min-w-0 lg:col-start-2 lg:row-start-3">
+			<PageMain className="min-w-0 lg:col-start-2 lg:row-start-3">
 				{visibleSections.length > 0 ? (
 					<div>
 						{visibleSections.map((section) => {
@@ -1413,8 +1413,8 @@ function Help() {
 						</Button>
 					</div>
 				)}
-			</div>
-		</main>
+			</PageMain>
+		</div>
 	);
 }
 
