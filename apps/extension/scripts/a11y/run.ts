@@ -53,6 +53,7 @@ import {
 import {
 	addBookmarkNewColumnCheck,
 	archivedHiddenCheck,
+	popupChooseTabsCheck,
 	popupNewColumnCheck,
 	popupUnsavablePageCheck,
 } from './popup.ts';
@@ -180,6 +181,7 @@ async function main() {
 		]);
 		await popupUnsavablePageCheck(env);
 		await eachTheme(env, [
+			popupChooseTabsCheck,
 			popupNewColumnCheck,
 			addBookmarkNewColumnCheck,
 			browserBookmarksImportCheck,
