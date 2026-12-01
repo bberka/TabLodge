@@ -91,23 +91,36 @@ async function boxOf(locator: Locator) {
 async function chooseTabsClearsFooter(page: Page) {
 	const section = page.locator('section[aria-label="Choose tabs to save"]');
 	await section.waitFor();
-	const footer = await boxOf(page.locator('footer'));
+	await section
+		.getByRole('checkbox', {name: /^Include /})
+		.first()
+		.waitFor();
+	const footer = page.locator('footer');
+	const viewport = page.locator('[data-radix-scroll-area-viewport]').first();
+	await until(async () => {
+		const [sectionBox, footerBox, scrollTop] = await Promise.all([
+			section.boundingBox(),
+			footer.boundingBox(),
+			viewport.evaluate((node: {scrollTop: number}) => node.scrollTop),
+		]);
+		return Boolean(
+			sectionBox &&
+			footerBox &&
+			scrollTop > 0 &&
+			sectionBox.y >= 0 &&
+			sectionBox.y + sectionBox.height <= footerBox.y + 1,
+		);
+	}, 'the popup to scroll the expanded checklist above the footer');
+	const footerBox = await boxOf(footer);
 	const sectionBox = await boxOf(section);
 	assert.ok(
 		sectionBox.y >= 0,
 		`the checklist starts inside the viewport (${sectionBox.y})`,
 	);
 	assert.ok(
-		sectionBox.y + sectionBox.height <= footer.y + 1,
-		`the checklist bottom ${sectionBox.y + sectionBox.height} clears the footer ${footer.y}`,
+		sectionBox.y + sectionBox.height <= footerBox.y + 1,
+		`the checklist bottom ${sectionBox.y + sectionBox.height} clears the footer ${footerBox.y}`,
 	);
-	await until(async () => {
-		const viewport = await page
-			.locator('[data-radix-scroll-area-viewport]')
-			.first()
-			.evaluate((node: {scrollTop: number}) => node.scrollTop);
-		return viewport > 0;
-	}, 'the popup to scroll the expanded checklist into view');
 }
 
 export async function popupChooseTabsCheck(env: Env, theme: Theme) {

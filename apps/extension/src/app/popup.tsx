@@ -273,7 +273,7 @@ function Popup() {
 		return () => {
 			cancelAnimationFrame(frame);
 		};
-	}, [chooseOpen]);
+	}, [chooseOpen, currentTabs.length]);
 
 	async function save(
 		scope: SaveScope,

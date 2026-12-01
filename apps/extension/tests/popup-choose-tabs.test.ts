@@ -37,8 +37,8 @@ test('the checklist is scrolled into view when it expands', () => {
 	);
 	assert.match(
 		source,
-		/\[chooseOpen\]\);/,
-		'the scroll effect reruns when the checklist opens',
+		/\[chooseOpen, currentTabs\.length\]\);/,
+		'the scroll effect reruns when the checklist opens or populates',
 	);
 });
 
