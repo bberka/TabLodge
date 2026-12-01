@@ -92,6 +92,44 @@ test('a hidden finder trigger falls through to the main landmark', async () => {
 	assert.equal(focusReturnTarget()?.id, 'main-content');
 });
 
+test('closing the overlay palette returns focus to the finder trigger', async () => {
+	const {document, HTMLElement, CustomEvent} = parseHTML(
+		`<html><body>${DASHBOARD}</body></html>`,
+	);
+	const prototype = HTMLElement.prototype as unknown as Record<string, unknown>;
+	prototype.getClientRects = () => [{width: 10, height: 10}];
+	prototype.focus = function (this: Element) {
+		Object.defineProperty(document, 'activeElement', {
+			configurable: true,
+			get: () => this,
+		});
+	};
+
+	const body = document.querySelector('body') as unknown as Element;
+	Object.defineProperty(document, 'activeElement', {
+		configurable: true,
+		get: () => body,
+	});
+	vi.stubGlobal('document', document);
+	vi.stubGlobal('HTMLElement', HTMLElement);
+	vi.stubGlobal('CustomEvent', CustomEvent);
+	vi.stubGlobal('getComputedStyle', () => ({visibility: 'visible'}));
+	vi.stubGlobal('addEventListener', () => undefined);
+	vi.stubGlobal('removeEventListener', () => undefined);
+
+	const {togglePaletteOverlay} = await import('../src/app/palette-overlay');
+	assert.equal(
+		togglePaletteOverlay('chrome-extension://abc/palette.html'),
+		true,
+	);
+
+	const host = document.querySelector('#tablodge-palette-overlay');
+	assert.ok(host, 'the overlay host was mounted');
+	host.dispatchEvent(new CustomEvent('tablodge-palette-close'));
+
+	assert.equal((document.activeElement as unknown as Element).id, 'search');
+});
+
 test('the last outside focus is dropped once it is no longer visible', async () => {
 	const view = page(DASHBOARD);
 	const {focusReturnTarget, installFocusRescue} = await load();
