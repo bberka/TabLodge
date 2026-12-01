@@ -1254,6 +1254,7 @@ export function FinderPaletteWindow({
 export function FinderTrigger({onClick}: {onClick: () => void}) {
 	return (
 		<Button
+			data-finder-trigger=""
 			variant="outline"
 			size="sm"
 			aria-label={`Search (/ or ${SHORTCUT_NAME})`}

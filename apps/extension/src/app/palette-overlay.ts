@@ -1,5 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the worker project has no DOM types, and this function runs in a page
 /// <reference lib="dom" />
+import {focusFallbackTarget} from '../shared/focus-rescue';
+
 export function togglePaletteOverlay(frameUrl: string): boolean {
 	const hostId = 'tablodge-palette-overlay';
 	const existing = document.querySelector(`#${hostId}`);
@@ -66,9 +68,11 @@ export function togglePaletteOverlay(frameUrl: string): boolean {
 		document.removeEventListener('keydown', onKeyDown, true);
 		document.removeEventListener('focusin', onFocusIn, true);
 		host.remove();
-		if (previous?.isConnected) {
-			previous.focus({preventScroll: true});
-		}
+		const target =
+			previous?.isConnected && previous !== document.body
+				? previous
+				: focusFallbackTarget();
+		target?.focus({preventScroll: true});
 	}
 
 	function onMessage(event: MessageEvent) {

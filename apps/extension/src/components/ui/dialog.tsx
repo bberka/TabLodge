@@ -38,6 +38,15 @@ function captureOpener(): Opener {
 	return {element, dialog: element?.closest<HTMLElement>(OPEN_DIALOG) ?? null};
 }
 
+function openerTarget(element: Element | null): HTMLElement | null {
+	return element instanceof HTMLElement &&
+		element !== document.body &&
+		element.isConnected &&
+		!element.matches(':disabled')
+		? element
+		: null;
+}
+
 function returnFocus(
 	event: Event,
 	onCloseAutoFocus: ((event: Event) => void) | undefined,
@@ -51,13 +60,12 @@ function returnFocus(
 	const {element, dialog} = opener;
 	const below =
 		dialog?.isConnected && dialog.matches(OPEN_DIALOG) ? dialog : null;
+	const returnable = openerTarget(element);
 	const target = below
-		? element instanceof HTMLElement &&
-			below.contains(element) &&
-			!element.matches(':disabled')
-			? element
+		? returnable && below.contains(returnable)
+			? returnable
 			: initialFocusTarget(below)
-		: focusReturnTarget();
+		: (returnable ?? focusReturnTarget());
 	if (!target) {
 		return;
 	}

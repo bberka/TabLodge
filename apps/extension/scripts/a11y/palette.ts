@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import type {Page} from 'playwright';
 import {seed} from './fixtures.ts';
-import {check, type Env, type Theme} from './harness.ts';
-import {openPage, setTheme} from './pages.ts';
+import {check, type Env, type Theme, until} from './harness.ts';
+import {focusedLabel, openPage, setTheme} from './pages.ts';
 
 export async function paletteWindowCheck(env: Env, theme: Theme) {
 	const {context, extensionId} = env;
@@ -57,6 +57,82 @@ export async function paletteWindowCheck(env: Env, theme: Theme) {
 		await page.keyboard.press('Escape').catch(() => {});
 		await closed;
 	});
+}
+
+export async function dashboardFinderFocusCheck(env: Env) {
+	const {context, extensionId} = env;
+	const searchLabel = 'Search (/ or Ctrl+K)';
+	const session = async (run: (page: Page) => Promise<void>) => {
+		const page = await openPage(context, extensionId, 'newtab');
+		try {
+			await run(page);
+		} finally {
+			await page.close();
+		}
+	};
+
+	const onTrigger = (page: Page) =>
+		page
+			.locator('[data-finder-trigger]')
+			.evaluate(
+				(element: {ownerDocument: {activeElement: unknown}}) =>
+					element === element.ownerDocument.activeElement,
+			);
+
+	await check(
+		'Escape returns focus to the trigger that opened the finder',
+		async () => {
+			await session(async (page) => {
+				await page.locator('[data-finder-trigger]').focus();
+				await page.keyboard.press('Enter');
+				await page.getByRole('dialog').waitFor();
+				await page.keyboard.press('Escape');
+				await until(() => onTrigger(page), 'focus to return to the trigger');
+				assert.equal(await focusedLabel(page), searchLabel);
+			});
+		},
+	);
+
+	await check(
+		'Escape on a finder opened from body lands on the header trigger',
+		async () => {
+			await session(async (page) => {
+				await page.locator('body').click({position: {x: 2, y: 2}});
+				await page.keyboard.press('/');
+				await page.getByRole('dialog').waitFor();
+				await page.keyboard.press('Escape');
+				await until(
+					() => onTrigger(page),
+					'focus to return after a slash open',
+				);
+				assert.equal(await focusedLabel(page), searchLabel);
+			});
+		},
+	);
+
+	await check(
+		'Escape in the finder actions menu closes only the menu',
+		async () => {
+			await session(async (page) => {
+				const dialog = page.getByRole('dialog');
+				const actions = page.getByRole('listbox', {name: /^Actions for/});
+				await page.locator('[data-finder-trigger]').focus();
+				await page.keyboard.press('Enter');
+				await dialog.waitFor();
+				await page.keyboard.press('ArrowRight');
+				await actions.waitFor();
+				await page.keyboard.press('Escape');
+				await until(
+					async () => (await actions.count()) === 0,
+					'the actions menu to close and leave the finder open',
+				);
+				assert.equal(await dialog.count(), 1);
+				await page.keyboard.press('Escape');
+				await until(() => onTrigger(page), 'focus to return after both closes');
+				assert.equal(await focusedLabel(page), searchLabel);
+			});
+		},
+	);
 }
 
 export async function paletteOverlayCheck(env: Env, theme: Theme) {
