@@ -110,6 +110,10 @@ import {
 	sidePanelTitleCheck,
 	syncButtonCheck,
 } from './shell.ts';
+import {
+	popupSwitchTargetSizeCheck,
+	switchTargetSizeCheck,
+} from './switch-target.ts';
 
 async function main() {
 	const profile = await mkdtemp(join(tmpdir(), 'tablodge-a11y-'));
@@ -142,6 +146,8 @@ async function main() {
 		await settingsSearchCheck(env);
 		await settingsNarrowLayoutCheck(env);
 		await settingsFinderCheck(env);
+		await eachTheme(env, [switchTargetSizeCheck]);
+		await eachTheme(env, [popupSwitchTargetSizeCheck]);
 		await eachTheme(env, [siteSourcePickerCheck, siteSourceRemoveCheck]);
 		await eachTheme(env, [backupsDialogCheck]);
 		await eachTheme(env, [sessionCardQuickActionsCheck]);
