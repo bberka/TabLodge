@@ -26,7 +26,7 @@ export function PrivateSwitch({button = false}: {button?: boolean}) {
 			setView('regular');
 		} else if (!state.exists) {
 			openPrivateSheet('setup');
-		} else if (state.needsPassword) {
+		} else if (!state.hasLock) {
 			openPrivateSheet('protect');
 		} else if (state.locked) {
 			openPrivateSheet('unlock');

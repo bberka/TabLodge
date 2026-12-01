@@ -22,11 +22,11 @@ export function PrivateCard() {
 	const {connected} = useSyncStatus();
 	const prefs = usePreferences();
 	const description = state.exists
-		? state.needsPassword
-			? 'Needs a password before it opens.'
-			: state.locked
+		? state.hasLock
+			? state.locked
 				? 'Locked. Open it with its password.'
 				: 'Open and protected by a password.'
+			: 'Needs a password before it opens.'
 		: 'A library of its own on this phone that works without a server, opened with a password.';
 	return (
 		<SettingsCard
@@ -108,17 +108,7 @@ export function PrivateCard() {
 					/>
 				</>
 			)}
-			{state.needsPassword && (
-				<Button
-					label="Set a password"
-					icon="lock-closed-outline"
-					kind="plain"
-					onPress={() => {
-						openPrivateSheet('protect');
-					}}
-				/>
-			)}
-			{state.exists && !state.locked && !state.needsPassword && (
+			{state.exists && !state.locked && (
 				<>
 					<Button
 						label="Lock now"
