@@ -107,6 +107,7 @@ import {
 	narrowHeaderCheck,
 	searchAnnouncementCheck,
 	sidePanelHeaderIconsCheck,
+	sidePanelSearchOrderCheck,
 	sidePanelTitleCheck,
 	syncButtonCheck,
 } from './shell.ts';
@@ -156,6 +157,7 @@ async function main() {
 			sessionQuickActionMenuCheck,
 			narrowHeaderCheck,
 			sidePanelHeaderIconsCheck,
+			sidePanelSearchOrderCheck,
 			sidePanelTitleCheck,
 		]);
 		await eachTheme(env, [

@@ -9,6 +9,19 @@ import {
 	setTheme,
 } from './pages.ts';
 
+type TabLabelSpan = {
+	scrollWidth: number;
+	clientWidth: number;
+	ownerDocument: {
+		defaultView: {
+			getComputedStyle(element: TabLabelSpan): {
+				textOverflow: string;
+				whiteSpace: string;
+			};
+		} | null;
+	};
+};
+
 export async function landmarkCheck(env: Env, theme: Theme) {
 	const {context, extensionId} = env;
 	await check(
@@ -215,6 +228,78 @@ export async function sidePanelHeaderIconsCheck(env: Env, theme: Theme) {
 				assert.ok(rect.width >= 24);
 				assert.ok(rect.height >= 24);
 			}
+
+			await page.close();
+		},
+	);
+}
+
+export async function sidePanelSearchOrderCheck(env: Env, theme: Theme) {
+	const {context, extensionId} = env;
+	await check(
+		`side panel puts its tab bar above the search it scopes (${theme})`,
+		async () => {
+			const page = await openPage(context, extensionId, 'sidepanel');
+			await page.setViewportSize({width: 360, height: 800});
+			await setTheme(page, theme);
+			const tabList = page.getByRole('tablist');
+			await tabList.waitFor();
+			const search = page.getByRole('searchbox');
+			await search.waitFor();
+
+			assert.equal(
+				await page
+					.locator('[role="tablist"] ~ div input[type="search"]')
+					.count(),
+				1,
+				'the search field follows the tab list in the DOM',
+			);
+			const listBox = await tabList.boundingBox();
+			const searchBox = await search.boundingBox();
+			assert.ok(listBox);
+			assert.ok(searchBox);
+			assert.ok(
+				listBox.y + listBox.height <= searchBox.y,
+				'the tab bar renders above the search field',
+			);
+			assert.equal(
+				await search.getAttribute('aria-label'),
+				'Search bookmarks',
+				'search is scoped to the selected tab',
+			);
+
+			for (const [name, expected] of [
+				['Sessions', 'Search sessions'],
+				['Tabs', 'Search open tabs'],
+			]) {
+				await page.getByRole('tab', {name: new RegExp(name)}).click();
+				assert.equal(await search.getAttribute('aria-label'), expected);
+			}
+
+			await page.getByRole('tab', {name: /Bookmarks/}).click();
+			for (const label of await page.getByRole('tab').locator('span').all()) {
+				assert.deepEqual(
+					await label.evaluate((span: TabLabelSpan) => {
+						const style =
+							span.ownerDocument.defaultView?.getComputedStyle(span);
+						return {
+							squeezed: span.scrollWidth > span.clientWidth,
+							clipped: style?.textOverflow === 'ellipsis',
+							nowrap: style?.whiteSpace === 'nowrap',
+						};
+					}),
+					{squeezed: false, clipped: false, nowrap: false},
+					'tab labels fit the 360 px panel without ellipsis',
+				);
+			}
+
+			await page.getByRole('tab', {name: /Bookmarks/}).focus();
+			await page.keyboard.press('Tab');
+			assert.equal(
+				await page.locator(':focus').getAttribute('type'),
+				'search',
+				'tab order goes from the tab bar to the search field',
+			);
 
 			await page.close();
 		},
