@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import type {Bookmark} from '../../../../extension/src/shared/types';
 import {ColumnChoice, useColumnChoice} from '../../library/column-choice';
+import {shouldRememberColumn} from '../../library/last-column';
 import {
 	addBookmark,
 	setBookmarkTags,
@@ -254,7 +255,17 @@ export function SaveLinkForm({
 				return;
 			}
 
-			setPreferences({lastColumnId: target});
+			if (
+				shouldRememberColumn({
+					columns: store.bookmarkColumns,
+					urls: [url],
+					picked: choice.picked,
+					target,
+				})
+			) {
+				setPreferences({lastColumnId: target});
+			}
+
 			const removed = editing && tagsTouched && removedByEdit(editing, tags);
 			if (editing && removed) {
 				showSnack(

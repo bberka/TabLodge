@@ -6,6 +6,7 @@ import {
 } from '../../../../extension/src/shared/quotes';
 import {searchBookmarks} from '../../library/board-edits';
 import {ColumnChoice, useColumnChoice} from '../../library/column-choice';
+import {shouldRememberColumn} from '../../library/last-column';
 import {LibraryChoice} from '../../library/library-choice';
 import {
 	editIn,
@@ -109,7 +110,15 @@ export function SaveQuoteForm({
 				return;
 			}
 
-			if (target?.kind === 'new') {
+			if (
+				target?.kind === 'new' &&
+				shouldRememberColumn({
+					columns: store.bookmarkColumns,
+					urls: [url],
+					picked: choice.picked,
+					target: columnId,
+				})
+			) {
 				setPreferences({lastColumnId: columnId});
 			}
 

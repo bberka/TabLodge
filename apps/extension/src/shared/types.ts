@@ -271,7 +271,10 @@ export type Store = {
 
 export type RevisionedStore = Store & {revision?: string};
 
-export type TabLodgeState = RevisionedStore & {ok: true};
+export type TabLodgeState = RevisionedStore & {
+	ok: true;
+	lastBookmarkColumnId?: string;
+};
 
 export type SnapshotTab = {
 	url: string;
@@ -488,7 +491,7 @@ export type TabLodgeMessages = {
 	UPDATE_GROUP_FROM_WINDOW: {groupId: string; mode: SessionWindowMode};
 	SPLIT_GROUP: {groupId: string; tabIds: string[]; name?: string};
 	UPDATE_TAB: {groupId: string; tabId: string; fields: TabFields};
-	ADD_BOOKMARK: {bookmark: BookmarkFields};
+	ADD_BOOKMARK: {bookmark: BookmarkFields; rememberColumn?: boolean};
 	SAVE_QUOTE: {url: string; quote: string; title?: string};
 	ADD_BOOKMARKS: {
 		bookmarks: LinkEntry[];
@@ -496,6 +499,7 @@ export type TabLodgeMessages = {
 		targetBookmarkId?: string | null;
 		position?: InsertPosition;
 		undoable?: boolean;
+		rememberColumn?: boolean;
 	};
 	UPDATE_BOOKMARK: {bookmarkId: string; fields: BookmarkFields};
 	DELETE_BOOKMARK: {bookmarkId: string};
@@ -728,8 +732,8 @@ export type TabLodgeResponses = {
 	GET_PRIVATE_SERVER: {privateServer: PrivateServerInfo};
 	JOIN_PRIVATE_SERVER: PrivateLockInfo;
 	SET_PRIVATE_LOCK_IDLE: PrivateLockInfo;
-	GET_STATE: RevisionedStore;
-	GET_STATE_CHANGES: {changes?: StateChange[]};
+	GET_STATE: RevisionedStore & {lastBookmarkColumnId?: string};
+	GET_STATE_CHANGES: {changes?: StateChange[]; lastBookmarkColumnId?: string};
 	GET_BOOKMARK_PROMPT: {
 		bookmarkColumns: BookmarkColumn[];
 		defaultColumnId?: string;

@@ -1437,24 +1437,13 @@ const quoted = (url: string, quote: string) => ({
 });
 
 test('Save quote bookmarks the page with the quote and a link to it, then appends the next quote', async () => {
-	const harness = createHarness(
-		baseState(
-			{},
-			{
-				bookmarks: [
-					{
-						id: 'older',
-						url: 'https://elsewhere.example/',
-						title: 'Elsewhere',
-						columnId: 'column-reading',
-						createdAt: 5,
-						updatedAt: 5,
-					},
-				],
-			},
-		),
-	);
+	const harness = createHarness(baseState());
 	await harness.install();
+	await harness.click({
+		menuItemId: 'tablodge-link-bookmark:column-reading',
+		linkUrl: 'https://elsewhere.example/',
+	});
+	harness.badges.length = 0;
 	await harness.click(quoted('https://current.example/page', 'First quote'));
 	const page = 'https://current.example/page';
 	const saved = harness.state.bookmarks.find((entry) => entry.url === page);
@@ -1463,7 +1452,7 @@ test('Save quote bookmarks the page with the quote and a link to it, then append
 	assert.equal(
 		saved.columnId,
 		'column-reading',
-		"the column the Add bookmark dialog starts on: the newest bookmark's",
+		'the column the Add bookmark dialog starts on: the last manually saved column',
 	);
 	assert.equal(saved.notes, `> First quote\n${page}#:~:text=First%20quote`);
 	assert.equal(harness.toasts.length, 1);

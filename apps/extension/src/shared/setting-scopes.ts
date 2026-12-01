@@ -182,6 +182,10 @@ export const EXTENSION_STORAGE = {
 	],
 	'tablodge.focusHintDismissed': ['device', HINT],
 	'tablodge.sessionFolderHintDismissed': ['device', HINT],
+	'tablodge.lastBookmarkColumn': [
+		'device',
+		'The column this browser saved a bookmark to last, which it remembers rather than a choice.',
+	],
 } as const satisfies Record<string, Scoped>;
 
 export const ANDROID_PREFERENCES = {

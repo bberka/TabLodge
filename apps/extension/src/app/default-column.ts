@@ -1,21 +1,19 @@
 import {sourceColumnSite} from '../shared/source-columns';
-import type {Bookmark, BookmarkColumn} from '../shared/types';
+import type {BookmarkColumn} from '../shared/types';
+
+export const LAST_BOOKMARK_COLUMN_KEY = 'tablodge.lastBookmarkColumn';
 
 export function defaultBookmarkColumnId(
 	columns: readonly BookmarkColumn[],
-	bookmarks: readonly Bookmark[],
+	rememberedColumnId?: string | null,
 ): string | undefined {
 	const own = columns.filter((column) => !sourceColumnSite(column.id));
-	const known = new Set(own.map((column) => column.id));
-	let newest: Bookmark | undefined;
-	for (const bookmark of bookmarks) {
-		if (
-			known.has(bookmark.columnId) &&
-			(!newest || bookmark.createdAt > newest.createdAt)
-		) {
-			newest = bookmark;
-		}
+	if (
+		rememberedColumnId &&
+		own.some((column) => column.id === rememberedColumnId)
+	) {
+		return rememberedColumnId;
 	}
 
-	return newest?.columnId ?? own[0]?.id;
+	return own[0]?.id;
 }

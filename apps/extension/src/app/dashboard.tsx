@@ -1848,7 +1848,7 @@ export function SessionManager({
 	const columns = state?.bookmarkColumns || NO_COLUMNS;
 	const defaultColumnId = defaultBookmarkColumnId(
 		columns,
-		state?.bookmarks ?? [],
+		state?.lastBookmarkColumnId,
 	);
 	return (
 		<div

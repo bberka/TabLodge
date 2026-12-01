@@ -168,6 +168,7 @@ The extension:
 | **Not now** answers about a Sources saved page | `tablodge.sourceCatchUp` | A dismissal on this device |
 | A dismissed banner about missing server features | `tablodge.sync.dismissed` | A dismissal on this device |
 | The Focus view and session folder hints | `tablodge.focusHintDismissed`, `tablodge.sessionFolderHintDismissed` | Per-screen hints dismissed on this device |
+| The column offered first when saving | `tablodge.lastBookmarkColumn` | What this browser saved to last, not a choice |
 | Keyboard shortcuts | The browser's own shortcut settings | The browser keeps them, not TabLodge |
 
 The Android app (its own preferences, separate from the extension's):

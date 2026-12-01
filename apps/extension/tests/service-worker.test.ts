@@ -17323,3 +17323,139 @@ test('imported bookmarks follow newBookmarkPosition as well', async () => {
 		['https://imported-a.example/', 'https://imported-b.example/', ...before],
 	);
 });
+
+test('last saved bookmark column updates on manual saves only, not site sources, URL rules, or imports', async () => {
+	const harness = createWorkerHarness(stateWithSession());
+	const reading = await harness.sendMessage({
+		type: 'CREATE_BOOKMARK_COLUMN',
+		name: 'Reading',
+	});
+	const customSource = await harness.sendMessage({
+		type: 'CREATE_BOOKMARK_COLUMN',
+		name: 'Watch Queue',
+	});
+	const ruled = await harness.sendMessage({
+		type: 'CREATE_BOOKMARK_COLUMN',
+		name: 'GitHub',
+		domains: ['github.com'],
+	});
+	assert.equal(reading.ok, true);
+	assert.equal(customSource.ok, true);
+	assert.equal(ruled.ok, true);
+
+	const manual = await harness.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {
+			url: 'https://manual.example/1',
+			title: 'Manual 1',
+			columnId: reading.column.id,
+		},
+	});
+	assert.equal(manual.ok, true);
+
+	const afterManualPrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://next.example/',
+	});
+	assert.equal(afterManualPrompt.defaultColumnId, reading.column.id);
+	const afterManualState = await harness.sendMessage({type: 'GET_STATE'});
+	assert.equal(afterManualState.lastBookmarkColumnId, reading.column.id);
+
+	await switchOnYoutube(harness);
+	await harness.sendMessage({
+		type: 'SET_SITE_SOURCE_COLUMN',
+		source: 'youtube',
+		columnId: customSource.column.id,
+	});
+	const ytOrigin = {tab: youtubeTab, url: youtubeTab.url};
+	const sourceSave = await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_SAVE',
+			source: 'youtube',
+			url: 'https://www.youtube.com/watch?v=eeeeeeeeeee',
+			title: 'Auto source video',
+		},
+		ytOrigin,
+	);
+	assert.equal(sourceSave.ok, true);
+
+	const catchUp = await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_CATCH_UP_ADD',
+			source: 'youtube',
+			links: [
+				{
+					url: 'https://www.youtube.com/watch?v=fffffffffff',
+					title: 'Catch-up video',
+				},
+			],
+		},
+		ytOrigin,
+	);
+	assert.equal(catchUp.ok, true);
+
+	const afterSourcePrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://next.example/',
+	});
+	assert.equal(afterSourcePrompt.defaultColumnId, reading.column.id);
+
+	const autoRulePopup = await harness.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {
+			url: 'https://github.com/bberka/TabLodge',
+			title: 'TabLodge',
+			columnId: ruled.column.id,
+		},
+		rememberColumn: false,
+	});
+	assert.equal(autoRulePopup.ok, true);
+	const autoRuleOmitted = await harness.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {
+			url: 'https://github.com/bberka/other',
+			title: 'Other repo',
+		},
+	});
+	assert.equal(autoRuleOmitted.ok, true);
+	assert.equal(autoRuleOmitted.bookmark.columnId, ruled.column.id);
+
+	const afterRulePrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://next.example/',
+	});
+	assert.equal(afterRulePrompt.defaultColumnId, reading.column.id);
+
+	const imported = await harness.sendMessage({
+		type: 'IMPORT_GROUPS',
+		data: {
+			bookmarks: [
+				{
+					url: 'https://imported.example/1',
+					title: 'Imported',
+					columnId: customSource.column.id,
+				},
+			],
+		},
+	});
+	assert.equal(imported.ok, true);
+
+	const afterImportPrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://next.example/',
+	});
+	assert.equal(afterImportPrompt.defaultColumnId, reading.column.id);
+
+	const deleted = await harness.sendMessage({
+		type: 'DELETE_BOOKMARK_COLUMN',
+		columnId: reading.column.id,
+		discardBookmarks: true,
+	});
+	assert.equal(deleted.ok, true);
+
+	const afterDeletePrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://next.example/',
+	});
+	assert.equal(afterDeletePrompt.defaultColumnId, 'bookmark-default');
+});
