@@ -74,6 +74,7 @@ Status: accepted, 2026-11-23. Issue #442.
 * **An accent is adjusted until text on it reads.** `src/ui/accent.ts:mix`. The accent moves toward black or white. The default and the system colour where the phone has none are left as they are.
 * **Text on a solid colour is white or near black, whichever reads better.** `theme.ts:soften`.
 * **The snackbar's action is light on the dark bar.** `src/ui/snackbar.tsx:actionColor`. The accent in dark theme, the tint in light.
+* **A message starts above the tab bar, not at the top.** `src/settings/preference-schema.ts:messagePosition`, `src/ui/snackbar-placement.ts:snackbarPlacement`. Undo then sits under the thumb, and the screen's heading stays clear; a phone that chose Top keeps it.
 * **The colour bars run from a deep to a pale shade of the hue.** `src/ui/color-picker.tsx`, the shade bar. Choosing the selected colour again keeps it, and only None clears it.
 
 ### Glass (iOS look)

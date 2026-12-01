@@ -14,8 +14,10 @@ import {
 	toastMs,
 	type ToastDuration,
 } from '../../../extension/src/shared/toast-prefs';
+import {ROOM_FOR_BUTTONS} from './floating-actions';
 import {motion} from './motion';
-import {useBarHeight} from './tab-bar';
+import {snackbarPlacement} from './snackbar-placement';
+import {useBarSpace} from './tab-bar';
 import {useColors, useShape} from './theme';
 
 type Snack = {
@@ -90,7 +92,7 @@ export function SnackbarHost() {
 	useEffect(() => {
 		duration = links.toastDuration;
 	}, [links.toastDuration]);
-	const barHeight = useBarHeight();
+	const barSpace = useBarSpace();
 	const shape = useShape();
 	const insets = useSafeAreaInsets();
 	const snack = useSyncExternalStore(
@@ -123,6 +125,12 @@ export function SnackbarHost() {
 		return null;
 	}
 
+	const placement = snackbarPlacement(messagePosition, {
+		insetTop: insets.top,
+		barSpace,
+		buttonsRoom: ROOM_FOR_BUTTONS,
+	});
+
 	return (
 		<Animated.View
 			pointerEvents={snack ? 'box-none' : 'none'}
@@ -130,15 +138,13 @@ export function SnackbarHost() {
 			style={[
 				styles.wrap,
 				{
-					...(messagePosition === 'bottom'
-						? {bottom: insets.bottom + barHeight + 28}
-						: {top: insets.top + 8}),
+					...placement.edge,
 					opacity: shown,
 					transform: [
 						{
 							translateY: shown.interpolate({
 								inputRange: [0, 1],
-								outputRange: [messagePosition === 'bottom' ? 24 : -24, 0],
+								outputRange: [placement.slideFrom, 0],
 							}),
 						},
 					],

@@ -157,7 +157,7 @@ const FIELDS: {[Key in keyof Preferences]: Field<Preferences[Key]>} = {
 	privateOpenWith: field('same', oneOf([...OPEN_WITH, 'same'])),
 	privateOpenApp: field('', text),
 	compactSessions: field(false, bool),
-	messagePosition: field('top', oneOf(['top', 'bottom'])),
+	messagePosition: field('bottom', oneOf(['top', 'bottom'])),
 	startupTab: field('bookmarks', oneOf(STARTUP_TABS)),
 	showSavedOn: field(true, bool),
 	deviceName: field('', (raw) => cleanDeviceName(raw)),

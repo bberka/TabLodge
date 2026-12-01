@@ -140,6 +140,22 @@ describe('preference schema', () => {
 		assert.equal(defaults.barLabels, 'always');
 	});
 
+	test('messages start above the tab bar, and a phone that chose the top keeps it', () => {
+		assert.equal(defaults.messagePosition, 'bottom');
+		assert.equal(parsePreferences({}).messagePosition, 'bottom');
+		assert.equal(
+			parsePreferences({messagePosition: 'top'}).messagePosition,
+			'top',
+		);
+		assert.equal(
+			parsePreferences({messagePosition: 'sideways'}).messagePosition,
+			'bottom',
+		);
+		assert.deepEqual(readSyncedPreferences({messagePosition: 'top'}), {
+			messagePosition: 'top',
+		});
+	});
+
 	test('an old site icon choice that asked nobody carries over as the shared Letter tiles only', () => {
 		assert.equal(legacySiteIconsOf('off'), 'browser');
 		assert.equal(legacySiteIconsOf('direct'), 'browser');
