@@ -3,7 +3,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {X} from 'lucide-react';
 import {Button, type ButtonProps} from './button';
 import {Tooltip, TooltipContent, TooltipTrigger} from './tooltip';
-import {focusReturnTarget} from '@/shared/focus-rescue';
+import {focusReturnTarget, isUsableFocusTarget} from '@/shared/focus-rescue';
 import {cn} from '@/lib/utils';
 
 function useRetainedValue<T>(value: T, active = value != null): T {
@@ -38,6 +38,10 @@ function captureOpener(): Opener {
 	return {element, dialog: element?.closest<HTMLElement>(OPEN_DIALOG) ?? null};
 }
 
+function openerTarget(element: Element | null): HTMLElement | null {
+	return isUsableFocusTarget(element) ? element : null;
+}
+
 function returnFocus(
 	event: Event,
 	onCloseAutoFocus: ((event: Event) => void) | undefined,
@@ -51,13 +55,12 @@ function returnFocus(
 	const {element, dialog} = opener;
 	const below =
 		dialog?.isConnected && dialog.matches(OPEN_DIALOG) ? dialog : null;
+	const returnable = openerTarget(element);
 	const target = below
-		? element instanceof HTMLElement &&
-			below.contains(element) &&
-			!element.matches(':disabled')
-			? element
+		? returnable && below.contains(returnable)
+			? returnable
 			: initialFocusTarget(below)
-		: focusReturnTarget();
+		: (returnable ?? focusReturnTarget());
 	if (!target) {
 		return;
 	}

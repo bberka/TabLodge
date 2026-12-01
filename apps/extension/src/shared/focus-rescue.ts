@@ -15,6 +15,7 @@ const FOCUSABLE =
 	'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const MAX_LEVELS = 8;
 const REGION = 'section, main, header, nav, aside, [role="dialog"]';
+const FALLBACK_TARGETS = '[data-finder-trigger], #main-content';
 
 const visible = (element: Element) =>
 	element instanceof HTMLElement &&
@@ -108,12 +109,38 @@ function rescue(anchor: Anchor) {
 	document.querySelector<HTMLElement>('main h1, h1')?.focus();
 }
 
+const focusable = (element: HTMLElement) =>
+	element.matches(FOCUSABLE) || element.hasAttribute('tabindex');
+
+export function focusFallbackTarget(
+	root: ParentNode = document,
+): HTMLElement | null {
+	for (const candidate of root.querySelectorAll<HTMLElement>(
+		FALLBACK_TARGETS,
+	)) {
+		if (visible(candidate) && focusable(candidate)) {
+			return candidate;
+		}
+	}
+
+	return null;
+}
+
+export const isUsableFocusTarget = (
+	element: Element | null,
+): element is HTMLElement =>
+	element instanceof HTMLElement &&
+	element !== document.body &&
+	element.isConnected &&
+	!element.matches(':disabled') &&
+	visible(element);
+
 let lastOutside: Element | undefined;
 
 export function focusReturnTarget(): HTMLElement | null {
-	return lastOutside instanceof HTMLElement && lastOutside.isConnected
-		? lastOutside
-		: null;
+	const previous =
+		lastOutside && isUsableFocusTarget(lastOutside) ? lastOutside : null;
+	return previous ?? focusFallbackTarget();
 }
 
 export function installFocusRescue() {

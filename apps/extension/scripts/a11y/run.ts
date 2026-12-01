@@ -44,6 +44,7 @@ import {
 	savedTabNewColumnCheck,
 } from './import-export.ts';
 import {
+	dashboardFinderFocusCheck,
 	openSettingsLayoutCheck,
 	paletteActionsMenuCheck,
 	paletteFooterCheck,
@@ -202,6 +203,7 @@ async function main() {
 		await eachTheme(env, [openSettingsLayoutCheck]);
 		await eachTheme(env, [paletteActionsMenuCheck]);
 		await eachTheme(env, [paletteFooterCheck]);
+		await dashboardFinderFocusCheck(env);
 		await eachTheme(env, [
 			selectionModeRangesCheck,
 			moveDeleteSelectedCheck,
