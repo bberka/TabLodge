@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import process from 'node:process';
 import type {Page} from 'playwright';
 import {seed} from './fixtures.ts';
 import {check, type Env, type Theme, until} from './harness.ts';
@@ -61,7 +62,8 @@ export async function paletteWindowCheck(env: Env, theme: Theme) {
 
 export async function dashboardFinderFocusCheck(env: Env) {
 	const {context, extensionId} = env;
-	const searchLabel = 'Search (/ or Ctrl+K)';
+	const searchLabel =
+		process.platform === 'darwin' ? 'Search (/ or ⌘K)' : 'Search (/ or Ctrl+K)';
 	const session = async (run: (page: Page) => Promise<void>) => {
 		const page = await openPage(context, extensionId, 'newtab');
 		try {

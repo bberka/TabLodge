@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import {parseHTML} from 'linkedom';
 import {afterEach, test, vi} from 'vite-plus/test';
 
@@ -141,4 +142,55 @@ test('the last outside focus is dropped once it is no longer visible', async () 
 
 	stop();
 	assert.equal(target?.id, 'main-content');
+});
+
+test('the last outside focus is dropped once it is disabled', async () => {
+	const view = page(DASHBOARD);
+	const {focusReturnTarget, installFocusRescue} = await load();
+	const stop = installFocusRescue();
+
+	view.fire('search', 'focusin');
+	byId(view.document, 'search').setAttribute('disabled', '');
+	const target = focusReturnTarget();
+
+	stop();
+	assert.equal(target?.id, 'main-content');
+});
+
+test('serialized overlay close from body restores focus without module scope', async () => {
+	const {document, HTMLElement, CustomEvent} = parseHTML(
+		`<html><body>${DASHBOARD}</body></html>`,
+	);
+	const prototype = HTMLElement.prototype as unknown as Record<string, unknown>;
+	prototype.getClientRects = () => [{width: 10, height: 10}];
+	prototype.focus = function (this: Element) {
+		Object.defineProperty(document, 'activeElement', {
+			configurable: true,
+			get: () => this,
+		});
+	};
+
+	const body = document.querySelector('body') as unknown as Element;
+	Object.defineProperty(document, 'activeElement', {
+		configurable: true,
+		get: () => body,
+	});
+
+	const {togglePaletteOverlay} = await import('../src/app/palette-overlay');
+	const injected = vm.runInNewContext(`(${togglePaletteOverlay.toString()})`, {
+		document,
+		HTMLElement,
+		CustomEvent,
+		URL,
+		getComputedStyle: () => ({visibility: 'visible'}),
+		addEventListener: () => undefined,
+		removeEventListener: () => undefined,
+	}) as (frameUrl: string) => boolean;
+
+	assert.equal(injected('chrome-extension://abc/palette.html'), true);
+	const host = document.querySelector('#tablodge-palette-overlay');
+	assert.ok(host, 'the overlay host was mounted');
+	host.dispatchEvent(new CustomEvent('tablodge-palette-close'));
+
+	assert.equal((document.activeElement as unknown as Element).id, 'search');
 });

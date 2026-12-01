@@ -126,15 +126,20 @@ export function focusFallbackTarget(
 	return null;
 }
 
+export const isUsableFocusTarget = (
+	element: Element | null,
+): element is HTMLElement =>
+	element instanceof HTMLElement &&
+	element !== document.body &&
+	element.isConnected &&
+	!element.matches(':disabled') &&
+	visible(element);
+
 let lastOutside: Element | undefined;
 
 export function focusReturnTarget(): HTMLElement | null {
 	const previous =
-		lastOutside instanceof HTMLElement &&
-		lastOutside.isConnected &&
-		visible(lastOutside)
-			? lastOutside
-			: null;
+		lastOutside && isUsableFocusTarget(lastOutside) ? lastOutside : null;
 	return previous ?? focusFallbackTarget();
 }
 

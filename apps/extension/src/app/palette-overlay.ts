@@ -1,6 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the worker project has no DOM types, and this function runs in a page
 /// <reference lib="dom" />
-import {focusFallbackTarget} from '../shared/focus-rescue';
 
 export function togglePaletteOverlay(frameUrl: string): boolean {
 	const hostId = 'tablodge-palette-overlay';
@@ -63,15 +62,42 @@ export function togglePaletteOverlay(frameUrl: string): boolean {
 	root.append(backdrop, dialog);
 
 	const frameOrigin = new URL(frameUrl).origin;
+	const visible = (element: Element): element is HTMLElement =>
+		element instanceof HTMLElement &&
+		element.getClientRects().length > 0 &&
+		getComputedStyle(element).visibility !== 'hidden';
+	const usable = (element: HTMLElement | null): element is HTMLElement =>
+		Boolean(
+			element &&
+			element !== document.body &&
+			element.isConnected &&
+			!element.matches(':disabled') &&
+			visible(element),
+		);
+	const fallbackTarget = (): HTMLElement | null => {
+		const focusableSelector =
+			'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+		for (const candidate of document.querySelectorAll<HTMLElement>(
+			'[data-finder-trigger], #main-content',
+		)) {
+			if (
+				visible(candidate) &&
+				(candidate.matches(focusableSelector) ||
+					candidate.hasAttribute('tabindex'))
+			) {
+				return candidate;
+			}
+		}
+
+		return null;
+	};
+
 	function close() {
 		globalThis.removeEventListener('message', onMessage);
 		document.removeEventListener('keydown', onKeyDown, true);
 		document.removeEventListener('focusin', onFocusIn, true);
 		host.remove();
-		const target =
-			previous?.isConnected && previous !== document.body
-				? previous
-				: focusFallbackTarget();
+		const target = usable(previous) ? previous : fallbackTarget();
 		target?.focus({preventScroll: true});
 	}
 
