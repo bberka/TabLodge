@@ -154,7 +154,7 @@ export async function readBackup(
 			};
 		}
 
-		const store = normalizeStore(contents.state);
+		const store = normalizeStore(contents.state, {isFirefox: false});
 		const counts = countFullBackup({
 			state: store,
 			preferences: null,

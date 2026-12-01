@@ -26,15 +26,7 @@ import type {
 
 export const ARCHIVED_FOLDER_NAME = 'Archived';
 
-type ChromeGlobal = {
-	// eslint-disable-next-line @typescript-eslint/naming-convention -- `chrome` is the browser's global name, which the code does not choose
-	chrome?: {runtime?: {getURL?: (path: string) => string}};
-};
-
-const isFirefox = () =>
-	(globalThis as ChromeGlobal).chrome?.runtime
-		?.getURL?.('')
-		?.startsWith('moz-extension:') ?? false;
+export type PlatformFlags = {isFirefox?: boolean};
 
 export type Raw = Record<string, unknown>;
 
@@ -830,7 +822,10 @@ export function normalizeHeldSettings(
 	return Object.fromEntries(kept.slice(0, HELD_SETTINGS_MAX));
 }
 
-export function normalizeSettings(input: RawSettings | null = {}): Settings {
+export function normalizeSettings(
+	input: RawSettings | null = {},
+	platform: PlatformFlags = {},
+): Settings {
 	const saved: RawSettings = isRecord(input) ? input : {};
 	const raw: RawSettings = {
 		...Object.fromEntries(
@@ -869,7 +864,7 @@ export function normalizeSettings(input: RawSettings | null = {}): Settings {
 		openDashboardOnStartup: Boolean(raw.openDashboardOnStartup),
 		startupBehavior:
 			raw.startupBehavior === 'last-session' ? 'last-session' : 'dashboard',
-		newTabEnabled: isFirefox() || raw.newTabEnabled !== false,
+		newTabEnabled: platform.isFirefox === true || raw.newTabEnabled !== false,
 		newTabFallback: isOneOf(['browser', 'blank', 'custom'], raw.newTabFallback)
 			? raw.newTabFallback
 			: 'browser',
@@ -1145,9 +1140,13 @@ export function findOrAddArchivedFolder(folders: Folder[]): Folder {
 	return folder;
 }
 
-export function normalizeStore(raw: Raw | null | undefined): Store {
+export function normalizeStore(
+	raw: Raw | null | undefined,
+	platform: PlatformFlags = {},
+): Store {
 	const settings = normalizeSettings(
 		raw?.settings as RawSettings | null | undefined,
+		platform,
 	);
 	const sourceGroups = Array.isArray(raw?.groups) ? raw.groups : [];
 	const seenIds = new Set<string>();

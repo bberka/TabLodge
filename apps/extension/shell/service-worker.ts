@@ -383,6 +383,7 @@ const PRIVATE_CONFIG_KEY = 'tablodge.private.config';
 const PRIVATE_PREFIX = 'tablodge.private.';
 const privateContext = Boolean(chrome.extension?.inIncognitoContext);
 const IS_FIREFOX = chrome.runtime.getURL('').startsWith('moz-extension:');
+const PLATFORM = {isFirefox: IS_FIREFOX};
 const START_WINDOW_URL = IS_FIREFOX ? 'about:blank' : 'chrome://newtab/';
 const NEW_TAB_PAGE_URL = IS_FIREFOX ? undefined : 'chrome://newtab/';
 const {sidebarAction} = chrome as typeof chrome & {
@@ -934,7 +935,7 @@ async function getRevisionedStore(): Promise<RevisionedStore> {
 		);
 	}
 
-	return {...normalizeStore(raw), ...(stamp && {revision: stamp})};
+	return {...normalizeStore(raw, PLATFORM), ...(stamp && {revision: stamp})};
 }
 
 const stateChanges = createChangeLog();
@@ -967,12 +968,12 @@ async function openStore(
 		};
 	}
 
-	const store = normalizeStore(opened.raw);
+	const store = normalizeStore(opened.raw, PLATFORM);
 	return {
 		store,
 		async save() {
 			const next = storedForm(store);
-			const written = normalizeStore(next);
+			const written = normalizeStore(next, PLATFORM);
 			const kept = new Set(written.groups.map((group) => group.id));
 			await opened.commit(next, ({from, to}) => {
 				stateChanges.add({
@@ -1025,7 +1026,7 @@ async function migrateStoreOnce() {
 				);
 			}
 
-			await libraryState.migrate((raw) => normalizeStore(raw));
+			await libraryState.migrate((raw) => normalizeStore(raw, PLATFORM));
 			invalidateSettings();
 		}
 
@@ -1068,7 +1069,7 @@ function storedForm(store: Store) {
 		folders: normalizeFolders(store.folders),
 		bookmarkColumns: normalizeBookmarkColumns(store.bookmarkColumns),
 		bookmarks: store.bookmarks,
-		settings: normalizeSettings(store.settings),
+		settings: normalizeSettings(store.settings, PLATFORM),
 		updatedAt: Date.now(),
 	};
 }
@@ -1143,7 +1144,7 @@ const syncClient = privateContext
 			},
 			async writeLibrary(store) {
 				const before = (await getStore()).settings;
-				const next = normalizeStore(store);
+				const next = normalizeStore(store, PLATFORM);
 				await writeStore(next);
 				await applySettingsChange(before, next);
 			},
@@ -1272,7 +1273,7 @@ function createPrivateSyncClient() {
 		readLibrary: getStore,
 		trash: {read: readSyncTrash, apply: applySyncTrash},
 		async writeLibrary(store) {
-			await writeStore(normalizeStore(store));
+			await writeStore(normalizeStore(store, PLATFORM));
 		},
 		async backup(store, reason) {
 			await safetyBackup(store, reason);
@@ -3816,10 +3817,13 @@ async function setGroupOrder(
 			store.groups[slot] = byId.get(ids[position])!;
 		}
 
-		store.settings = normalizeSettings({
-			...store.settings,
-			sessionSort: 'custom',
-		});
+		store.settings = normalizeSettings(
+			{
+				...store.settings,
+				sessionSort: 'custom',
+			},
+			PLATFORM,
+		);
 		await writeStore(store);
 		return {ok: true};
 	});
@@ -6077,7 +6081,7 @@ async function updateSettings(
 		const store = await getStore();
 		const previousSettings = store.settings;
 		const requested = {...store.settings, ...patch};
-		store.settings = normalizeSettings(requested);
+		store.settings = normalizeSettings(requested, PLATFORM);
 		await writeStore(store);
 		await applySettingsChange(previousSettings, store);
 		return {ok: true, settings: store.settings};
@@ -6121,7 +6125,7 @@ async function resetSettings(): Promise<ActionResult<'RESET_SETTINGS'>> {
 	return mutate(() =>
 		withUndo('Restore default settings', [STORAGE_KEY], async () => {
 			const store = await getStore();
-			store.settings = normalizeSettings({...DEFAULT_SETTINGS});
+			store.settings = normalizeSettings({...DEFAULT_SETTINGS}, PLATFORM);
 			await writeStore(store);
 			await syncRecoveryAlarms(store.settings);
 			await syncToolbarAction(store.settings);
@@ -6141,7 +6145,7 @@ async function eraseData(
 	return mutate(() =>
 		withUndo('Erase data', [STORAGE_KEY], async () => {
 			const store = await getStore();
-			const fresh = normalizeStore(null);
+			const fresh = normalizeStore(null, PLATFORM);
 			const eraseSessions = scope !== 'bookmarks';
 			const eraseBookmarks = scope !== 'sessions';
 			const sessions = eraseSessions ? store.groups.length : 0;
@@ -6479,7 +6483,10 @@ async function readSettings(): Promise<Settings> {
 		migrationChecked = true;
 	}
 
-	const settings = normalizeSettings(meta.settings as RawSettings | undefined);
+	const settings = normalizeSettings(
+		meta.settings as RawSettings | undefined,
+		PLATFORM,
+	);
 	if (generation === settingsGeneration) {
 		settingsCache = settings;
 	}
@@ -7446,10 +7453,13 @@ function restoreBackup(id: string): Promise<ActionResult<'RESTORE_BACKUP'>> {
 			}
 
 			const store = await getStore();
-			const restored = normalizeStore({
-				...(isRecord(parsed) && parsed),
-				settings: store.settings,
-			});
+			const restored = normalizeStore(
+				{
+					...(isRecord(parsed) && parsed),
+					settings: store.settings,
+				},
+				PLATFORM,
+			);
 			if (!(await safetyBackup(store, 'Before restoring a backup'))) {
 				return {
 					ok: false,
@@ -8054,7 +8064,7 @@ async function applyFullBackup(
 		};
 	}
 
-	const restored = normalizeStore(data);
+	const restored = normalizeStore(data, PLATFORM);
 	const current = await getStore();
 	if (!(await safetyBackup(current, 'Before importing a full backup'))) {
 		return {
@@ -11953,6 +11963,7 @@ async function followMenus(next: Raw, previous: Raw) {
 	const before = await sessionsOf(previous).catch(() => undefined);
 	const nextSettings = normalizeSettings(
 		next.settings as RawSettings | undefined,
+		PLATFORM,
 	);
 	const nextSignature = contextMenuSignature(
 		nextSettings,
@@ -11960,7 +11971,7 @@ async function followMenus(next: Raw, previous: Raw) {
 		menuSessions(await sessionsOf(next), next.folders),
 	);
 	const previousSignature = contextMenuSignature(
-		normalizeSettings(previous.settings as RawSettings | undefined),
+		normalizeSettings(previous.settings as RawSettings | undefined, PLATFORM),
 		normalizeBookmarkColumns(previous.bookmarkColumns),
 		menuSessions(before, previous.folders),
 	);
