@@ -1,0 +1,35 @@
+# Fly.io configuration for the self-hosted TabLodge sync server.
+# Run `fly launch --copy-config --no-deploy`, set `TABLODGE_SYNC_TOKEN` with `fly secrets set`,
+# create the volume, then run `fly deploy`.
+# See docs/self-hosting.md.
+
+[build]
+  image = "ghcr.io/bberka/tablodge-sync:latest"
+
+[env]
+  DATA_DIR = "/data"
+  PORT = "8787"
+
+[http_service]
+  internal_port = 8787
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[mounts]
+  source = "tablodge_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1
