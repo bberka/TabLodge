@@ -685,11 +685,42 @@ async function runLockChecks(
 	}
 
 	for (const page of ['popup.html', 'sidepanel.html']) {
+		await privatePage.setViewportSize({width: 1440, height: 900});
 		await privatePage.goto(`chrome-extension://${id}/${page}`);
 		await lockedHeading(privatePage).waitFor();
 		if (page !== 'popup.html') {
+			await privatePage.setViewportSize({width: 320, height: 600});
+			assert.ok(
+				await privatePage
+					.locator('html')
+					.evaluate(
+						(node: {scrollWidth: number; clientWidth: number}) =>
+							node.scrollWidth <= node.clientWidth,
+					),
+				'locked side panel fits at 320px without horizontal overflow',
+			);
 			continue;
 		}
+
+		const [bodyBox, mainBox] = await Promise.all([
+			privatePage.locator('body').boundingBox(),
+			privatePage.locator('main').boundingBox(),
+		]);
+		assert.equal(Math.round(bodyBox?.width ?? 0), 380);
+		assert.equal(Math.round(mainBox?.width ?? 0), 380);
+
+		await privatePage.setViewportSize({width: 320, height: 600});
+		const narrowBox = await privatePage.locator('body').boundingBox();
+		assert.equal(Math.round(narrowBox?.width ?? 0), 320);
+		assert.ok(
+			await privatePage
+				.locator('html')
+				.evaluate(
+					(node: {scrollWidth: number; clientWidth: number}) =>
+						node.scrollWidth <= node.clientWidth,
+				),
+			'locked popup caps to 320px without horizontal overflow',
+		);
 
 		await privatePage.setViewportSize({width: 380, height: 600});
 		await privatePage.screenshot({

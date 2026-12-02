@@ -652,7 +652,7 @@ function Popup() {
 		return (
 			<main
 				className={cn(
-					'flex w-[380px] max-w-full items-center justify-center text-foreground',
+					'flex w-full items-center justify-center text-foreground',
 					'h-[560px]',
 				)}
 			>
@@ -681,7 +681,7 @@ function Popup() {
 	return (
 		<main
 			className={cn(
-				'flex w-[380px] max-w-full flex-col overflow-hidden text-foreground',
+				'flex w-full flex-col overflow-hidden text-foreground',
 				'h-[560px]',
 			)}
 		>
@@ -1232,9 +1232,11 @@ function Popup() {
 createRoot(document.querySelector('#root')!).render(
 	<ThemeProvider>
 		<TooltipProvider>
-			<PrivateLockGate>
-				<Popup />
-			</PrivateLockGate>
+			<div className="w-[380px] max-w-full">
+				<PrivateLockGate>
+					<Popup />
+				</PrivateLockGate>
+			</div>
 		</TooltipProvider>
 	</ThemeProvider>,
 );
