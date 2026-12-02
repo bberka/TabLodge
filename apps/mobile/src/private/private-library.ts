@@ -49,6 +49,9 @@ import {PRIVATE_TRASH_KEY} from '../library/trash';
 import {settleTrash, syncedTrash} from '../library/trash-storage';
 import {dropSafetyCopy} from '../transfer/restore';
 
+export const PASSWORD_UPDATED_NOTICE =
+	'Your private password was updated from another device.';
+
 const LIBRARY_KEY = 'tablodge.private.library';
 const ON_KEY = 'tablodge.private.on';
 const LOCK_KEY = 'tablodge.private.lock';
@@ -76,7 +79,22 @@ let adopting = false;
 let erasing = false;
 let unlockedKey: string | undefined;
 let syncKey: string | undefined;
+let passwordUpdatedWhileLocked = false;
 const listeners = new Set<() => void>();
+const passwordUpdateListeners = new Set<() => void>();
+
+export function onPrivatePasswordUpdated(listener: () => void): () => void {
+	passwordUpdateListeners.add(listener);
+	return () => {
+		passwordUpdateListeners.delete(listener);
+	};
+}
+
+const notifyPasswordUpdated = () => {
+	for (const listener of passwordUpdateListeners) {
+		listener();
+	}
+};
 
 const UNREADABLE =
 	'Some private data on the sync server cannot be read with this key. Lock the private library here and open it again.';
@@ -241,9 +259,11 @@ const baseCodec: Omit<SyncCodec, 'prepare'> & {
 
 					live();
 					await writeLock({id: lock.id, wrapped: server.wrapped});
+					notifyPasswordUpdated();
 				}
 			} else if (lock) {
 				await writeLock({...lock, wrapped: server.wrapped});
+				notifyPasswordUpdated();
 			} else if (kept) {
 				kept = {...kept, wrapped: server.wrapped};
 				await writeJson(KEPT_KEY, kept);
@@ -432,6 +452,7 @@ export async function startPrivate(): Promise<void> {
 	}
 
 	lock = parseLock(await readJson(LOCK_KEY));
+	passwordUpdatedWhileLocked = false;
 	await removeKeys([PRIVATE_KEY_KEY]);
 	kept = lock ? undefined : parseKept(await readJson(KEPT_KEY));
 	unlockedKey = kept?.raw;
@@ -477,6 +498,7 @@ async function protect(credential: Credential): Promise<void> {
 	});
 	unlockedKey = key;
 	kept = undefined;
+	passwordUpdatedWhileLocked = false;
 	await installing;
 	if (hadKept) {
 		await removeKeys([KEPT_KEY]);
@@ -541,6 +563,54 @@ export async function changePrivateLock(
 	return 'ok';
 }
 
+export async function refreshLockedPrivateKey(): Promise<boolean> {
+	if (!exists || !lock || unlockedKey !== undefined || lock.unsent) {
+		return false;
+	}
+
+	if (!getPreferences().syncPrivate) {
+		return passwordUpdatedWhileLocked;
+	}
+
+	const to = await target();
+	if (!to) {
+		return passwordUpdatedWhileLocked;
+	}
+
+	const started = epoch;
+	const localId = lock.id;
+	const localWrapped = lock.wrapped;
+	let server: {id: string; wrapped: string} | undefined;
+	try {
+		server = await serverKey(to);
+	} catch {
+		return passwordUpdatedWhileLocked;
+	}
+
+	if (!server || server.id !== localId || server.wrapped === localWrapped) {
+		return passwordUpdatedWhileLocked;
+	}
+
+	const updated = await serial(async () => {
+		if (
+			!exists ||
+			!lock ||
+			unlockedKey !== undefined ||
+			lock.unsent ||
+			epoch !== started ||
+			lock.id !== server.id ||
+			lock.wrapped === server.wrapped
+		) {
+			return false;
+		}
+
+		await setLock({...lock, wrapped: server.wrapped});
+		passwordUpdatedWhileLocked = true;
+		return true;
+	});
+	return updated || passwordUpdatedWhileLocked;
+}
+
 export type UnlockResult = 'ok' | 'wrong' | 'error';
 
 export async function unlockPrivate(credential: string): Promise<UnlockResult> {
@@ -549,17 +619,19 @@ export async function unlockPrivate(credential: string): Promise<UnlockResult> {
 	}
 
 	const started = epoch;
+	const heldId = lock.id;
 	try {
 		const key = await unwrapKey(lock.wrapped, credential);
 		if (key === null) {
 			return 'wrong';
 		}
 
-		if (epoch !== started) {
+		if (epoch !== started && (!exists || lock?.id !== heldId)) {
 			return 'error';
 		}
 
 		unlockedKey = key;
+		passwordUpdatedWhileLocked = false;
 	} catch {
 		return 'error';
 	}
@@ -631,6 +703,7 @@ async function eraseNow(): Promise<void> {
 	unlockedKey = undefined;
 	lock = undefined;
 	kept = undefined;
+	passwordUpdatedWhileLocked = false;
 	core.load(emptyStore(Date.now()));
 	refreshState();
 	await eraseSteps();
@@ -890,6 +963,7 @@ export async function openFromServer(
 				});
 				unlockedKey = key;
 				kept = undefined;
+				passwordUpdatedWhileLocked = false;
 				if (created) {
 					await core.write(core.store);
 					await writeJson(ON_KEY, true);

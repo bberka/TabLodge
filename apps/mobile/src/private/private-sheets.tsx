@@ -10,18 +10,21 @@ import {BottomSheet} from '../ui/bottom-sheet';
 import {confirm, notify} from '../ui/dialog';
 import {setPreferences} from '../settings/preferences';
 import {showSnack} from '../ui/snackbar';
-import {useColors} from '../ui/theme';
-import {Button, Field, IconButton} from '../ui/widgets';
+import {useColors, useShape} from '../ui/theme';
+import {Button, Field, Icon, IconButton} from '../ui/widgets';
 import {setView} from '../library/view';
 import {
 	changePrivateLock,
 	eraseFailureNotice,
 	isPrivateOpen,
+	onPrivatePasswordUpdated,
 	openFromServer,
+	PASSWORD_UPDATED_NOTICE,
 	privateEraseCopy,
 	privateEraseNotice,
 	privateServerInfo,
 	protectPrivate,
+	refreshLockedPrivateKey,
 	removePrivate,
 	setupPrivate,
 	unlockPrivate,
@@ -45,6 +48,13 @@ export const openPrivateSheet = (sheet: PrivateSheet): void => {
 };
 
 export function PrivateSheetHost() {
+	useEffect(
+		() =>
+			onPrivatePasswordUpdated(() => {
+				showSnack(PASSWORD_UPDATED_NOTICE);
+			}),
+		[],
+	);
 	const open = useSyncExternalStore(
 		(listener) => {
 			listeners.add(listener);
@@ -259,12 +269,22 @@ function SetupForm({
 
 function UnlockForm({onDone}: {onDone: () => void}) {
 	const colors = useColors();
+	const shape = useShape();
 	const [value, setValue] = useState('');
 	const [problem, setProblem] = useState<string>();
 	const [busy, setBusy] = useState(false);
+	const [passwordChanged, setPasswordChanged] = useState(false);
 	const [eraseCopy, setEraseCopy] = useState<PrivateEraseCopy>();
 	useEffect(() => {
 		let live = true;
+		void refreshLockedPrivateKey().then((updated) => {
+			if (!live || !updated) {
+				return;
+			}
+
+			setPasswordChanged(true);
+			setProblem(undefined);
+		});
 		void privateEraseCopy().then((copy) => {
 			if (live) {
 				setEraseCopy(copy);
@@ -318,6 +338,25 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 				</View>
 				<IconButton icon="close" label="Close" onPress={onDone} />
 			</View>
+			{passwordChanged && (
+				<View
+					accessibilityLiveRegion="polite"
+					style={[
+						styles.notice,
+						{
+							borderColor: colors.accent,
+							borderRadius: shape.cardRadius,
+							backgroundColor: colors.surface,
+						},
+					]}
+				>
+					<Icon name="key-outline" color={colors.accent} />
+					<Text style={[styles.noticeText, {color: colors.text}]}>
+						Your private password was changed on another device. Enter the new
+						password to unlock.
+					</Text>
+				</View>
+			)}
 			<Field
 				secureTextEntry
 				autoFocus
@@ -588,4 +627,12 @@ const styles = StyleSheet.create({
 	title: {fontSize: 20, fontWeight: '700'},
 	headRow: {flexDirection: 'row', alignItems: 'center', gap: 8},
 	headText: {flex: 1},
+	notice: {
+		flexDirection: 'row',
+		alignItems: 'flex-start',
+		gap: 10,
+		padding: 12,
+		borderWidth: 1,
+	},
+	noticeText: {flex: 1},
 });

@@ -235,7 +235,7 @@ import {
 import {SESSION_NAME_MAX} from './session-name';
 import {inPrivateWindow} from './private-config';
 import {PrivateSetupGate} from './private-storage';
-import {PrivateLockGate} from './private-lock-ui';
+import {PrivateLockGate, PrivatePasswordBanner} from './private-lock-ui';
 import {PrivateWindowAppearance} from './private-window-appearance';
 import {
 	BookmarkColumnPicker,
@@ -3143,6 +3143,7 @@ function NewTab() {
 						onSessionsChanged={reload}
 					/>
 					<SyncProblemBanner />
+					<PrivatePasswordBanner showStatus={showStatus} />
 					{sessionsOnTop ? sessionsSection : bookmarksSection}
 					<hr className="my-8 border-border" aria-hidden="true" />
 					{sessionsOnTop ? bookmarksSection : sessionsSection}

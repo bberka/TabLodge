@@ -607,3 +607,98 @@ export function JoinServerForm({
 		</form>
 	);
 }
+
+export function UpdatePasswordDialog({
+	open,
+	onOpenChange,
+	onDone,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onDone: (info: PrivateLockInfo) => void;
+}) {
+	const [credential, setCredential] = useState('');
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState('');
+	const submit = async () => {
+		if (busy || credential.length === 0) {
+			return;
+		}
+
+		setBusy(true);
+		setError('');
+		const result = await send('SYNC_PRIVATE_LOCK_PASSWORD', {credential});
+		setBusy(false);
+		if (result.ok) {
+			setCredential('');
+			onDone(result);
+			return;
+		}
+
+		setError(result.error);
+		setCredential('');
+	};
+
+	return (
+		<Dialog
+			open={open}
+			onOpenChange={(next) => {
+				if (busy) {
+					return;
+				}
+
+				onOpenChange(next);
+				if (next) {
+					return;
+				}
+
+				setCredential('');
+				setError('');
+			}}
+		>
+			<DialogContent size="md">
+				<DialogHeader>
+					<DialogTitle>Update private password</DialogTitle>
+					<DialogDescription>
+						Your private password was changed on another device. Enter the new
+						password once so this browser uses it the next time private windows
+						lock.
+					</DialogDescription>
+				</DialogHeader>
+				<form
+					onSubmit={(event) => {
+						event.preventDefault();
+						void submit();
+					}}
+				>
+					<DialogBody className="grid gap-4">
+						<PasscodeEntry
+							label="New password"
+							value={credential}
+							error={error}
+							disabled={busy}
+							onChange={(value) => {
+								setCredential(value);
+								setError('');
+							}}
+						/>
+					</DialogBody>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							disabled={busy}
+							onClick={() => onOpenChange(false)}
+						>
+							Cancel
+						</Button>
+						<Button type="submit" disabled={busy || credential.length === 0}>
+							<Lock aria-hidden="true" />
+							{busy ? 'Updating…' : 'Update password'}
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
+	);
+}

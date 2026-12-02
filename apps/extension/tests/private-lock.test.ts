@@ -739,3 +739,99 @@ test('the window check writes nothing while there is no key', async () => {
 	assert.equal(await lock.gate(), null);
 	assert.deepEqual([...none.session.keys()], []);
 });
+
+test('rewrapUnlocked rewraps the lock record with the in-memory key without touching stored values', async () => {
+	const {env, local} = createEnv(library);
+	const lock = createPrivateLock(env);
+	await lock.enable(password);
+	const beforeValues = new Map(
+		dataKeys.map((key) => [key, structuredClone(local.get(key))]),
+	);
+
+	await lock.rewrapUnlocked({value: 'brand new password', verified: true});
+	for (const key of dataKeys) {
+		assert.deepEqual(
+			local.get(key),
+			beforeValues.get(key),
+			`${key} is not re-encrypted`,
+		);
+	}
+
+	await lock.lock();
+	assert.equal(
+		(await failure(lock.unlock(password.value))).code,
+		'wrong-credential',
+	);
+	await lock.unlock('brand new password');
+	assert.ok((await lock.gate())?.key);
+
+	await lock.lock();
+	assert.equal(
+		(
+			await failure(
+				lock.rewrapUnlocked({value: 'another password', verified: true}),
+			)
+		).code,
+		'locked',
+	);
+});
+
+test('unlockAndRewrap verifies old and new passwords once, rewraps without re-encrypting, and rejects wrong credentials', async () => {
+	const {env, local} = createEnv(library);
+	const lock = createPrivateLock(env);
+	await lock.enable(password);
+	await lock.lock();
+	const beforeRecord = structuredClone(local.get(LOCK_RECORD_KEY));
+	const beforeValues = new Map(
+		dataKeys.map((key) => [key, structuredClone(local.get(key))]),
+	);
+
+	assert.equal(
+		(
+			await failure(
+				lock.unlockAndRewrap('wrong old', {
+					value: 'brand new password',
+					verified: true,
+				}),
+			)
+		).code,
+		'wrong-credential',
+	);
+	assert.deepEqual(local.get(LOCK_RECORD_KEY), beforeRecord);
+	assert.equal((await lock.gate())?.key, null);
+
+	await assert.rejects(
+		lock.unlockAndRewrap(
+			password.value,
+			{value: 'wrong new', verified: true},
+			async () => {
+				throw new Error('bad server password');
+			},
+		),
+		/bad server password/,
+	);
+	assert.deepEqual(local.get(LOCK_RECORD_KEY), beforeRecord);
+	assert.equal((await lock.gate())?.key, null);
+
+	await lock.unlockAndRewrap(
+		password.value,
+		{value: 'brand new password', verified: true},
+		async () => undefined,
+	);
+	assert.ok((await lock.gate())?.key);
+	for (const key of dataKeys) {
+		assert.deepEqual(
+			local.get(key),
+			beforeValues.get(key),
+			`${key} is not re-encrypted`,
+		);
+	}
+
+	await lock.lock();
+	assert.equal(
+		(await failure(lock.unlock(password.value))).code,
+		'wrong-credential',
+	);
+	await lock.unlock('brand new password');
+	assert.ok((await lock.gate())?.key);
+});

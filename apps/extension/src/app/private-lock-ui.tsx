@@ -23,6 +23,7 @@ import {
 	LOCK_ACTIVITY_KEY,
 	LOCK_RECORD_KEY,
 	LOCK_SESSION_KEY,
+	LOCK_SYNC_STATE_KEY,
 } from '../shared/private-lock';
 import type {PrivateLockInfo, PrivateServerInfo} from '../shared/types';
 import {send} from './message-client';
@@ -34,6 +35,7 @@ import {
 	JoinServerForm,
 	ResetDialog,
 	SetLockForm,
+	UpdatePasswordDialog,
 } from './private-lock-dialogs';
 import type {ShowStatus} from './common';
 import {PasscodeEntry} from './passcode-fields';
@@ -61,7 +63,9 @@ export function usePrivateLockInfo() {
 			area: chrome.storage.AreaName,
 		) => {
 			if (
-				(area === 'local' && Object.hasOwn(changes, LOCK_RECORD_KEY)) ||
+				(area === 'local' &&
+					(Object.hasOwn(changes, LOCK_RECORD_KEY) ||
+						Object.hasOwn(changes, LOCK_SYNC_STATE_KEY))) ||
 				(area === 'session' && Object.hasOwn(changes, LOCK_SESSION_KEY))
 			) {
 				void refresh();
@@ -136,27 +140,45 @@ function LockScreen({
 	onUnlocked: (info: PrivateLockInfo) => void;
 }) {
 	const [credential, setCredential] = useState('');
+	const [newCredential, setNewCredential] = useState('');
 	const [error, setError] = useState('');
+	const [newError, setNewError] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [erasing, setErasing] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
+	const newInputRef = useRef<HTMLInputElement>(null);
 	const headingId = useId();
 	const damaged = info.state === 'damaged';
+	const needsBoth = !damaged && info.passwordChanged;
 	useEffect(() => {
 		inputRef.current?.focus();
 	}, []);
+	const ready =
+		credential.length > 0 && (!needsBoth || newCredential.length > 0);
 	const unlock = async () => {
-		if (busy || credential.length === 0) {
+		if (busy || !ready) {
 			return;
 		}
 
 		setBusy(true);
 		setError('');
-		const result = await send('UNLOCK_PRIVATE', {credential});
+		setNewError('');
+		const result = await send(
+			'UNLOCK_PRIVATE',
+			needsBoth ? {credential, newCredential} : {credential},
+		);
 		setBusy(false);
 		if (result.ok) {
 			setCredential('');
+			setNewCredential('');
 			onUnlocked(result);
+			return;
+		}
+
+		if (result.field === 'newCredential') {
+			setNewError(result.error);
+			setNewCredential('');
+			newInputRef.current?.focus();
 			return;
 		}
 
@@ -179,7 +201,9 @@ function LockScreen({
 					<p className="text-sm text-muted-foreground">
 						{damaged
 							? 'The lock on the private library cannot be read, so it stays closed to protect your data.'
-							: 'Enter the password you chose to open your private sessions and bookmarks.'}
+							: needsBoth
+								? 'Your private password was changed on another device. Enter your old password and your new password once to update this browser’s lock and unlock.'
+								: 'Enter the password you chose to open your private sessions and bookmarks.'}
 					</p>
 					{!damaged && info.state !== 'encrypted' && (
 						<p className="text-sm text-muted-foreground">
@@ -196,6 +220,7 @@ function LockScreen({
 						}}
 					>
 						<PasscodeEntry
+							label={needsBoth ? 'Old password' : undefined}
 							inputRef={inputRef}
 							value={credential}
 							error={error}
@@ -205,9 +230,22 @@ function LockScreen({
 								setError('');
 							}}
 						/>
-						<Button type="submit" disabled={busy || credential.length === 0}>
+						{needsBoth && (
+							<PasscodeEntry
+								label="New password"
+								inputRef={newInputRef}
+								value={newCredential}
+								error={newError}
+								disabled={busy}
+								onChange={(value) => {
+									setNewCredential(value);
+									setNewError('');
+								}}
+							/>
+						)}
+						<Button type="submit" disabled={busy || !ready}>
 							<LockOpen aria-hidden="true" />
-							{busy ? 'Unlocking…' : 'Unlock'}
+							{busy ? 'Unlocking…' : needsBoth ? 'Update and unlock' : 'Unlock'}
 						</Button>
 					</form>
 				)}
@@ -451,7 +489,59 @@ export function PrivateLockButton() {
 	);
 }
 
-type DialogName = 'enable' | 'change' | 'remove' | 'reset';
+export function PrivatePasswordBanner({showStatus}: {showStatus: ShowStatus}) {
+	const {info, setInfo} = usePrivateLockInfo();
+	const [open, setOpen] = useState(false);
+	if (
+		!privateWindow() ||
+		!info?.enabled ||
+		info.locked ||
+		!info.passwordChanged
+	) {
+		return null;
+	}
+
+	return (
+		<>
+			<section
+				aria-label="Private password"
+				className="mb-6 flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/6 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+			>
+				<div className="flex min-w-0 items-start gap-3">
+					<span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+						<KeyRound className="h-4 w-4" aria-hidden="true" />
+					</span>
+					<div className="min-w-0">
+						<p className="text-sm font-semibold">
+							Private password changed on another device
+						</p>
+						<p className="text-xs leading-[1.6667] text-muted-foreground">
+							Enter the new password once so this browser uses it the next time
+							private windows lock.
+						</p>
+					</div>
+				</div>
+				<div className="flex shrink-0 flex-wrap gap-2">
+					<Button size="sm" onClick={() => setOpen(true)}>
+						<KeyRound className="h-4 w-4" aria-hidden="true" />
+						Update password
+					</Button>
+				</div>
+			</section>
+			<UpdatePasswordDialog
+				open={open}
+				onOpenChange={setOpen}
+				onDone={(next) => {
+					setInfo(next);
+					setOpen(false);
+					showStatus('Private password updated.');
+				}}
+			/>
+		</>
+	);
+}
+
+type DialogName = 'enable' | 'change' | 'update' | 'remove' | 'reset';
 
 export function PrivateLockSettings({
 	showStatus,
@@ -533,8 +623,9 @@ export function PrivateLockSettings({
 							: 'Off.'}
 					</p>
 					<p className="text-xs leading-[1.6667] text-muted-foreground">
-						To turn the lock on or off, or to change it, open Settings in a
-						private window.
+						{info.enabled && info.passwordChanged
+							? 'The private password was changed on another device. Open Settings in a private window to update it.'
+							: 'To turn the lock on or off, or to change it, open Settings in a private window.'}
 					</p>
 				</div>
 			)}
@@ -555,6 +646,28 @@ export function PrivateLockSettings({
 					<p className="text-sm font-medium" role="status">
 						On, with a {label}. Currently unlocked.
 					</p>
+					{info.passwordChanged && (
+						<div className="flex flex-col gap-3 rounded-md border border-primary/30 bg-primary/6 p-3 sm:flex-row sm:items-center sm:justify-between">
+							<div className="flex min-w-0 items-start gap-2.5">
+								<KeyRound
+									className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+									aria-hidden="true"
+								/>
+								<p className="min-w-0 text-sm">
+									Your private password was changed on another device. Enter the
+									new password once to update this browser’s lock.
+								</p>
+							</div>
+							<Button
+								size="sm"
+								className="shrink-0"
+								onClick={() => setDialog('update')}
+							>
+								<KeyRound aria-hidden="true" />
+								Update password
+							</Button>
+						</div>
+					)}
 					{info.state !== 'encrypted' && (
 						<div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
 							<span>
@@ -613,6 +726,11 @@ export function PrivateLockSettings({
 						open={dialog === 'change'}
 						onOpenChange={(open) => setDialog(open ? 'change' : undefined)}
 						onDone={finished('Password changed.')}
+					/>
+					<UpdatePasswordDialog
+						open={dialog === 'update'}
+						onOpenChange={(open) => setDialog(open ? 'update' : undefined)}
+						onDone={finished('Private password updated.')}
 					/>
 					<ResetDialog
 						open={dialog === 'reset'}

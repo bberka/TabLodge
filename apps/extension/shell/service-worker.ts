@@ -198,8 +198,11 @@ import {
 	isSealed,
 	LOCK_RECORD_KEY,
 	LOCK_SESSION_KEY,
+	LOCK_SYNC_STATE_KEY,
 	LOCKED_MESSAGE,
+	type LockSyncState,
 	parseLockRecord,
+	parseLockSyncState,
 	PrivateLockError,
 	readStored,
 	sealValue,
@@ -439,7 +442,7 @@ const privateLock = createPrivateLock({
 	local: chrome.storage.local,
 	session: chrome.storage.session,
 	prefix: PRIVATE_PREFIX,
-	reserved: [PRIVATE_CONFIG_KEY, LOCK_RECORD_KEY],
+	reserved: [PRIVATE_CONFIG_KEY, LOCK_RECORD_KEY, LOCK_SYNC_STATE_KEY],
 	now: () => Date.now(),
 	...(privateContext && {openWindows: privateWindowIds}),
 });
@@ -786,10 +789,103 @@ chrome.storage.onChanged.addListener((changes, area) => {
 	mutationQueue = update.catch(() => undefined);
 	void update.then(wakeSync).catch(() => undefined);
 });
+async function readLockSyncState(): Promise<LockSyncState | undefined> {
+	const saved = await chrome.storage.local.get([LOCK_SYNC_STATE_KEY]);
+	return parseLockSyncState(saved[LOCK_SYNC_STATE_KEY]);
+}
+
+async function saveLockSyncState(next: LockSyncState): Promise<void> {
+	await chrome.storage.local.set({[LOCK_SYNC_STATE_KEY]: next});
+}
+
+async function clearLockSyncState(): Promise<void> {
+	await chrome.storage.local.remove([LOCK_SYNC_STATE_KEY]);
+}
+
+const LOCKED_SYNC_CHECK_WAIT_MS = 1500;
+let lockedSyncCheck: Promise<void> | undefined;
+
+function checkLockedSyncPassword(): Promise<void> {
+	lockedSyncCheck ??= (async () => {
+		const syncState = await readLockSyncState();
+		if (!syncState) {
+			return;
+		}
+
+		const regular = await regularSyncConfig();
+		if (!regular) {
+			return;
+		}
+
+		let serverKeyRaw: unknown;
+		try {
+			serverKeyRaw = await serverField(
+				privateSyncTarget(regular),
+				'/v1/key',
+				'key',
+			);
+		} catch {
+			return;
+		}
+
+		const server = parseServerKey(serverKeyRaw);
+		if (!server || server.id !== syncState.id) {
+			return;
+		}
+
+		const current = await readLockSyncState();
+		if (!current || current.id !== syncState.id) {
+			return;
+		}
+
+		if (
+			server.wrapped !== current.wrapped &&
+			current.serverWrapped !== server.wrapped
+		) {
+			await saveLockSyncState({
+				id: current.id,
+				wrapped: current.wrapped,
+				serverWrapped: server.wrapped,
+			});
+		} else if (
+			server.wrapped === current.wrapped &&
+			current.serverWrapped !== undefined
+		) {
+			await saveLockSyncState({
+				id: current.id,
+				wrapped: current.wrapped,
+			});
+		}
+	})().finally(() => {
+		lockedSyncCheck = undefined;
+	});
+	return lockedSyncCheck;
+}
+
+async function waitForLockedSyncCheck(): Promise<void> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		await Promise.race([
+			checkLockedSyncPassword(),
+			new Promise<void>((resolve) => {
+				timer = setTimeout(resolve, LOCKED_SYNC_CHECK_WAIT_MS);
+			}),
+		]);
+	} finally {
+		if (timer !== undefined) {
+			clearTimeout(timer);
+		}
+	}
+}
+
 async function privateLockInfo(): Promise<PrivateLockInfo> {
 	await privateConfigReady;
 	const status = await privateLock.status();
 	syncPrivateLockAlarm(status);
+	const syncState =
+		status.enabled && status.state === 'encrypted'
+			? await readLockSyncState()
+			: undefined;
 	return {
 		...status,
 		available: privateConfig.mode === 'saved' && privateConfig.configured,
@@ -798,6 +894,9 @@ async function privateLockInfo(): Promise<PrivateLockInfo> {
 			privateConfig.mode === 'saved' &&
 			privateConfig.configured &&
 			!status.enabled,
+		passwordChanged: Boolean(
+			syncState?.serverWrapped && syncState.serverWrapped !== syncState.wrapped,
+		),
 	};
 }
 
@@ -1313,6 +1412,30 @@ function createPrivateSyncClient() {
 			async save(key) {
 				await privateWrite({[PRIVATE_SYNC_KEY_KEY]: key});
 			},
+			async onWrappedChanged(server, previousWrapped) {
+				const existing = await readLockSyncState();
+				const baseWrapped =
+					existing?.id === server.id ? existing.wrapped : previousWrapped;
+				await saveLockSyncState(
+					baseWrapped === server.wrapped
+						? {id: server.id, wrapped: baseWrapped}
+						: {
+								id: server.id,
+								wrapped: baseWrapped,
+								serverWrapped: server.wrapped,
+							},
+				);
+			},
+			async onKeyReady(local) {
+				const existing = await readLockSyncState();
+				if (
+					!existing ||
+					existing.id !== local.id ||
+					(existing.serverWrapped && existing.wrapped === local.wrapped)
+				) {
+					await saveLockSyncState({id: local.id, wrapped: local.wrapped});
+				}
+			},
 		}),
 		randomId: makeId,
 		now: Date.now,
@@ -1686,6 +1809,7 @@ async function enablePrivateSyncNow(
 	}
 
 	await mutate(async () => privateWrite({[PRIVATE_SYNC_KEY_KEY]: key}));
+	await saveLockSyncState({id: key.id, wrapped: key.wrapped});
 	privateSync ??= createPrivateSyncClient();
 	await privateSync.connect(target.url, target.token);
 	await wakeSync();
@@ -1808,6 +1932,7 @@ async function protectPrivateSync(credential: Credential) {
 	}
 
 	await mutate(async () => privateWrite({[PRIVATE_SYNC_KEY_KEY]: key}));
+	await saveLockSyncState({id: key.id, wrapped: key.wrapped});
 	await privateSync.resendAll();
 }
 
@@ -1844,6 +1969,9 @@ async function rewrapPrivateSyncKey(credential: Credential) {
 	}
 
 	await mutate(async () => privateWrite({[PRIVATE_SYNC_KEY_KEY]: next})).catch(
+		() => undefined,
+	);
+	await saveLockSyncState({id: next.id, wrapped: next.wrapped}).catch(
 		() => undefined,
 	);
 }
@@ -6895,7 +7023,7 @@ function handleWindowRemoved() {
 				await chrome.windows.getAll({windowTypes: ['normal']})
 			).filter((win) => !win.incognito).length;
 		} catch {
-			return;
+			return undefined;
 		}
 
 		const meta = await readSnapshotMeta();
@@ -9454,6 +9582,8 @@ const PRIVATE_LOCK_OPEN_MESSAGES = new Set<string>([
 	'PRIVATE_SYNC_STATUS',
 ]);
 
+class WrongNewCredentialError extends Error {}
+
 async function handlePrivateLockMessage(
 	message: TabLodgeMessage,
 ): Promise<ActionResult> {
@@ -9473,10 +9603,141 @@ async function handlePrivateLockMessage(
 					return {ok: false, error: 'Enter your password.'};
 				}
 
-				await privateLock.unlock(message.credential);
+				if (message.newCredential === undefined) {
+					await privateLock.unlock(message.credential);
+				} else {
+					if (
+						typeof message.newCredential !== 'string' ||
+						message.newCredential === ''
+					) {
+						return {
+							ok: false,
+							field: 'newCredential',
+							error: 'Enter the new password from your other device.',
+						};
+					}
+
+					let syncState = await readLockSyncState();
+					if (!syncState?.serverWrapped) {
+						await checkLockedSyncPassword();
+						syncState = await readLockSyncState();
+					}
+
+					const targetWrapped = syncState?.serverWrapped;
+					if (!syncState || !targetWrapped) {
+						return {
+							ok: false,
+							error: 'No password change from another device was found.',
+						};
+					}
+
+					const {newCredential} = message;
+					try {
+						await privateLock.unlockAndRewrap(
+							message.credential,
+							{value: newCredential, verified: true},
+							async () => {
+								try {
+									await unwrapDataKey(targetWrapped, newCredential);
+								} catch (error) {
+									if (
+										error instanceof PrivateLockError &&
+										error.code === 'wrong-credential'
+									) {
+										throw new WrongNewCredentialError(
+											'That is not the new password from your other device.',
+										);
+									}
+
+									throw error;
+								}
+							},
+						);
+					} catch (error) {
+						if (error instanceof WrongNewCredentialError) {
+							return {
+								ok: false,
+								field: 'newCredential',
+								error: error.message,
+							};
+						}
+
+						if (
+							error instanceof PrivateLockError &&
+							error.code === 'wrong-credential'
+						) {
+							return {
+								ok: false,
+								field: 'credential',
+								error: 'That is not your old password.',
+							};
+						}
+
+						throw error;
+					}
+
+					await saveLockSyncState({id: syncState.id, wrapped: targetWrapped});
+				}
+
 				invalidateSettings();
 				await resumePrivateLock();
 				void wakeSync().catch(() => undefined);
+				break;
+			}
+
+			case 'SYNC_PRIVATE_LOCK_PASSWORD': {
+				if (
+					typeof message.credential !== 'string' ||
+					message.credential === ''
+				) {
+					return {
+						ok: false,
+						field: 'credential',
+						error: 'Enter the new password from your other device.',
+					};
+				}
+
+				const {credential} = message;
+				const syncState = await readLockSyncState();
+				const targetWrapped = syncState?.serverWrapped;
+				if (!syncState || !targetWrapped) {
+					return {
+						ok: false,
+						error: 'Your private password is already up to date.',
+					};
+				}
+
+				const failed = await rotatePassword(async () => {
+					try {
+						await unwrapDataKey(targetWrapped, credential);
+					} catch (error) {
+						if (
+							error instanceof PrivateLockError &&
+							error.code === 'wrong-credential'
+						) {
+							return {
+								ok: false as const,
+								field: 'credential' as const,
+								error: 'That is not the new password from your other device.',
+							};
+						}
+
+						throw error;
+					}
+
+					await mutate(async () => {
+						await privateLock.rewrapUnlocked({
+							value: credential,
+							verified: true,
+						});
+					});
+					await saveLockSyncState({id: syncState.id, wrapped: targetWrapped});
+					return undefined;
+				});
+				if (failed) {
+					return failed;
+				}
+
 				break;
 			}
 
@@ -9590,6 +9851,7 @@ async function handlePrivateLockMessage(
 				await mutate(async () => {
 					await library.remove([INBOX_PRIVATE_KEY_NAME]);
 					await chrome.storage.local.remove([INBOX_PUBLIC_KEY]);
+					await clearLockSyncState();
 					await privateLock.disable(credential);
 				});
 				invalidateSettings();
@@ -9739,6 +10001,7 @@ async function handlePrivateSyncMessage(
 				await privateSync?.disconnect();
 				await mutate(async () => {
 					await rawLibrary.remove([PRIVATE_SYNC_KEY_KEY, PRIVATE_SYNC_ON_KEY]);
+					await clearLockSyncState();
 				});
 
 				await wakeSync();
@@ -10712,10 +10975,22 @@ async function handleMessage(
 		}
 
 		case 'GET_PRIVATE_LOCK': {
-			return {ok: true, ...(await privateLockInfo())};
+			const before = await privateLockInfo();
+			if (
+				privateContext &&
+				before.enabled &&
+				before.locked &&
+				before.state === 'encrypted'
+			) {
+				await waitForLockedSyncCheck();
+				return {ok: true, ...(await privateLockInfo())};
+			}
+
+			return {ok: true, ...before};
 		}
 
 		case 'UNLOCK_PRIVATE':
+		case 'SYNC_PRIVATE_LOCK_PASSWORD':
 		case 'LOCK_PRIVATE':
 		case 'TOUCH_PRIVATE_LOCK':
 		case 'ENABLE_PRIVATE_LOCK':
@@ -12122,7 +12397,7 @@ function flashBadge(
 			});
 			await action.setBadgeText({...target, text: badge.text});
 		} catch {
-			return;
+			return undefined;
 		}
 
 		badgeTimers.set(

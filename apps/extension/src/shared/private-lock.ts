@@ -2,6 +2,7 @@ import {decryptBytes, encryptBytes, EnvelopeError} from './crypto-envelope';
 import {type Credential, validateCredential} from './passcode';
 
 export const LOCK_RECORD_KEY = 'tablodge.private.lock';
+export const LOCK_SYNC_STATE_KEY = 'tablodge.private.lock.sync';
 export const LOCK_SESSION_KEY = 'tablodge.privatelock.key';
 export const LOCK_ACTIVITY_KEY = 'tablodge.privatelock.active';
 export const LOCK_ATTEMPTS_KEY = 'tablodge.privatelock.attempts';
@@ -22,6 +23,12 @@ export type LockRecord = {
 	kind: 'pin' | 'password';
 	wrapped: string;
 	idleMinutes: number;
+};
+
+export type LockSyncState = {
+	id: string;
+	wrapped: string;
+	serverWrapped?: string;
 };
 
 export type LockStatus = {
@@ -70,6 +77,28 @@ export function parseLockRecord(value: unknown): LockRecord | null {
 	}
 
 	return value as LockRecord;
+}
+
+export function parseLockSyncState(value: unknown): LockSyncState | undefined {
+	if (
+		!isRecord(value) ||
+		typeof value.id !== 'string' ||
+		value.id.length === 0 ||
+		typeof value.wrapped !== 'string' ||
+		value.wrapped.length === 0
+	) {
+		return undefined;
+	}
+
+	const serverWrapped =
+		typeof value.serverWrapped === 'string' && value.serverWrapped.length > 0
+			? value.serverWrapped
+			: undefined;
+	return {
+		id: value.id,
+		wrapped: value.wrapped,
+		...(serverWrapped && {serverWrapped}),
+	};
 }
 
 export type WindowVerdict = {lock: true} | {lock: false; tracked: number[]};
@@ -672,6 +701,60 @@ export function createPrivateLock(env: LockEnv) {
 		async unlock(credential: string) {
 			const record = await requireRecord();
 			await storeKey(await verify(record, credential));
+		},
+
+		async unlockAndRewrap(
+			current: string,
+			next: Credential,
+			verifyNext?: () => Promise<void>,
+		) {
+			const record = await requireRecord();
+			if (record.state !== 'encrypted') {
+				throw new PrivateLockError(
+					'state',
+					'Finish turning the lock on or off first. Unlock to continue.',
+				);
+			}
+
+			const problem = next.verified ? null : validateCredential(next.value);
+			if (problem) {
+				throw new PrivateLockError('invalid', problem);
+			}
+
+			const dataKey = await verify(record, current);
+			await verifyNext?.();
+			const wrapped = await wrapDataKey(dataKey, next);
+			await env.local.set({
+				[LOCK_RECORD_KEY]: {...record, kind: 'password', wrapped},
+			});
+			await storeKey(dataKey);
+		},
+
+		async rewrapUnlocked(next: Credential) {
+			const record = await requireRecord();
+			if (record.state !== 'encrypted') {
+				throw new PrivateLockError(
+					'state',
+					'Finish turning the lock on or off first. Unlock to continue.',
+				);
+			}
+
+			const problem = next.verified ? null : validateCredential(next.value);
+			if (problem) {
+				throw new PrivateLockError('invalid', problem);
+			}
+
+			await idleLocked(record);
+			const payload = await readPayload();
+			if (!payload) {
+				throw new PrivateLockError('locked', LOCKED_MESSAGE);
+			}
+
+			const dataKey = fromBase64(payload.key);
+			const wrapped = await wrapDataKey(dataKey, next);
+			await env.local.set({
+				[LOCK_RECORD_KEY]: {...record, kind: 'password', wrapped},
+			});
 		},
 
 		async enable(credential: Credential, idleMinutes = DEFAULT_IDLE_MINUTES) {

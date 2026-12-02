@@ -18,7 +18,7 @@ export type PrivateSyncKey = {id: string; raw: string; wrapped: string};
 
 export const PRIVATE_SYNC_ASK = 'privateSync=ask';
 
-type ServerKey = {v: 1; id: string; wrapped: string};
+export type ServerKey = {v: 1; id: string; wrapped: string};
 
 export const NEEDS_KEY_MESSAGE =
 	'Private data on the sync server is protected with a password. Enter it in Settings under Sync to sync private windows on this browser.';
@@ -95,6 +95,11 @@ export async function rewrapSyncKey(
 export function createPrivateCodec(store: {
 	load(): Promise<PrivateSyncKey | undefined>;
 	save(key: PrivateSyncKey): Promise<void>;
+	onWrappedChanged?: (
+		server: ServerKey,
+		previousWrapped: string,
+	) => Promise<void> | void;
+	onKeyReady?: (key: PrivateSyncKey) => Promise<void> | void;
 }): SyncCodec {
 	let key: CryptoKey | undefined;
 	return {
@@ -123,8 +128,12 @@ export function createPrivateCodec(store: {
 				throw new SyncError('key', NEEDS_KEY_MESSAGE);
 			}
 
-			if (local.wrapped !== server.wrapped) {
+			if (local.wrapped === server.wrapped) {
+				await store.onKeyReady?.(local);
+			} else {
+				const previousWrapped = local.wrapped;
 				await store.save({...local, wrapped: server.wrapped});
+				await store.onWrappedChanged?.(server, previousWrapped);
 			}
 
 			key = await importDataKey(fromBase64(local.raw));

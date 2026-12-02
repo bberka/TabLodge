@@ -129,6 +129,7 @@ const DATA_KEYS = new Set([
 	'tablodge.sync.nudge',
 	'tablodge.private.',
 	'tablodge.private.focus',
+	'tablodge.private.lock.sync',
 	'tablodge.privatelock.active',
 	'tablodge.privatelock.attempts',
 	'tablodge.privatelock.key',
