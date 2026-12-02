@@ -48,6 +48,7 @@ import {
 	reloadPrivatePage,
 } from './private-config';
 import {onUndoOffer, send} from './message-client';
+import {LAST_BOOKMARK_COLUMN_KEY} from './default-column';
 import {PROJECT} from './project';
 import {plural} from './plural';
 import {cn} from '@/lib/utils';
@@ -396,17 +397,25 @@ export function useTabLodgeState(
 
 		const answer = await send('GET_STATE_CHANGES', {since});
 		const held = heldRef.current;
-		const next =
-			held && answer.ok && answer.changes
-				? applyStateChanges(held, answer.changes)
-				: undefined;
-		if (!next) {
+		if (!held || !answer.ok || !answer.changes) {
 			return load();
 		}
 
+		const applied = applyStateChanges(held, answer.changes);
+		if (!applied) {
+			return load();
+		}
+
+		const next =
+			answer.lastBookmarkColumnId === applied.lastBookmarkColumnId
+				? applied
+				: {
+						...applied,
+						lastBookmarkColumnId: answer.lastBookmarkColumnId,
+					};
 		if (mountedRef.current) {
 			if (next !== held) {
-				hold(withSharedRoot(held!, next));
+				hold(withSharedRoot(held, next));
 			}
 
 			setError('');
@@ -446,8 +455,16 @@ export function useTabLodgeState(
 			if (!(
 				['local', 'session'].includes(area) &&
 				(Object.hasOwn(changes, STORAGE_KEY) ||
+					Object.hasOwn(changes, LAST_BOOKMARK_COLUMN_KEY) ||
 					(chrome.extension.inIncognitoContext &&
-						Object.hasOwn(changes, `${PRIVATE_STORAGE_PREFIX}${STORAGE_KEY}`)))
+						(Object.hasOwn(
+							changes,
+							`${PRIVATE_STORAGE_PREFIX}${STORAGE_KEY}`,
+						) ||
+							Object.hasOwn(
+								changes,
+								`${PRIVATE_STORAGE_PREFIX}${LAST_BOOKMARK_COLUMN_KEY}`,
+							))))
 			)) {
 				return;
 			}

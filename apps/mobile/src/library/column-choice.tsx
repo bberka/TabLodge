@@ -1,6 +1,5 @@
 import {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {DEFAULT_BOOKMARK_COLUMN_ID} from '../../../extension/src/shared/bookmark-rules';
 import {ColorPicker} from '../ui/color-picker';
 import {columnGlyph, useChipLook} from '../ui/column-icons';
 import {IconPicker} from '../ui/icon-picker';
@@ -9,6 +8,7 @@ import {useColors} from '../ui/theme';
 import {Chips, Field} from '../ui/widgets';
 import {editIn, type LibraryName, newId, useLibraryOf} from './library-store';
 import {addColumn, columnViews} from './board-edits';
+import {defaultColumnId} from './last-column';
 
 const NEW_COLUMN = '__new-column__';
 
@@ -29,11 +29,7 @@ export function useColumnChoice(
 	const creating = picked === NEW_COLUMN || columns.length === 0;
 	const columnId = columns.some((column) => column.id === picked)
 		? picked
-		: (columns.find((column) => column.id === getPreferences().lastColumnId)
-				?.id ??
-			columns.find((column) => column.id === DEFAULT_BOOKMARK_COLUMN_ID)?.id ??
-			columns[0]?.id ??
-			DEFAULT_BOOKMARK_COLUMN_ID);
+		: defaultColumnId(columns, getPreferences().lastColumnId);
 
 	return {
 		columns,

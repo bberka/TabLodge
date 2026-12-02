@@ -167,7 +167,10 @@ import {
 	type CapturedImage,
 } from '../src/app/image-capture-inject';
 import {showPageNote, takeCapturedCopy} from '../src/app/page-copy-inject';
-import {defaultBookmarkColumnId} from '../src/app/default-column';
+import {
+	defaultBookmarkColumnId,
+	LAST_BOOKMARK_COLUMN_KEY,
+} from '../src/app/default-column';
 import {isSourceColumnId} from '../src/shared/source-columns';
 import {
 	IMAGE_BUDGET,
@@ -940,12 +943,38 @@ async function getRevisionedStore(): Promise<RevisionedStore> {
 
 const stateChanges = createChangeLog();
 
+async function readLastBookmarkColumnId(): Promise<string | undefined> {
+	const stored = (await library.get([LAST_BOOKMARK_COLUMN_KEY]))[
+		LAST_BOOKMARK_COLUMN_KEY
+	];
+	return typeof stored === 'string' && stored ? stored : undefined;
+}
+
+async function rememberBookmarkColumn(columnId: string): Promise<void> {
+	if (
+		!columnId ||
+		columnId === BOOKMARK_UNFILED_ID ||
+		isSourceColumnId(columnId)
+	) {
+		return;
+	}
+
+	await library.set({[LAST_BOOKMARK_COLUMN_KEY]: columnId});
+}
+
 async function getStateChanges(
 	since: string,
 ): Promise<ActionResult<'GET_STATE_CHANGES'>> {
-	const revision = await libraryState.stamp();
+	const [revision, lastBookmarkColumnId] = await Promise.all([
+		libraryState.stamp(),
+		readLastBookmarkColumnId(),
+	]);
 	const changes = revision ? stateChanges.since(since, revision) : undefined;
-	return changes ? {ok: true, changes} : {ok: true};
+	return {
+		ok: true,
+		...(changes && {changes}),
+		...(lastBookmarkColumnId && {lastBookmarkColumnId}),
+	};
 }
 
 function hasOutdatedFolders(raw: Raw) {
@@ -4591,6 +4620,7 @@ function findBookmark(store: Store, bookmarkId: string) {
 
 async function addBookmark(
 	fields: BookmarkFields = {},
+	{rememberColumn = false}: {rememberColumn?: boolean} = {},
 ): Promise<ActionResult<'ADD_BOOKMARK'>> {
 	return mutateWithUndo('ADD_BOOKMARK', async () => {
 		const {store, save} = await openStore({bookmarks: 'all'});
@@ -4642,6 +4672,10 @@ async function addBookmark(
 			store.settings.newBookmarkPosition,
 		);
 		await save();
+		if (rememberColumn && fields.columnId && columnId === fields.columnId) {
+			await rememberBookmarkColumn(columnId);
+		}
+
 		return {ok: true, bookmark};
 	});
 }
@@ -4703,6 +4737,9 @@ async function saveQuote(
 				bookmark.updatedAt = now;
 			} else {
 				const claimedId = columnForUrl(store.bookmarkColumns, url)?.id;
+				const rememberedColumnId = claimedId
+					? undefined
+					: await readLastBookmarkColumnId();
 				bookmark = {
 					id: makeId(),
 					title: await bestBookmarkTitle(
@@ -4714,7 +4751,10 @@ async function saveQuote(
 					columnId: landingColumnId(
 						store.bookmarkColumns,
 						claimedId ??
-							defaultBookmarkColumnId(store.bookmarkColumns, store.bookmarks) ??
+							defaultBookmarkColumnId(
+								store.bookmarkColumns,
+								rememberedColumnId,
+							) ??
 							BOOKMARK_UNFILED_ID,
 						{claimedId, allowUnfiled: true},
 					),
@@ -4748,6 +4788,7 @@ async function addBookmarks(
 	targetBookmarkId: string | null = null,
 	position: InsertPosition = 'after',
 	undoable = false,
+	rememberColumn = false,
 ): Promise<ActionResult<'ADD_BOOKMARKS'>> {
 	const run = async (): Promise<ActionResult<'ADD_BOOKMARKS'>> => {
 		const store = await getStore();
@@ -4821,6 +4862,10 @@ async function addBookmarks(
 		}
 
 		await writeStore(store);
+		if (rememberColumn && columnId && targetColumnId === columnId) {
+			await rememberBookmarkColumn(targetColumnId);
+		}
+
 		return {ok: true, count: added.length, skipped, bookmarks: added};
 	};
 
@@ -10747,7 +10792,15 @@ async function handleMessage(
 		}
 
 		case 'GET_STATE': {
-			return {ok: true, ...(await getRevisionedStore())};
+			const [store, lastBookmarkColumnId] = await Promise.all([
+				getRevisionedStore(),
+				readLastBookmarkColumnId(),
+			]);
+			return {
+				ok: true,
+				...store,
+				...(lastBookmarkColumnId && {lastBookmarkColumnId}),
+			};
 		}
 
 		case 'GET_STATE_CHANGES': {
@@ -10755,13 +10808,16 @@ async function handleMessage(
 		}
 
 		case 'GET_BOOKMARK_PROMPT': {
-			const store = await getStore();
+			const [store, lastBookmarkColumnId] = await Promise.all([
+				getStore(),
+				readLastBookmarkColumnId(),
+			]);
 			return {
 				ok: true,
 				bookmarkColumns: store.bookmarkColumns,
 				defaultColumnId: defaultBookmarkColumnId(
 					store.bookmarkColumns,
-					store.bookmarks,
+					lastBookmarkColumnId,
 				),
 				existingColumnId: store.bookmarks.find(
 					(bookmark) => bookmark.url === message.url,
@@ -10913,7 +10969,9 @@ async function handleMessage(
 		}
 
 		case 'ADD_BOOKMARK': {
-			return addBookmark(message.bookmark || {});
+			return addBookmark(message.bookmark || {}, {
+				rememberColumn: message.rememberColumn !== false,
+			});
 		}
 
 		case 'SAVE_QUOTE': {
@@ -10927,6 +10985,7 @@ async function handleMessage(
 				message.targetBookmarkId || null,
 				message.position,
 				message.undoable === true,
+				message.rememberColumn !== false,
 			);
 		}
 
@@ -12168,7 +12227,7 @@ async function bookmarkToColumn(
 		return {ok: false, error: 'That bookmark column no longer exists.'};
 	}
 
-	return addBookmarks([{url, title}], columnId);
+	return addBookmarks([{url, title}], columnId, null, 'after', false, true);
 }
 
 async function bookmarkMedia(

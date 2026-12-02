@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'vite-plus/test';
 import {defaultBookmarkColumnId} from '../src/app/default-column';
-import type {Bookmark, BookmarkColumn} from '../src/shared/types';
+import type {BookmarkColumn} from '../src/shared/types';
 
 const column = (id: string): BookmarkColumn => ({
 	id,
@@ -9,53 +9,30 @@ const column = (id: string): BookmarkColumn => ({
 	createdAt: 0,
 	isDefault: false,
 });
-const bookmark = (columnId: string, createdAt: number): Bookmark => ({
-	id: `${columnId}-${createdAt}`,
-	title: 'Example',
-	url: 'https://example.com',
-	columnId,
-	createdAt,
-	updatedAt: createdAt,
-});
 
-test('the default is the column of the newest bookmark', () => {
+test('the default is the remembered column when it exists', () => {
 	const columns = [column('a'), column('b')];
-	assert.equal(
-		defaultBookmarkColumnId(columns, [bookmark('a', 1), bookmark('b', 2)]),
-		'b',
-	);
+	assert.equal(defaultBookmarkColumnId(columns, 'b'), 'b');
 });
 
-test('a deleted column falls back to the next newest, then to the first column', () => {
+test('a deleted or unset remembered column falls back to the first non-source column', () => {
 	const columns = [column('a'), column('b')];
-	assert.equal(
-		defaultBookmarkColumnId(columns, [bookmark('a', 1), bookmark('gone', 5)]),
-		'a',
-	);
-	assert.equal(defaultBookmarkColumnId(columns, [bookmark('gone', 5)]), 'a');
-	assert.equal(defaultBookmarkColumnId(columns, []), 'a');
-	assert.equal(defaultBookmarkColumnId([], []), undefined);
+	assert.equal(defaultBookmarkColumnId(columns, 'gone'), 'a');
+	assert.equal(defaultBookmarkColumnId(columns, ''), 'a');
+	assert.equal(defaultBookmarkColumnId(columns, undefined), 'a');
+	assert.equal(defaultBookmarkColumnId([], 'a'), undefined);
 });
 
-test('a source column is never the default, even as the first or only column', () => {
+test('a source column is never the default, even when remembered or first', () => {
 	const columns = [column('source-reddit'), column('a')];
+	assert.equal(defaultBookmarkColumnId(columns, 'source-reddit'), 'a');
+	assert.equal(defaultBookmarkColumnId(columns, undefined), 'a');
 	assert.equal(
-		defaultBookmarkColumnId(columns, [
-			bookmark('a', 1),
-			bookmark('source-reddit', 2),
-		]),
-		'a',
-	);
-	assert.equal(defaultBookmarkColumnId(columns, []), 'a');
-	assert.equal(
-		defaultBookmarkColumnId([column('source-reddit')], []),
+		defaultBookmarkColumnId([column('source-reddit')], 'source-reddit'),
 		undefined,
 	);
 	assert.equal(
-		defaultBookmarkColumnId(
-			[column('source-someday')],
-			[bookmark('source-someday', 1)],
-		),
+		defaultBookmarkColumnId([column('source-someday')], 'source-someday'),
 		'source-someday',
 	);
 });

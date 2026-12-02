@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {ScrollView, StyleSheet, Text, View} from 'react-native';
 import {phoneStamp} from '../../platform/device';
 import {ColumnChoice, useColumnChoice} from '../../library/column-choice';
+import {shouldRememberColumn} from '../../library/last-column';
 import {addBookmarks} from '../../library/board-edits';
 import {
 	type SaveOutcome,
@@ -106,7 +107,17 @@ export function SaveLinksForm({
 				),
 			);
 			await editIn(library, run.change);
-			setPreferences({lastColumnId: column.id});
+			if (
+				shouldRememberColumn({
+					columns: store.bookmarkColumns,
+					urls: links,
+					picked: choice.picked,
+					target: column.id,
+				})
+			) {
+				setPreferences({lastColumnId: column.id});
+			}
+
 			finish(run.outcome(links.length, 'link', column.name));
 		} else if (creating) {
 			const label =

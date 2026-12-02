@@ -177,7 +177,7 @@ function Popup() {
 	const early = earlyColumns?.ok ? earlyColumns : undefined;
 	const columns = state?.bookmarkColumns ?? early?.bookmarkColumns ?? [];
 	const defaultColumnId = state
-		? defaultBookmarkColumnId(columns, state.bookmarks)
+		? defaultBookmarkColumnId(columns, state.lastBookmarkColumnId)
 		: early?.defaultColumnId;
 	const eligibleTabs = useMemo(
 		() =>
@@ -423,6 +423,7 @@ function Popup() {
 
 				const added = await send('ADD_BOOKMARK', {
 					bookmark: {title: tab.title || url, url, columnId: claimed.id},
+					rememberColumn: false,
 				});
 				if (!added?.ok) {
 					showSaveFailure(showStatus, added, 'Could not bookmark this page.');
