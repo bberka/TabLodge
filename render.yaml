@@ -1,0 +1,24 @@
+# Render Blueprint for the self-hosted TabLodge sync server.
+# Deploys the published container image with a persistent disk at /data and prompts for TABLODGE_SYNC_TOKEN.
+# Persistent disks require a paid Render instance plan (starter or above) and a single instance.
+# See docs/self-hosting.md.
+services:
+  - type: web
+    name: tablodge-sync
+    runtime: image
+    image:
+      url: ghcr.io/bberka/tablodge-sync:latest
+    plan: starter
+    numInstances: 1
+    healthCheckPath: /health
+    disk:
+      name: tablodge-sync-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8787"
+      - key: DATA_DIR
+        value: /data
+      - key: TABLODGE_SYNC_TOKEN
+        sync: false
