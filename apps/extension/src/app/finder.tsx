@@ -717,7 +717,7 @@ function ResultList({
 				>
 					{sections.map((section) => (
 						<div key={section.kind} role="group" aria-label={section.label}>
-							<div className="px-2 pb-1 pt-2.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
+							<div className="px-2 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
 								{section.label}
 							</div>
 							{section.items.map((item) => {
@@ -770,7 +770,7 @@ function ResultList({
 												)}
 											</span>
 											{item.detail && (
-												<span className="block truncate text-[0.6875rem] text-muted-foreground">
+												<span className="block truncate text-xs text-muted-foreground">
 													{item.kind === 'web' || item.kind === 'url' ? (
 														item.detail
 													) : (
@@ -1109,7 +1109,7 @@ function PaletteBody(props: {
 					viewportClassName={viewportClassName}
 				/>
 			)}
-			<div className="@container shrink-0 border-t border-border bg-muted/40 px-4 py-2 text-[0.6875rem] text-muted-foreground">
+			<div className="@container shrink-0 border-t border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="hidden items-center gap-1 @[20rem]:flex">
 						<Kbd>↑</Kbd>

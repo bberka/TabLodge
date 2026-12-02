@@ -249,7 +249,7 @@ export const Favicon = memo(
 				<span
 					ref={observe}
 					aria-hidden="true"
-					className={`grid shrink-0 place-items-center overflow-hidden bg-muted text-[0.625rem] font-semibold text-muted-foreground ${className}`}
+					className={`grid shrink-0 place-items-center overflow-hidden bg-muted text-xs font-semibold text-muted-foreground ${className}`}
 				>
 					{(String(label || hostOf(url)).trim()[0] || '↗').toUpperCase()}
 				</span>
@@ -356,7 +356,7 @@ export function LinkSummary({
 					</strong>
 				)}
 				<small
-					className="block text-[0.6875rem] leading-[1.4545] text-muted-foreground wrap-anywhere"
+					className="block text-xs text-muted-foreground wrap-anywhere"
 					title={url}
 				>
 					<InsecureMarkFor url={url} settings={settings} />

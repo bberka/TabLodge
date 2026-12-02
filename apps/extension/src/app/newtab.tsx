@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 	type DragEvent,
+	type ReactNode,
 	type SyntheticEvent,
 	type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -2928,6 +2929,18 @@ function NewTab() {
 											? 'No columns yet. New bookmarks will be kept here until you add a column.'
 											: undefined
 								}
+								emptyAction={
+									activeFocus.all || activeFocus.unfiled ? (
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => openBookmarkEditor()}
+										>
+											<BookmarkPlus aria-hidden="true" />
+											Add bookmark
+										</Button>
+									) : undefined
+								}
 							/>
 						</div>
 					)}
@@ -3010,6 +3023,16 @@ function NewTab() {
 							allowColumnDrop={false}
 							ariaLabel="Unfiled bookmarks"
 							emptyMessage="No columns yet. New bookmarks will be kept here until you add a column."
+							emptyAction={
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => openBookmarkEditor()}
+								>
+									<BookmarkPlus aria-hidden="true" />
+									Add bookmark
+								</Button>
+							}
 						/>
 					)}
 				</div>
@@ -3923,6 +3946,7 @@ type BookmarkColumnProps = {
 	allowColumnDrop?: boolean;
 	ariaLabel?: string;
 	emptyMessage?: string;
+	emptyAction?: ReactNode;
 };
 
 const COLUMN_PAGE = 60;
@@ -3958,6 +3982,7 @@ const BookmarkColumn = memo(
 		allowColumnDrop = true,
 		ariaLabel,
 		emptyMessage,
+		emptyAction,
 	}: BookmarkColumnProps) => {
 		const [limit, loadMore] = usePagedLimit(
 			`${column.id}:${pageSize}`,
@@ -4140,13 +4165,16 @@ const BookmarkColumn = memo(
 						</div>
 					)
 				) : (
-					<p className="flex flex-1 items-center justify-center rounded-md border border-dashed border-border px-3 py-6 text-center text-xs leading-[1.6667] text-muted-foreground">
-						{emptyMessage && siblings.length === 0
-							? emptyMessage
-							: siblings.length > 0
-								? 'No matching links.'
-								: 'Drop a bookmark here, or add one from this column’s menu.'}
-					</p>
+					<div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border px-3 py-6 text-center text-xs leading-[1.6667] text-muted-foreground">
+						<p>
+							{emptyMessage && siblings.length === 0
+								? emptyMessage
+								: siblings.length > 0
+									? 'No matching links.'
+									: 'Drop a bookmark here, or add one from this column’s menu.'}
+						</p>
+						{siblings.length === 0 ? emptyAction : null}
+					</div>
 				)}
 				{showEndInsertion && (
 					<div className="relative h-0">
@@ -4551,7 +4579,7 @@ const BookmarkCard = memo(
 											{cardName}
 										</strong>
 										{showUrl && !urlOnly && (
-											<small className="block truncate text-[0.6875rem] leading-[1.4545] text-muted-foreground">
+											<small className="block truncate text-xs text-muted-foreground">
 												<InsecureMarkFor
 													url={bookmark.url}
 													settings={urlSettings}
@@ -4568,7 +4596,7 @@ const BookmarkCard = memo(
 								<NoteText
 									notes={bookmark.notes}
 									className={cn(
-										'whitespace-pre-line wrap-anywhere text-[0.6875rem] leading-[1.4545] text-muted-foreground',
+										'whitespace-pre-line wrap-anywhere text-xs text-muted-foreground',
 										textIndent,
 										compact ? 'line-clamp-1' : 'line-clamp-2',
 									)}

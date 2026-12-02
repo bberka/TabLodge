@@ -329,7 +329,7 @@ export function contextMenuPlan(
 			},
 			{
 				id: MENU.pageKeepCopy,
-				title: 'Keep a copy',
+				title: 'Save offline copy',
 				parentId: MENU.pageRoot,
 				...page,
 			},

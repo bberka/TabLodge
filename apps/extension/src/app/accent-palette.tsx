@@ -330,7 +330,7 @@ export function AccentPalette({
 							<div className="truncate text-[0.8125rem] font-medium">
 								{focused?.label ?? ''}
 							</div>
-							<div className="truncate text-[0.6875rem] text-muted-foreground">
+							<div className="truncate text-xs text-muted-foreground">
 								{focused?.detail ?? ''}
 							</div>
 						</div>

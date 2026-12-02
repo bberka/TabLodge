@@ -158,9 +158,7 @@ function PreviewCard({shown, url}: {shown: Shown; url: string}) {
 						{preview.description}
 					</p>
 				)}
-				<p className="truncate text-[0.6875rem] text-muted-foreground">
-					{host}
-				</p>
+				<p className="truncate text-xs text-muted-foreground">{host}</p>
 			</div>
 		</div>
 	);

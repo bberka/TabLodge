@@ -778,7 +778,7 @@ function Popup() {
 				{stats.length > 0 && (
 					<dl
 						className={cn(
-							'mb-3 grid divide-x divide-border rounded-lg border border-border bg-card py-2.5',
+							'mb-2 grid divide-x divide-border rounded-lg border border-border bg-card py-1.5',
 							stats.length === 3
 								? 'grid-cols-3'
 								: stats.length === 2
@@ -808,12 +808,18 @@ function Popup() {
 				)}
 				<div className="space-y-1.5">
 					{!pageSavable && (
-						<p id="page-unsavable" className="sr-only">
+						<p
+							id="page-unsavable"
+							className="px-1 text-xs leading-4 text-muted-foreground"
+						>
 							This page cannot be saved.
 						</p>
 					)}
 					<Button
-						className="h-11 w-full justify-start gap-3 px-3 text-sm"
+						className={cn(
+							'w-full justify-start gap-3 px-3 text-sm',
+							pageSavable ? 'h-11' : 'h-8',
+						)}
 						variant="outline"
 						disabled={busy !== '' || !pageSavable}
 						title={pageSavable ? undefined : 'This page cannot be saved'}
@@ -858,7 +864,7 @@ function Popup() {
 							) : (
 								<FileDown className="h-4 w-4" />
 							)}{' '}
-							Keep a copy
+							Save offline copy
 						</Button>
 					)}
 					{!state?.settings?.includePinnedTabs && (

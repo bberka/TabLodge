@@ -43,8 +43,15 @@ const COMMANDS = [
 	},
 	{
 		id: 'keep-copy',
-		title: 'Keep a copy of this page',
-		keywords: ['page copy', 'offline', 'reader', 'archive', 'read later'],
+		title: 'Save offline copy of this page',
+		keywords: [
+			'keep a copy',
+			'page copy',
+			'offline',
+			'reader',
+			'archive',
+			'read later',
+		],
 		icon: FileText,
 	},
 	{

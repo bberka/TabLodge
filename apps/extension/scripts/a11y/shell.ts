@@ -438,3 +438,118 @@ export async function searchAnnouncementCheck(env: Env) {
 		await page.close();
 	});
 }
+
+export async function emptyBookmarksActionCheck(env: Env) {
+	const {context, extensionId} = env;
+	await check('empty Bookmarks card offers Add bookmark', async () => {
+		const page = await openPage(context, extensionId, 'newtab');
+		try {
+			const card = page.locator('section[aria-label="All bookmarks"]');
+			await card.waitFor();
+			const button = card.getByRole('button', {
+				name: 'Add bookmark',
+				exact: true,
+			});
+			assert.equal(await button.count(), 1);
+			await button.click();
+			await page.getByRole('dialog').waitFor();
+			await page.keyboard.press('Escape');
+		} finally {
+			await page.close();
+		}
+	});
+}
+
+export async function minimumFontSizeCheck(env: Env) {
+	const {context, extensionId} = env;
+	await check(
+		'Dashboard, Side Panel, and Palette keep text at or above 12px and scale with root size',
+		async () => {
+			for (const name of ['newtab', 'sidepanel', 'palette'] as const) {
+				const page = await openPage(context, extensionId, name);
+				try {
+					await page.setViewportSize({width: 1366, height: 768});
+					const measureMin = async () =>
+						page.evaluate(() => {
+							type DomElement = {
+								tagName: string;
+								getBoundingClientRect: () => {width: number; height: number};
+								closest: (selector: string) => unknown;
+							};
+							type DomTextNode = {
+								textContent: string | null;
+								parentElement: DomElement | null;
+							};
+							type DomGlobal = {
+								document: {
+									body: unknown;
+									createTreeWalker: (
+										root: unknown,
+										whatToShow: number,
+									) => {nextNode: () => DomTextNode | null};
+								};
+								getComputedStyle: (element: DomElement) => {
+									display: string;
+									visibility: string;
+									fontSize: string;
+								};
+							};
+							const dom = globalThis as typeof globalThis & DomGlobal;
+							const walker = dom.document.createTreeWalker(
+								dom.document.body,
+								4,
+							);
+							const seen = new Set<DomElement>();
+							let min = Infinity;
+							let smallest = '';
+							let node = walker.nextNode();
+							while (node) {
+								const text = node.textContent?.trim();
+								const element = node.parentElement;
+								if (text && element && !seen.has(element)) {
+									seen.add(element);
+									const style = dom.getComputedStyle(element);
+									const rect = element.getBoundingClientRect();
+									if (
+										style.display !== 'none' &&
+										style.visibility !== 'hidden' &&
+										rect.width > 0 &&
+										rect.height > 0 &&
+										!element.closest('.sr-only')
+									) {
+										const size = Number.parseFloat(style.fontSize);
+										if (size < min) {
+											min = size;
+											smallest = `${element.tagName.toLowerCase()}: ${text.slice(0, 30)}`;
+										}
+									}
+								}
+
+								node = walker.nextNode();
+							}
+
+							return {min, smallest};
+						});
+
+					const atDefault = await measureMin();
+					assert.ok(
+						atDefault.min >= 12,
+						`${name} rendered ${atDefault.min}px (${atDefault.smallest}) at default 16px root`,
+					);
+					await page
+						.locator('html')
+						.evaluate((node: {style: {fontSize: string}}) => {
+							node.style.fontSize = '20px';
+						});
+					const atLarge = await measureMin();
+					assert.ok(
+						atLarge.min >= 15,
+						`${name} did not scale with 20px root (${atLarge.min}px on ${atLarge.smallest})`,
+					);
+				} finally {
+					await page.close();
+				}
+			}
+		},
+	);
+}
