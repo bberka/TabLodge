@@ -15,7 +15,12 @@ import {useKeyboardHeight} from './keyboard';
 import {motion, spring} from './motion';
 import {resetScroll, useScrolledDown} from './scroll-state';
 import {useSearching, useSearchAction} from './search-action';
-import {BAR_HEIGHT, useColors, useShape} from './theme';
+import {useColors, useShape} from './theme';
+import {
+	COMPACT_HEIGHT,
+	MAX_TAB_LABEL_FONT_SCALE,
+	tabBarMetrics,
+} from './tab-bar-layout';
 import {Icon, type IconName} from './widgets';
 
 export type BarTab<T extends string> = {
@@ -25,33 +30,34 @@ export type BarTab<T extends string> = {
 	active: IconName;
 };
 
-const DOCKED_HEIGHT = 76;
-const PILL_HEIGHT = 56;
-const COMPACT_HEIGHT = 56;
 const COMPACT_TAB_WIDTH = 68;
 const COMPACT_ICON_SCALE = 1.2;
 const BAR_PADDING = 6;
 
 export function useBarSpace(): number {
 	const insets = useSafeAreaInsets();
-	const {floatingBar, barSize} = usePreferences();
+	const {fontScale} = useWindowDimensions();
+	const {look: chosen, floatingBar, barSize} = usePreferences();
 	const {barGap} = useShape();
+	const metrics = tabBarMetrics(resolveLook(chosen) === 'ios', fontScale);
 	const floating =
-		(barSize === 'compact' ? COMPACT_HEIGHT : BAR_HEIGHT) + barGap * 2;
-	return (floatingBar ? floating : DOCKED_HEIGHT) + insets.bottom;
+		(barSize === 'compact' ? COMPACT_HEIGHT : metrics.floatingHeight) +
+		barGap * 2;
+	return (floatingBar ? floating : metrics.dockedHeight) + insets.bottom;
 }
 
-const SIDE_BUTTON = BAR_HEIGHT;
 const SIDE_MARGIN = 16;
 const SIDE_GAP = 12;
 
 export function useBarHeight(): number {
-	const {floatingBar, barSize} = usePreferences();
+	const {fontScale} = useWindowDimensions();
+	const {look: chosen, floatingBar, barSize} = usePreferences();
 	const scrolledDown = useScrolledDown();
 	const small =
 		floatingBar &&
 		(barSize === 'compact' || (barSize === 'scroll' && scrolledDown));
-	return small ? COMPACT_HEIGHT : BAR_HEIGHT;
+	const metrics = tabBarMetrics(resolveLook(chosen) === 'ios', fontScale);
+	return small ? COMPACT_HEIGHT : metrics.floatingHeight;
 }
 
 export function TabBar<T extends string>({
@@ -67,7 +73,7 @@ export function TabBar<T extends string>({
 }) {
 	const colors = useColors();
 	const insets = useSafeAreaInsets();
-	const {width: screenWidth} = useWindowDimensions();
+	const {width: screenWidth, fontScale} = useWindowDimensions();
 	const {look: chosen, floatingBar, barSize, barLabels} = usePreferences();
 	const look = resolveLook(chosen);
 	const {barGap} = useShape();
@@ -142,22 +148,25 @@ export function TabBar<T extends string>({
 		}).start();
 	}, [away, hide]);
 
-	const dockedHeight = DOCKED_HEIGHT + insets.bottom;
+	const metrics = tabBarMetrics(ios, fontScale);
+	const dockedHeight = metrics.dockedHeight + insets.bottom;
 	const travel = floatingBar
-		? BAR_HEIGHT + barGap * 2 + insets.bottom
+		? metrics.floatingHeight + barGap * 2 + insets.bottom
 		: dockedHeight;
-	const sideRoom = SIDE_MARGIN + SIDE_BUTTON + SIDE_GAP;
+	const sideButton = metrics.floatingHeight;
+	const sideRoom = SIDE_MARGIN + sideButton + SIDE_GAP;
 	const fullWidth = screenWidth - barGap - sideRoom;
 	const smallWidth = COMPACT_TAB_WIDTH * count + BAR_PADDING * 2;
 	const smallLeft = Math.min(
 		(screenWidth - smallWidth) / 2,
-		screenWidth - SIDE_MARGIN - SIDE_BUTTON - 4 - smallWidth,
+		screenWidth - SIDE_MARGIN - sideButton - 4 - smallWidth,
 	);
 	const tabWidth = shrink.interpolate({
 		inputRange: [0, 1],
 		outputRange: [(fullWidth - BAR_PADDING * 2) / count, COMPACT_TAB_WIDTH],
 	});
-	const labelHeight = ios ? 14 : 16;
+	const {baseLabelHeight, labelHeight, floatingHeight, pillHeight} = metrics;
+	const pillRadius = floatingHeight / 2;
 
 	return (
 		<Animated.View
@@ -204,8 +213,9 @@ export function TabBar<T extends string>({
 									}),
 									height: shrink.interpolate({
 										inputRange: [0, 1],
-										outputRange: [BAR_HEIGHT, COMPACT_HEIGHT],
+										outputRange: [floatingHeight, COMPACT_HEIGHT],
 									}),
+									borderRadius: pillRadius,
 								},
 							]
 						: {
@@ -222,6 +232,7 @@ export function TabBar<T extends string>({
 							styles.slider,
 							{
 								width: tabWidth,
+								borderRadius: pillRadius,
 								backgroundColor: colors.accentSoft,
 								left: Animated.add(
 									BAR_PADDING,
@@ -251,6 +262,9 @@ export function TabBar<T extends string>({
 									style={[
 										styles.indicator,
 										{
+											top: (metrics.dockedHeight - pillHeight) / 2,
+											height: pillHeight,
+											borderRadius: pillHeight / 2,
 											backgroundColor: colors.accentSoft,
 											opacity: pop,
 											transform: [
@@ -312,12 +326,12 @@ export function TabBar<T extends string>({
 							>
 								<Text
 									numberOfLines={1}
-									allowFontScaling={false}
+									maxFontSizeMultiplier={MAX_TAB_LABEL_FONT_SCALE}
 									style={{
 										color: ink,
 										fontWeight: on && !ios ? '700' : '500',
 										fontSize: ios ? 11 : 12,
-										lineHeight: labelHeight,
+										lineHeight: baseLabelHeight,
 									}}
 								>
 									{tab.label}
@@ -338,12 +352,12 @@ export function TabBar<T extends string>({
 							<View style={styles.label}>
 								<Text
 									numberOfLines={1}
-									allowFontScaling={false}
+									maxFontSizeMultiplier={MAX_TAB_LABEL_FONT_SCALE}
 									style={{
 										color: colors.muted,
 										fontWeight: '500',
 										fontSize: ios ? 11 : 12,
-										lineHeight: labelHeight,
+										lineHeight: baseLabelHeight,
 									}}
 								>
 									Search
@@ -362,7 +376,6 @@ const styles = StyleSheet.create({
 	floating: {position: 'absolute', alignItems: 'flex-start'},
 	bar: {flexDirection: 'row', alignItems: 'center'},
 	floatingBar: {
-		borderRadius: BAR_HEIGHT / 2,
 		borderWidth: StyleSheet.hairlineWidth,
 		paddingHorizontal: BAR_PADDING,
 		elevation: 8,
@@ -372,7 +385,6 @@ const styles = StyleSheet.create({
 		position: 'absolute',
 		top: BAR_PADDING,
 		bottom: BAR_PADDING,
-		borderRadius: BAR_HEIGHT / 2,
 	},
 	tab: {
 		flex: 1,
@@ -383,9 +395,6 @@ const styles = StyleSheet.create({
 	label: {marginTop: 3},
 	indicator: {
 		position: 'absolute',
-		top: (DOCKED_HEIGHT - PILL_HEIGHT) / 2,
 		width: 80,
-		height: PILL_HEIGHT,
-		borderRadius: PILL_HEIGHT / 2,
 	},
 });

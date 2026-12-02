@@ -9,6 +9,7 @@ This guide covers setting the server up, connecting your browsers, and looking a
 * [Option A: a VPS with Docker and HTTPS](#option-a-a-vps-with-docker-and-https)
 * [Option B: Cloudflare](#option-b-cloudflare)
 * [Option C: Docker on this computer](#option-c-docker-on-this-computer)
+* [Option D: Render, Fly.io, or Railway](#option-d-render-flyio-or-railway)
 * [Connect your browsers](#connect-your-browsers)
 * [Look after the server](#look-after-the-server)
 * [Troubleshooting](#troubleshooting)
@@ -16,13 +17,16 @@ This guide covers setting the server up, connecting your browsers, and looking a
 
 ## Choose where to run it
 
-| | Option A: VPS with Docker | Option B: Cloudflare | Option C: this computer |
-| --- | --- | --- | --- |
-| You need | A small Linux server, a domain or subdomain | A Cloudflare account and a GitHub or GitLab account, nothing to install | Docker |
-| Cost | The server (a 512 MB VPS is plenty) | Usually nothing on the Workers Free plan | Nothing |
-| HTTPS | Automatic, through Caddy | Automatic | Not needed for the same computer |
-| Works from other devices | Yes | Yes | No, only browsers on this computer |
-| Your data lives | On your server | In your Cloudflare account | On this computer |
+| | Option A: VPS with Docker | Option B: Cloudflare | Option C: this computer | Option D: Render | Option D: Fly.io | Option D: Railway |
+| --- | --- | --- | --- | --- | --- | --- |
+| You need | A Linux server, a domain or subdomain | A Cloudflare account and a GitHub or GitLab account, nothing to install | Docker | A Render account | A Fly.io account and `flyctl` | A Railway account |
+| Cost / free tier | The server (a 512 MB VPS is plenty) | Usually nothing on the Workers Free plan | Nothing | Paid plan (`starter` or above, required for persistent disk) | Pay as you go (small 256 MB machine + 1 GB volume) | Usage-based plan (trial credit, then paid) |
+| Persistence | Docker volume at `/data` | Durable Object SQLite storage | Docker volume at `/data` | Persistent disk at `/data` | Fly Volume at `/data` | Railway volume at `/data` |
+| WebSocket live sync | Instant (`/v1/live`) | Instant (`/v1/live`) | Instant on Chromium; polling on Firefox over HTTP | Instant (`/v1/live`) | Instant (`/v1/live`) | Instant (`/v1/live`) |
+| Sleep / cold starts | None | Wakes on request (brief cold start) | None while running | None on paid plans; brief pause on redeploy | Stops when idle by default (`min_machines_running = 0`), wakes on request | None unless sleep is turned on |
+| HTTPS | Automatic, through Caddy | Automatic | Not needed for the same computer | Automatic | Automatic | Automatic |
+| Works from other devices | Yes | Yes | No, only browsers on this computer | Yes | Yes | Yes |
+| Your data lives | On your server | In your Cloudflare account | On this computer | In your Render account | In your Fly.io account | In your Railway account |
 
 The server stores your sessions, saved tabs, bookmarks, and notes in plain text. Whoever runs the machine can read them, so pick a place you trust. If the server goes away, every option leaves each browser with its own complete library.
 
@@ -166,6 +170,56 @@ Connect with `http://localhost:8787`. TabLodge accepts plain HTTP only for `loca
 
 To build the image from a copy of this repository instead, put `TABLODGE_SYNC_TOKEN=<token>` in `apps/server/.env` and run `docker compose up -d` in `apps/server/`. Unlike the command above, `apps/server/compose.yaml` publishes port 8787 on every network interface, so other devices on your network can reach it.
 
+## Option D: Render, Fly.io, or Railway
+
+These hosts run the published `ghcr.io/bberka/tablodge-sync:latest` container image with automatic HTTPS, a persistent volume mounted at `/data`, health checks on `/health`, and full `/v1/live` WebSocket support. Each has the same feature set as a Docker server: regular and private libraries, shared pages, site icons, and link previews.
+
+### Render
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bberka/TabLodge)
+
+The root [`render.yaml`](../render.yaml) Blueprint configures the published image on port `8787`, mounts a 1 GB persistent disk at `/data`, checks `/health`, and prompts for `TABLODGE_SYNC_TOKEN`. Render's free tier does not support persistent disks, so the Blueprint uses the paid `starter` plan with a single instance (`numInstances: 1`).
+
+1. [Create a token](#create-a-token) of at least 32 characters.
+2. Choose **Deploy to Render** and sign in.
+3. Paste your token when prompted for `TABLODGE_SYNC_TOKEN` and deploy.
+4. Once healthy, check `curl https://<your-service>.onrender.com/health` (answers `{"ok":true}`) and [connect your browsers](#connect-your-browsers).
+
+Because a persistent disk can attach to only one container at a time, Render stops the old container briefly during each redeploy before starting the new one. Connected browsers reconnect on their own.
+
+### Fly.io
+
+[`apps/server/fly.toml`](../apps/server/fly.toml) configures `ghcr.io/bberka/tablodge-sync:latest` on port `8787` with forced HTTPS, a `/health` check, a 256 MB shared VM, and a Fly Volume mounted at `/data`.
+
+1. Install `flyctl` and sign in with `fly auth login`.
+2. From `apps/server/` in a copy of this repository (or a folder holding `fly.toml`):
+
+   ```sh
+   fly launch --copy-config --no-deploy
+   fly secrets set TABLODGE_SYNC_TOKEN="$(openssl rand -base64 32)"
+   fly volumes create tablodge_data --size 1
+   fly deploy
+   ```
+
+   Save the token before running `fly secrets set`, because Fly does not show secret values again. Choose the same region for the volume as the app.
+3. Check `curl https://<your-app>.fly.dev/health` (answers `{"ok":true}`) and [connect your browsers](#connect-your-browsers).
+
+By default, `fly.toml` sets `auto_stop_machines = "stop"` and `min_machines_running = 0` so the machine stops when idle and wakes on the next request. If you prefer no cold-start delay for live sync, set `min_machines_running = 1` in `fly.toml` and run `fly deploy`.
+
+### Railway
+
+Railway can run the published image directly without building from source:
+
+1. [Create a token](#create-a-token) of at least 32 characters.
+2. In your Railway project, choose **Create › Docker Image** and enter `ghcr.io/bberka/tablodge-sync:latest`.
+3. Under **Variables**, set `TABLODGE_SYNC_TOKEN` to your token, `DATA_DIR` to `/data`, and `PORT` to `8787`.
+4. Under **Settings › Volumes**, attach a persistent volume mounted at `/data`.
+5. Under **Settings › Deploy**, set the health check path to `/health`.
+6. Under **Settings › Networking**, generate a public domain (HTTPS is automatic).
+7. Check `curl https://<your-domain>/health` (answers `{"ok":true}`) and [connect your browsers](#connect-your-browsers).
+
+If you deploy from a GitHub fork of this repository instead, [`apps/server/railway.toml`](../apps/server/railway.toml) configures the Dockerfile build and `/health` check; you still attach the `/data` volume, set `TABLODGE_SYNC_TOKEN` and `PORT=8787` in **Variables**, and generate a public domain in the Railway dashboard.
+
 ## Connect your browsers
 
 Do this in every browser and browser profile that should share the library.
@@ -251,6 +305,12 @@ docker compose -f compose.https.yaml up -d
 ```
 
 **Single container:** run `docker pull ghcr.io/bberka/tablodge-sync:latest`, then `docker rm -f tablodge-sync`, then start it again with the same command and token. The library is in the `tablodge-sync` volume and stays.
+
+**Render:** open the service in the Render dashboard and choose **Manual Deploy › Deploy latest image**. The `/data` disk stays attached and keeps the library.
+
+**Fly.io:** run `fly deploy --image ghcr.io/bberka/tablodge-sync:latest` from the folder holding `fly.toml`. The `tablodge_data` volume stays attached and keeps the library.
+
+**Railway:** open the service in the Railway dashboard and choose **Redeploy** (for a Docker image service, Railway pulls the newest `latest` tag; for a Git repo service, sync your fork and redeploy). The `/data` volume keeps the library.
 
 `latest` is the server from the newest TabLodge release, and each release is also tagged with its version, such as `0.1.9`, and with its release line, such as `0.1`, which moves to the newest `0.1.x`. `edge` is built from `master` whenever the server code changes there, and can change at any time.
 
@@ -353,6 +413,9 @@ Do this if the token may have leaked.
 * VPS: put a new token in `.env` (`openssl rand -base64 32`), then run `docker compose -f compose.https.yaml up -d`. The library is kept.
 * Single container: remove it and start it again with a new `TABLODGE_SYNC_TOKEN`.
 * Cloudflare: run `pnpm run cf:setup --rotate-token` and save the new token it prints. With the button, open the Worker in the Cloudflare dashboard, then **Settings › Variables and Secrets**, and replace the value of `TABLODGE_SYNC_TOKEN`.
+* Render: open the service's **Environment** tab, replace `TABLODGE_SYNC_TOKEN`, and save to redeploy.
+* Fly.io: run `fly secrets set TABLODGE_SYNC_TOKEN="<new-token>"`. Fly redeploys the machine automatically.
+* Railway: open the service's **Variables** tab, replace `TABLODGE_SYNC_TOKEN`, and redeploy.
 
 Then in each browser, open **Settings › Sync**, choose **Disconnect**, and connect again with the new token. Nothing is lost: each browser keeps its library and merges with the server again.
 
@@ -372,6 +435,9 @@ This works in every direction, for example from a VPS to Cloudflare.
    * VPS: `docker compose -f compose.https.yaml down -v` deletes the containers, the library, and Caddy's certificates.
    * Single container: `docker rm -f tablodge-sync && docker volume rm tablodge-sync`.
    * Cloudflare: run `pnpm run cf:delete`, or delete the `tablodge-sync` Worker in the dashboard. This deletes the library with it: deploying again afterwards starts with an empty server and a new token.
+   * Render: delete the web service and its persistent disk (`tablodge-sync-data`) in the Render dashboard.
+   * Fly.io: run `fly apps destroy <your-app>`. This removes the app, its machines, and its volumes.
+   * Railway: delete the service and its attached volume (or delete the project) in the Railway dashboard.
 
 ### Resources
 

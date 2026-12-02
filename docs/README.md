@@ -49,7 +49,7 @@ Manual installs and building from source are in [Install](install.md).
 This sets up the optional sync server, not TabLodge itself. Install TabLodge from the links above. To sync, paste this into a coding agent (Claude Code, Codex, Cursor). It follows [Self hosting](self-hosting.md) and asks you for anything only you can give, such as a domain or a login.
 
 ```text
-Set up the TabLodge sync server (https://github.com/bberka/TabLodge) with Option <A, B, or C> in docs/self-hosting.md. Ask me for anything you need, check /health, then show me the address and token once.
+Set up the TabLodge sync server (https://github.com/bberka/TabLodge) with Option <A, B, C, or D> in docs/self-hosting.md. Ask me for anything you need, check /health, then show me the address and token once.
 ```
 
 ## More

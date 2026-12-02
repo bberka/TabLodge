@@ -105,4 +105,4 @@ function luminance(hex: string): number {
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export const BAR_HEIGHT = 64;
+export {BAR_HEIGHT} from './tab-bar-layout';
