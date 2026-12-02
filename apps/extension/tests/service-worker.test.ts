@@ -13319,6 +13319,209 @@ test('a password change the sync server cannot take is undone, so the library an
 	);
 });
 
+test('a cross-device password change prompts an unlocked browser for only the new password and rewraps without re-encrypting', async () => {
+	const server = syncServer();
+	const first = await plainPrivateLibrary({fetch: server.fetch}, regularSync);
+	await enableLock(first);
+	await first.sendMessage({
+		type: 'PRIVATE_SYNC_ENABLE',
+		credential: lockPassword,
+	});
+	await first.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {title: 'Secret', url: 'https://secret.example/'},
+	});
+	await first.sendMessage({type: 'PRIVATE_SYNC_NOW'});
+
+	const second = createWorkerHarness({}, undefined, {
+		incognitoContext: true,
+		fetch: server.fetch,
+		storage: {
+			'tablodge.private.config': {mode: 'saved', configured: true},
+			...regularSync,
+		},
+	});
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'JOIN_PRIVATE_SERVER',
+				credential: lockPassword,
+			})
+		).ok,
+		true,
+	);
+	const beforeSealed = structuredClone(
+		second.extraStorage['tablodge.private.tablodge.state'],
+	);
+
+	const nextPassword = 'a brand new cross-device password';
+	assert.equal(
+		(
+			await first.sendMessage({
+				type: 'CHANGE_PRIVATE_LOCK_CREDENTIAL',
+				current: lockPassword,
+				credential: nextPassword,
+			})
+		).ok,
+		true,
+	);
+
+	await second.sendMessage({type: 'PRIVATE_SYNC_NOW'});
+	const detected = await second.sendMessage({type: 'GET_PRIVATE_LOCK'});
+	assert.equal(detected.ok, true);
+	assert.equal(detected.locked, false);
+	assert.equal(detected.passwordChanged, true);
+
+	const wrong = await second.sendMessage({
+		type: 'SYNC_PRIVATE_LOCK_PASSWORD',
+		credential: 'not the new password',
+	});
+	assert.equal(wrong.ok, false);
+	assert.equal(wrong.field, 'credential');
+
+	const adopted = await second.sendMessage({
+		type: 'SYNC_PRIVATE_LOCK_PASSWORD',
+		credential: nextPassword,
+	});
+	assert.equal(adopted.ok, true, adopted.error);
+	assert.equal(adopted.passwordChanged, false);
+	assert.deepEqual(
+		second.extraStorage['tablodge.private.tablodge.state'],
+		beforeSealed,
+		'local storage is not re-encrypted',
+	);
+
+	await second.sendMessage({type: 'LOCK_PRIVATE'});
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'UNLOCK_PRIVATE',
+				credential: lockPassword,
+			})
+		).ok,
+		false,
+	);
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'UNLOCK_PRIVATE',
+				credential: nextPassword,
+			})
+		).ok,
+		true,
+	);
+});
+
+test('a locked browser detects a cross-device password change, requires old and new once, and falls back to old password offline', async () => {
+	const server = syncServer();
+	let online = true;
+	const flakyFetch = async (url: string, init: RequestInit) => {
+		if (!online) {
+			throw new TypeError('offline');
+		}
+
+		return server.fetch(url, init);
+	};
+
+	const first = await plainPrivateLibrary({fetch: server.fetch}, regularSync);
+	await enableLock(first);
+	await first.sendMessage({
+		type: 'PRIVATE_SYNC_ENABLE',
+		credential: lockPassword,
+	});
+
+	const second = createWorkerHarness({}, undefined, {
+		incognitoContext: true,
+		fetch: flakyFetch,
+		storage: {
+			'tablodge.private.config': {mode: 'saved', configured: true},
+			...regularSync,
+		},
+	});
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'JOIN_PRIVATE_SERVER',
+				credential: lockPassword,
+			})
+		).ok,
+		true,
+	);
+	await second.sendMessage({type: 'LOCK_PRIVATE'});
+
+	const nextPassword = 'rotated on another browser';
+	assert.equal(
+		(
+			await first.sendMessage({
+				type: 'CHANGE_PRIVATE_LOCK_CREDENTIAL',
+				current: lockPassword,
+				credential: nextPassword,
+			})
+		).ok,
+		true,
+	);
+
+	online = false;
+	const offlineLock = await second.sendMessage({type: 'GET_PRIVATE_LOCK'});
+	assert.equal(offlineLock.ok, true);
+	assert.equal(offlineLock.locked, true);
+	assert.equal(offlineLock.passwordChanged, false);
+
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'UNLOCK_PRIVATE',
+				credential: lockPassword,
+			})
+		).ok,
+		true,
+		'offline fallback unlocks with the old password',
+	);
+	await second.sendMessage({type: 'LOCK_PRIVATE'});
+
+	online = true;
+	const onlineLock = await second.sendMessage({type: 'GET_PRIVATE_LOCK'});
+	assert.equal(onlineLock.ok, true);
+	assert.equal(onlineLock.locked, true);
+	assert.equal(onlineLock.passwordChanged, true);
+
+	const wrongOld = await second.sendMessage({
+		type: 'UNLOCK_PRIVATE',
+		credential: 'wrong old password',
+		newCredential: nextPassword,
+	});
+	assert.equal(wrongOld.ok, false);
+	assert.equal(wrongOld.field, 'credential');
+
+	const wrongNew = await second.sendMessage({
+		type: 'UNLOCK_PRIVATE',
+		credential: lockPassword,
+		newCredential: 'wrong new password',
+	});
+	assert.equal(wrongNew.ok, false);
+	assert.equal(wrongNew.field, 'newCredential');
+
+	const unlocked = await second.sendMessage({
+		type: 'UNLOCK_PRIVATE',
+		credential: lockPassword,
+		newCredential: nextPassword,
+	});
+	assert.equal(unlocked.ok, true, unlocked.error);
+	assert.equal(unlocked.locked, false);
+	assert.equal(unlocked.passwordChanged, false);
+
+	await second.sendMessage({type: 'LOCK_PRIVATE'});
+	assert.equal(
+		(
+			await second.sendMessage({
+				type: 'UNLOCK_PRIVATE',
+				credential: nextPassword,
+			})
+		).ok,
+		true,
+	);
+});
+
 test('a session keeps the device that saved it, and a bad device kind is read as a computer', async () => {
 	const state = stateWithSession();
 	Object.assign(state.groups[0], {

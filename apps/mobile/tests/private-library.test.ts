@@ -1727,4 +1727,84 @@ describe('disconnecting and locking by itself', () => {
 			);
 		});
 	});
+
+	describe('cross-device password change', () => {
+		test('refreshLockedPrivateKey updates local.wrapped when locked and lets just the new password unlock', async () => {
+			const ext = makeExtension(server);
+			await ext.protect(PIN);
+			await ext.sync();
+
+			const phone = await startPhone();
+			await connectPhone(phone);
+			assert.deepEqual(await phone.openFromServer(PIN.value), {ok: true});
+			await phone.lockPrivate();
+
+			await ext.rewrap(PASSWORD);
+			assert.equal(await phone.refreshLockedPrivateKey(), true);
+			assert.equal(await phone.unlockPrivate(PIN.value), 'wrong');
+			assert.equal(await phone.unlockPrivate(PASSWORD.value), 'ok');
+			assert.equal(phone.getPrivateState().locked, false);
+		});
+
+		test('refreshLockedPrivateKey skips when private sync is off or when local has an unsent password change', async () => {
+			const ext = makeExtension(server);
+			await ext.protect(PIN);
+			await ext.sync();
+
+			const phone = await startPhone();
+			await connectPhone(phone);
+			assert.deepEqual(await phone.openFromServer(PIN.value), {ok: true});
+			await phone.lockPrivate();
+
+			await ext.rewrap(PASSWORD);
+			prefs.syncPrivate = false;
+			assert.equal(await phone.refreshLockedPrivateKey(), false);
+			assert.equal(await phone.unlockPrivate(PIN.value), 'ok');
+
+			prefs.syncPrivate = true;
+			server.setOnline(false);
+			assert.equal(
+				await phone.changePrivateLock(PIN.value, {value: 'phone local pass'}),
+				'ok',
+			);
+			await phone.lockPrivate();
+			server.setOnline(true);
+
+			assert.equal(await phone.refreshLockedPrivateKey(), false);
+			assert.equal(await phone.unlockPrivate('phone local pass'), 'ok');
+		});
+
+		test('offline fallback unlocks with the old password and notifies when sync later updates the wrapped key', async () => {
+			const ext = makeExtension(server);
+			await ext.protect(PIN);
+			await ext.sync();
+
+			const phone = await startPhone();
+			await connectPhone(phone);
+			assert.deepEqual(await phone.openFromServer(PIN.value), {ok: true});
+			await phone.lockPrivate();
+
+			await ext.rewrap(PASSWORD);
+			server.setOnline(false);
+			assert.equal(await phone.refreshLockedPrivateKey(), false);
+			assert.equal(await phone.unlockPrivate(PIN.value), 'ok');
+			await phone.syncPrivate();
+
+			let notices = 0;
+			const stop = phone.onPrivatePasswordUpdated(() => {
+				notices += 1;
+			});
+			try {
+				server.setOnline(true);
+				await phone.syncPrivate();
+				assert.equal(notices, 1);
+			} finally {
+				stop();
+			}
+
+			await phone.lockPrivate();
+			assert.equal(await phone.unlockPrivate(PIN.value), 'wrong');
+			assert.equal(await phone.unlockPrivate(PASSWORD.value), 'ok');
+		});
+	});
 });

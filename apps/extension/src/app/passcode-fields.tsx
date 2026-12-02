@@ -189,12 +189,14 @@ export function PasscodeSetup({
 }
 
 export function PasscodeEntry({
+	label = PASSWORD_LABEL,
 	value,
 	onChange,
 	error,
 	disabled,
 	inputRef,
 }: {
+	label?: string;
 	value: string;
 	onChange: (value: string) => void;
 	error?: string;
@@ -205,7 +207,7 @@ export function PasscodeEntry({
 	const [shown, setShown] = useState(false);
 	return (
 		<div className="grid gap-1.5">
-			<Label htmlFor={`${id}-entry`}>{PASSWORD_LABEL}</Label>
+			<Label htmlFor={`${id}-entry`}>{label}</Label>
 			<div className="flex items-center gap-2">
 				<Input
 					ref={inputRef}
@@ -223,7 +225,7 @@ export function PasscodeEntry({
 				/>
 				<ShowHideButton
 					shown={shown}
-					label="password"
+					label={label.toLowerCase()}
 					onToggle={() => setShown(!shown)}
 				/>
 			</div>

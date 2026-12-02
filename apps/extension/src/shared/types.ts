@@ -41,6 +41,7 @@ export type PrivateLockInfo = {
 	locked: boolean;
 	idleMinutes: number;
 	expiresAt: number | null;
+	passwordChanged: boolean;
 };
 export type RestoreTarget =
 	'current-window' | 'new-window-unless-only-tab' | 'always-new-window';
@@ -412,7 +413,8 @@ export type TabLodgeMessages = {
 	SET_PRIVATE_NEW_TAB_REDIRECT: {enabled: boolean};
 	SET_PRIVATE_ACCENT: {accent: string};
 	GET_PRIVATE_LOCK: {};
-	UNLOCK_PRIVATE: {credential: string};
+	UNLOCK_PRIVATE: {credential: string; newCredential?: string};
+	SYNC_PRIVATE_LOCK_PASSWORD: {credential: string};
 	LOCK_PRIVATE: {};
 	TOUCH_PRIVATE_LOCK: {};
 	ENABLE_PRIVATE_LOCK: {
@@ -649,7 +651,7 @@ export type ActionFailure = {
 	error: string;
 	locked?: true;
 	duplicate?: true;
-	field?: 'url' | 'token' | 'credential' | 'serverCredential';
+	field?: 'url' | 'token' | 'credential' | 'serverCredential' | 'newCredential';
 };
 
 export type SharedPagesServer = 'none' | 'old' | 'offline' | 'ready';
@@ -723,6 +725,7 @@ export type TabLodgeResponses = {
 	SET_PRIVATE_ACCENT: PrivateConfig;
 	GET_PRIVATE_LOCK: PrivateLockInfo;
 	UNLOCK_PRIVATE: PrivateLockInfo;
+	SYNC_PRIVATE_LOCK_PASSWORD: PrivateLockInfo;
 	LOCK_PRIVATE: PrivateLockInfo;
 	TOUCH_PRIVATE_LOCK: PrivateLockInfo;
 	ENABLE_PRIVATE_LOCK: PrivateLockInfo;
