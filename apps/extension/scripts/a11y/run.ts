@@ -73,6 +73,7 @@ import {
 	sessionCardQuickActionsCheck,
 	sessionFaviconPreviewsCheck,
 	sessionQuickActionMenuCheck,
+	sessionScreenReaderCheck,
 } from './session-cards.ts';
 import {
 	closeDuplicateTabsCheck,
@@ -91,6 +92,7 @@ import {
 	settingsFinderCheck,
 	settingsNarrowLayoutCheck,
 	settingsSearchCheck,
+	settingsStructureCheck,
 	siteSourcePickerCheck,
 	siteSourceRemoveCheck,
 	skipLinkCheck,
@@ -232,6 +234,8 @@ async function main() {
 		await searchAnnouncementCheck(env);
 		await bookmarkAddToSessionCheck(env);
 		await askBeforeDeletingCheck(env);
+		await sessionScreenReaderCheck(env);
+		await settingsStructureCheck(env);
 
 		if (process.env.TABLODGE_CAPTURE_EVIDENCE === '1') {
 			await check('mobile export dialog evidence at DSF 3', async () => {

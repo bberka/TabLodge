@@ -523,6 +523,16 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 				'true',
 				'the All item is open first',
 			);
+			assert.equal(
+				await all.getAttribute('aria-pressed'),
+				'true',
+				'the All item exposes aria-pressed=true',
+			);
+			assert.equal(
+				await daily.getAttribute('aria-pressed'),
+				'false',
+				'inactive columns expose aria-pressed=false',
+			);
 			assert.ok(
 				(await page.getByRole('region', {name: 'All bookmarks'}).count()) > 0,
 				'the All panel lists every bookmark',
@@ -530,6 +540,8 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 			await daily.focus();
 			await page.keyboard.press('Enter');
 			assert.equal(await daily.getAttribute('aria-current'), 'true');
+			assert.equal(await daily.getAttribute('aria-pressed'), 'true');
+			assert.equal(await all.getAttribute('aria-pressed'), 'false');
 
 			await dev.focus();
 			await page.keyboard.press('Enter');
@@ -541,7 +553,9 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 				'the Dev column to open',
 			);
 			assert.equal(await dev.getAttribute('aria-current'), 'true');
+			assert.equal(await dev.getAttribute('aria-pressed'), 'true');
 			assert.equal(await daily.getAttribute('aria-current'), null);
+			assert.equal(await daily.getAttribute('aria-pressed'), 'false');
 
 			const region = page.getByRole('region', {name: 'Dev bookmarks'});
 			await region.waitFor();

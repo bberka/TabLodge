@@ -5,6 +5,7 @@ import {
 	createDevFixture,
 	groupFolderId,
 	readDevStore,
+	seed,
 	writeDevStore,
 } from './fixtures.ts';
 import {check, type Env, type Theme, until} from './harness.ts';
@@ -55,7 +56,7 @@ export async function sessionCardQuickActionsCheck(env: Env, theme: Theme) {
 				'Delete is hidden by default',
 			);
 			const initialExpand = card.getByRole('button', {
-				name: 'Show tabs in Home lab rebuild',
+				name: /^Expand session: Home lab rebuild/,
 			});
 			await initialExpand.focus();
 			await page.keyboard.press('Enter');
@@ -135,7 +136,7 @@ export async function sessionCardQuickActionsCheck(env: Env, theme: Theme) {
 			await setTheme(page, theme);
 
 			const expand = card.getByRole('button', {
-				name: 'Show tabs in Home lab rebuild',
+				name: /^Expand session: Home lab rebuild/,
 			});
 			await expand.focus();
 			await page.keyboard.press('Enter');
@@ -556,8 +557,7 @@ export async function sessionQuickActionMenuCheck(env: Env, theme: Theme) {
 			}
 
 			const expand = card.getByRole('button', {
-				name: 'Show tabs in Home lab rebuild',
-				exact: true,
+				name: /^Expand session: Home lab rebuild/,
 			});
 			await expand.focus();
 			await page.keyboard.press('Enter');
@@ -614,6 +614,80 @@ export async function sessionQuickActionMenuCheck(env: Env, theme: Theme) {
 			};
 			await writeDevStore(page, reset);
 			await page.close();
+		},
+	);
+}
+
+export async function sessionScreenReaderCheck(env: Env) {
+	const {context, extensionId} = env;
+	await check(
+		'session cards expose named Restore buttons and a single expand control',
+		async () => {
+			const page = await openPage(context, extensionId, 'newtab');
+			try {
+				await seed(page);
+				await page.reload();
+				const card = page.locator('#session-dev-session-1');
+				await card.waitFor();
+
+				for (const viewport of [
+					{width: 1440, height: 900},
+					{width: 390, height: 844},
+				]) {
+					await page.setViewportSize(viewport);
+					const restore = card.getByRole('button', {
+						name: 'Restore Home lab rebuild',
+						exact: true,
+					});
+					assert.equal(
+						await restore.count(),
+						1,
+						`Restore button has session-specific accessible name at ${viewport.width}px`,
+					);
+					assert.equal(
+						await restore.getAttribute('aria-label'),
+						'Restore Home lab rebuild',
+					);
+					assert.equal(
+						await card
+							.getByRole('button', {name: 'Restore', exact: true})
+							.count(),
+						0,
+						`no generic Restore button at ${viewport.width}px`,
+					);
+				}
+
+				const expandButtons = card.locator(
+					'button[aria-expanded]:not([aria-haspopup])',
+				);
+				assert.equal(
+					await expandButtons.count(),
+					1,
+					'session card has a single expand button in default toggle mode',
+				);
+				assert.equal(
+					await card.getByRole('button', {name: /^Show tabs in/}).count(),
+					0,
+					'duplicate Show tabs button is absent in default toggle mode',
+				);
+				assert.equal(
+					await expandButtons.first().getAttribute('aria-expanded'),
+					'false',
+				);
+				await expandButtons.first().focus();
+				await page.keyboard.press('Enter');
+				assert.equal(
+					await expandButtons.first().getAttribute('aria-expanded'),
+					'true',
+				);
+				await page.keyboard.press('Enter');
+				assert.equal(
+					await expandButtons.first().getAttribute('aria-expanded'),
+					'false',
+				);
+			} finally {
+				await page.close();
+			}
 		},
 	);
 }

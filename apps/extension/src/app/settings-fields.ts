@@ -69,6 +69,7 @@ export type SettingsFieldGroup = {
 };
 
 export const RECOVERY_TITLE = 'Recovery & backups';
+export const DATA_TITLE = 'Data';
 
 export const settingsFieldGroups = ({
 	appName,
@@ -858,6 +859,13 @@ export const settingsFieldGroups = ({
 					['90', '90 days'],
 				],
 			},
+		],
+	},
+	{
+		title: DATA_TITLE,
+		description:
+			'Sessions and bookmarks are stored in this browser, and on your own server when Sync is on.',
+		fields: [
 			{
 				name: 'defaultShareMode',
 				label: 'Default shared link type',

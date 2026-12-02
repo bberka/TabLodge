@@ -112,6 +112,7 @@ import {
 } from '../shared/session-folders';
 import {sharedPageSource} from '../shared/sync/shared-pages-client';
 import {duplicatesNote, saveMessage} from '../shared/save-feedback';
+import {sessionRestoreLabel, sessionTitleToggles} from './sr-labels';
 import {
 	VirtualRows,
 	WindowVirtualRows,
@@ -3085,6 +3086,7 @@ const GroupCard = memo(
 				onSelect: onDelete,
 			},
 		];
+		const titleToggles = sessionTitleToggles(settings.groupTitleAction);
 		return (
 			<div
 				className="relative cursor-pointer"
@@ -3158,39 +3160,37 @@ const GroupCard = memo(
 									}
 								/>
 							</span>
-							<IconTooltip
-								label={`${isExpanded ? 'Hide' : 'Show'} tabs in ${name}`}
-							>
-								<Button
-									variant="ghost"
-									size="icon"
-									className="h-8 w-8 shrink-0"
-									aria-expanded={isExpanded}
-									aria-label={`${isExpanded ? 'Hide' : 'Show'} tabs in ${name}`}
-									onClick={() => onExpanded(!isExpanded)}
+							{!titleToggles && (
+								<IconTooltip
+									label={`${isExpanded ? 'Hide' : 'Show'} tabs in ${name}`}
 								>
-									<ChevronRight
-										className={cn(
-											'transition-transform',
-											isExpanded && 'rotate-90',
-										)}
-									/>
-								</Button>
-							</IconTooltip>
+									<Button
+										variant="ghost"
+										size="icon"
+										className="h-8 w-8 shrink-0"
+										aria-expanded={isExpanded}
+										aria-label={`${isExpanded ? 'Hide' : 'Show'} tabs in ${name}`}
+										onClick={() => onExpanded(!isExpanded)}
+									>
+										<ChevronRight
+											className={cn(
+												'transition-transform',
+												isExpanded && 'rotate-90',
+											)}
+										/>
+									</Button>
+								</IconTooltip>
+							)}
 							<button
 								draggable
 								type="button"
 								className={cn(
 									'min-w-0 flex-1 cursor-grab rounded-md px-1 py-1 text-left active:cursor-grabbing',
+									titleToggles && 'flex items-center gap-2',
 									'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
 									'max-sm:min-w-32',
 								)}
-								aria-expanded={
-									settings.groupTitleAction === 'restore' ||
-									settings.groupTitleAction === 'edit'
-										? undefined
-										: isExpanded
-								}
+								aria-expanded={titleToggles ? isExpanded : undefined}
 								onDragStart={(event) => {
 									applyLinkDrag(
 										event.dataTransfer,
@@ -3215,51 +3215,66 @@ const GroupCard = memo(
 									)
 								}
 							>
-								<span className="sr-only">
-									{settings.groupTitleAction === 'restore'
-										? 'Restore session'
-										: settings.groupTitleAction === 'edit'
-											? 'Edit details for session'
-											: isExpanded
-												? 'Collapse session'
-												: 'Expand session'}
-									:{' '}
-								</span>
-								<span className="flex min-w-0 items-center gap-2">
-									<h3
-										className="min-w-0 truncate text-sm font-semibold"
-										title={group.name}
+								{titleToggles && (
+									<span
+										aria-hidden="true"
+										className="grid h-8 w-8 shrink-0 place-items-center text-muted-foreground"
 									>
-										{name}
-									</h3>
-								</span>
-								<span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-									<span>
-										{group.tabs.length}{' '}
-										{group.tabs.length === 1 ? 'tab' : 'tabs'}
+										<ChevronRight
+											className={cn(
+												'size-4 transition-transform',
+												isExpanded && 'rotate-90',
+											)}
+										/>
 									</span>
-									<span aria-hidden="true">·</span>
-									<span>{dateText(group.createdAt)}</span>
-									{group.deviceName && (
-										<>
-											<span aria-hidden="true">·</span>
-											<span className="inline-flex items-center gap-1">
-												{group.deviceKind === 'mobile' ? (
-													<Smartphone className="size-3" aria-hidden="true" />
-												) : (
-													<Monitor className="size-3" aria-hidden="true" />
-												)}
-												<span className="sr-only">Saved on </span>
-												{group.deviceName}
-											</span>
-										</>
-									)}
-									{folderName && (
-										<>
-											<span aria-hidden="true">·</span>
-											<span>{folderName}</span>
-										</>
-									)}
+								)}
+								<span className="min-w-0 flex-1">
+									<span className="sr-only">
+										{settings.groupTitleAction === 'restore'
+											? 'Restore session'
+											: settings.groupTitleAction === 'edit'
+												? 'Edit details for session'
+												: isExpanded
+													? 'Collapse session'
+													: 'Expand session'}
+										:{' '}
+									</span>
+									<span className="flex min-w-0 items-center gap-2">
+										<h3
+											className="min-w-0 truncate text-sm font-semibold"
+											title={group.name}
+										>
+											{name}
+										</h3>
+									</span>
+									<span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+										<span>
+											{group.tabs.length}{' '}
+											{group.tabs.length === 1 ? 'tab' : 'tabs'}
+										</span>
+										<span aria-hidden="true">·</span>
+										<span>{dateText(group.createdAt)}</span>
+										{group.deviceName && (
+											<>
+												<span aria-hidden="true">·</span>
+												<span className="inline-flex items-center gap-1">
+													{group.deviceKind === 'mobile' ? (
+														<Smartphone className="size-3" aria-hidden="true" />
+													) : (
+														<Monitor className="size-3" aria-hidden="true" />
+													)}
+													<span className="sr-only">Saved on </span>
+													{group.deviceName}
+												</span>
+											</>
+										)}
+										{folderName && (
+											<>
+												<span aria-hidden="true">·</span>
+												<span>{folderName}</span>
+											</>
+										)}
+									</span>
 								</span>
 							</button>
 							{!isExpanded &&
@@ -3322,6 +3337,7 @@ const GroupCard = memo(
 										size="sm"
 										variant={isExpanded ? 'default' : 'secondary'}
 										className="rounded-r-none"
+										aria-label={sessionRestoreLabel(name)}
 										disabled={restoring}
 										onClick={(event) => onRestore(event)}
 									>
