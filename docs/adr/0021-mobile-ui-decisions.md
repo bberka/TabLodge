@@ -19,6 +19,7 @@ Status: accepted, 2026-11-23. Issue #442.
 ### Tab bar
 
 * **The docked bar is the same tall bar in both looks.** `tab-bar.tsx:DOCKED_HEIGHT`. The iOS bar is too short for the highlighted pill, so the docked bar is taller on iOS as well.
+* **Tab bar labels scale with system font size up to 1.5x, and the bar grows to fit them.** `src/ui/tab-bar-layout.ts:MAX_TAB_LABEL_FONT_SCALE` and `tabBarMetrics`. Clamping at 1.5x lets low-vision users scale labels substantially while keeping the three single-line tab labels readable inside the floating bar on narrow screens; `labelHeight`, `floatingHeight`, `dockedHeight`, and `pillHeight` grow with the effective scale so scaled labels are never vertically clipped.
 * **A floating bar shrinks without moving the room the screens leave.** `tab-bar.tsx:floating`. Lists do not jump when it changes size.
 * **A floating bar steps aside while searching.** `tab-bar.tsx`, the `searching` state. The search bar takes its place.
 * **The small bar hides tab names.** `tab-bar.tsx`, the per-tab label value. A small bar has no room for names.

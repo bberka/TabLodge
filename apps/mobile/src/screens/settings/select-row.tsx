@@ -127,10 +127,7 @@ export function ValueRow({
 				) : (
 					icon && <Icon name={icon} size={18} color={tint ?? colors.muted} />
 				)}
-				<Text
-					numberOfLines={1}
-					style={[styles.value, {color: tint ?? colors.muted}]}
-				>
+				<Text style={[styles.value, {color: tint ?? colors.muted}]}>
 					{value}
 				</Text>
 				<Icon name="chevron-forward" size={18} color={colors.muted} />
@@ -297,6 +294,7 @@ const styles = StyleSheet.create({
 		gap: 8,
 		marginVertical: -4,
 		paddingHorizontal: 12,
+		paddingVertical: 6,
 		marginHorizontal: -12,
 	},
 	labelBox: {flex: 1},
@@ -309,7 +307,7 @@ const styles = StyleSheet.create({
 		height: 8,
 		borderRadius: 4,
 	},
-	value: {maxWidth: '50%', fontSize: 15},
+	value: {maxWidth: '50%', flexShrink: 1, fontSize: 15, textAlign: 'right'},
 	dot: {width: 16, height: 16, borderRadius: 8, borderWidth: 1},
 	smallImage: {width: 20, height: 20, borderRadius: 5},
 	image: {width: 32, height: 32, borderRadius: 8},
