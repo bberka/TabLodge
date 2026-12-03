@@ -40,41 +40,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas-shim.cjs
-var require_canvas_shim = __commonJS({
-  "../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas-shim.cjs"(exports, module) {
-    var Canvas2 = class {
-      static {
-        __name(this, "Canvas");
-      }
-      constructor(width, height) {
-        this.width = width;
-        this.height = height;
-      }
-      getContext() {
-        return null;
-      }
-      toDataURL() {
-        return "";
-      }
-    };
-    module.exports = {
-      createCanvas: /* @__PURE__ */ __name((width, height) => new Canvas2(width, height), "createCanvas")
-    };
-  }
-});
-
-// ../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas.cjs
-var require_canvas = __commonJS({
-  "../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas.cjs"(exports, module) {
-    try {
-      module.exports = __require("canvas");
-    } catch (fallback) {
-      module.exports = require_canvas_shim();
-    }
-  }
-});
-
 // ../../node_modules/.pnpm/@mozilla+readability@0.6.0/node_modules/@mozilla/readability/Readability.js
 var require_Readability = __commonJS({
   "../../node_modules/.pnpm/@mozilla+readability@0.6.0/node_modules/@mozilla/readability/Readability.js"(exports, module) {
@@ -2136,6 +2101,41 @@ var require_readability = __commonJS({
       Readability: Readability2,
       isProbablyReaderable
     };
+  }
+});
+
+// ../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas-shim.cjs
+var require_canvas_shim = __commonJS({
+  "../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas-shim.cjs"(exports, module) {
+    var Canvas2 = class {
+      static {
+        __name(this, "Canvas");
+      }
+      constructor(width, height) {
+        this.width = width;
+        this.height = height;
+      }
+      getContext() {
+        return null;
+      }
+      toDataURL() {
+        return "";
+      }
+    };
+    module.exports = {
+      createCanvas: /* @__PURE__ */ __name((width, height) => new Canvas2(width, height), "createCanvas")
+    };
+  }
+});
+
+// ../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas.cjs
+var require_canvas = __commonJS({
+  "../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/commonjs/canvas.cjs"(exports, module) {
+    try {
+      module.exports = __require("canvas");
+    } catch (fallback) {
+      module.exports = require_canvas_shim();
+    }
   }
 });
 
@@ -6184,6 +6184,9 @@ function createDurableCopyStore(rows, limits) {
   return createCopyStore(new DurableObjectCopyStorage(rows), limits);
 }
 __name(createDurableCopyStore, "createDurableCopyStore");
+
+// src/page-copy-extract.ts
+var import_readability = __toESM(require_readability(), 1);
 
 // ../../node_modules/.pnpm/linkedom@0.18.15/node_modules/linkedom/esm/shared/symbols.js
 var CHANGED = /* @__PURE__ */ Symbol("changed");
@@ -26699,8 +26702,7 @@ function Document4() {
 __name(Document4, "Document");
 setPrototypeOf(Document4, Document2).prototype = Document2.prototype;
 
-// ../extension/src/shared/page-extract.ts
-var import_readability = __toESM(require_readability(), 1);
+// ../extension/src/shared/page-copy-walk.ts
 var ELEMENT = 1;
 var TEXT = 3;
 var SKIPPED = /* @__PURE__ */ new Set([
@@ -26865,15 +26867,8 @@ function walk(root, skip) {
   return blocks;
 }
 __name(walk, "walk");
-function extractPageCopy(document, url, savedAt = Date.now()) {
+function composePageCopy(document, url, savedAt, article) {
   const pageTitle = tidy(document.title ?? "");
-  let article = null;
-  try {
-    article = new import_readability.Readability(document, {
-      serializer: /* @__PURE__ */ __name((node) => node, "serializer")
-    }).parse();
-  } catch {
-  }
   const found = article?.content;
   const blocks = found ? walk(found, SKIPPED) : document.body ? walk(document.body, /* @__PURE__ */ new Set([...SKIPPED, ...CHROME])) : [];
   const title = tidy(article?.title ?? "") || pageTitle || url;
@@ -26890,7 +26885,7 @@ function extractPageCopy(document, url, savedAt = Date.now()) {
     blocks
   };
 }
-__name(extractPageCopy, "extractPageCopy");
+__name(composePageCopy, "composePageCopy");
 
 // src/page-copy-extract.ts
 async function fetchPageCopy(url, now, deps = {}) {
@@ -26899,7 +26894,14 @@ async function fetchPageCopy(url, now, deps = {}) {
     return void 0;
   }
   const { document } = parseHTML(page.html);
-  const copy = extractPageCopy(document, page.url, now);
+  let article = null;
+  try {
+    article = new import_readability.Readability(document, {
+      serializer: /* @__PURE__ */ __name((node) => node, "serializer")
+    }).parse();
+  } catch {
+  }
+  const copy = composePageCopy(document, page.url, now, article);
   return copy.blocks.length > 0 ? copy : void 0;
 }
 __name(fetchPageCopy, "fetchPageCopy");
