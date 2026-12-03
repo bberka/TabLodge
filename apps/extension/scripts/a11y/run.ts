@@ -106,7 +106,9 @@ import {
 } from './share.ts';
 import {
 	dialogFocusReturnCheck,
+	emptyBookmarksActionCheck,
 	landmarkCheck,
+	minimumFontSizeCheck,
 	narrowHeaderCheck,
 	searchAnnouncementCheck,
 	sidePanelHeaderIconsCheck,
@@ -144,9 +146,11 @@ async function main() {
 		);
 		const env: Env = {context, extensionId, axeSource, worker};
 
+		await emptyBookmarksActionCheck(env);
 		const seedPage = await openPage(context, extensionId, 'newtab');
 		await seed(seedPage);
 		await seedPage.close();
+		await minimumFontSizeCheck(env);
 		await settingsSearchCheck(env);
 		await settingsNarrowLayoutCheck(env);
 		await settingsFinderCheck(env);

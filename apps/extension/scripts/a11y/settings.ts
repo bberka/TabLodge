@@ -73,6 +73,27 @@ export async function settingsNarrowLayoutCheck(env: Env) {
 				};
 			});
 			try {
+				await page.setViewportSize({width: 320, height: 640});
+				await page.goto(page.url());
+				const scrollMetrics = await page
+					.locator('html')
+					.evaluate((node: {scrollWidth: number; clientWidth: number}) => ({
+						scrollWidth: node.scrollWidth,
+						clientWidth: node.clientWidth,
+					}));
+				assert.ok(
+					scrollMetrics.scrollWidth <= scrollMetrics.clientWidth,
+					`Settings overflows horizontally at 320px (${scrollMetrics.scrollWidth} > ${scrollMetrics.clientWidth})`,
+				);
+				const firstSectionBox = await page
+					.locator('main section')
+					.first()
+					.boundingBox();
+				assert.ok(firstSectionBox, 'first settings section has a bounding box');
+				assert.ok(
+					firstSectionBox.y < 480,
+					`first settings section pushed down to ${firstSectionBox.y}px at 320x640`,
+				);
 				for (const width of [360, 390, 768]) {
 					await page.setViewportSize({width, height: 900});
 					await page.goto(page.url());

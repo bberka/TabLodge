@@ -506,7 +506,7 @@ function SidePanel() {
 			},
 			{
 				id: 'keep-copy',
-				label: 'Keep a copy',
+				label: 'Save offline copy',
 				icon: ACTION_ICONS.keepCopy,
 				hidden:
 					readableTabId === undefined ||
@@ -567,7 +567,7 @@ function SidePanel() {
 							<strong className="block truncate text-xs font-medium">
 								{title || hostname(url)}
 							</strong>
-							<small className="block truncate text-[0.6875rem] text-muted-foreground">
+							<small className="block truncate text-xs text-muted-foreground">
 								<InsecureMarkFor url={url} settings={settings ?? {}} />
 								{hostname(url)}
 							</small>
@@ -716,7 +716,7 @@ function SidePanel() {
 						>
 							{title}
 						</strong>
-						<small className="block truncate text-[0.6875rem] text-muted-foreground">
+						<small className="block truncate text-xs text-muted-foreground">
 							{savedUrls.has(url) && (
 								<IconTooltip label="Already saved in a session or bookmark">
 									<span
@@ -886,7 +886,7 @@ function SidePanel() {
 						>
 							<Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 							<span className="min-w-0 text-center wrap-anywhere">{label}</span>
-							<span className="shrink-0 text-[0.625rem] font-normal text-muted-foreground">
+							<span className="shrink-0 text-xs font-normal text-muted-foreground">
 								{count}
 							</span>
 						</button>

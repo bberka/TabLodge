@@ -1381,7 +1381,7 @@ function Options() {
 					</button>
 				) : (
 					<span
-						className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 text-[0.6875rem] text-muted-foreground sm:flex"
+						className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 text-xs text-muted-foreground sm:flex"
 						aria-hidden="true"
 					>
 						<kbd className="rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans">
@@ -1390,10 +1390,10 @@ function Options() {
 					</span>
 				)}
 			</div>
-			<aside className="-mx-1 mb-4 self-start lg:sticky lg:top-5 lg:-mt-8 lg:row-start-3 lg:col-start-1 lg:mx-0 lg:mb-0 lg:w-[190px] lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto">
+			<aside className="mb-4 min-w-0 self-start sm:-mx-1 lg:sticky lg:top-5 lg:-mt-8 lg:row-start-3 lg:col-start-1 lg:mx-0 lg:mb-0 lg:w-[190px] lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto">
 				<nav
 					aria-label="Settings categories"
-					className="flex flex-wrap gap-1.5 lg:flex-col lg:items-stretch"
+					className="flex flex-nowrap gap-1.5 overflow-x-auto py-0.5 pb-1.5 sm:flex-wrap sm:overflow-visible sm:py-0 sm:pb-0 lg:flex-col lg:items-stretch"
 				>
 					{visibleSettingsNavigation.map(({icon: Icon, label, id}) => (
 						<a
@@ -1401,7 +1401,7 @@ function Options() {
 							href={`#${id}`}
 							aria-current={activeSection === id ? 'location' : undefined}
 							className={cn(
-								'inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+								'inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring lg:whitespace-normal',
 								activeSection === id
 									? 'bg-primary/10 font-medium text-primary'
 									: 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -2048,8 +2048,8 @@ function Options() {
 			<footer className="mt-6 border-t border-border pt-4 text-xs leading-[1.6667] text-muted-foreground lg:col-start-2">
 				<p>
 					{PROJECT.name} reads tab details to save sessions and check for
-					duplicates. It reads a page only when you choose Keep a copy for it,
-					or when you save on a site you added in Sources. Your library is
+					duplicates. It reads a page only when you choose Save offline copy for
+					it, or when you save on a site you added in Sources. Your library is
 					stored in this browser’s local extension storage.
 				</p>
 				<nav

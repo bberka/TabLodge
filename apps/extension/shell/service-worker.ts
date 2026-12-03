@@ -7723,7 +7723,7 @@ async function keepPageCopy(
 	} catch {
 		return {
 			ok: false,
-			error: `${APP_NAME} could not read this page. Open it and choose Keep a copy from the ${APP_NAME} toolbar button or the page's right-click menu.`,
+			error: `${APP_NAME} could not read this page. Open it and choose Save offline copy from the ${APP_NAME} toolbar button or the page's right-click menu.`,
 		};
 	}
 

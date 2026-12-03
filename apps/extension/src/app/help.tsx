@@ -372,8 +372,8 @@ function Help() {
 						'save image picture photo keep original file right-click menu thumbnail open image viewer download delete image expire signed address storage full limit 10 MB 100 MB sync thumbnail backup zip android other device',
 				},
 				{
-					title: 'Keep a copy of a page',
-					body: `Keep a copy saves the readable text of the open page on this device, so you can still read it after the page changes or disappears. Choose it from the toolbar popup, the page’s right-click menu (under ${PROJECT.name}), or a saved link’s menu in the side panel when that link is the open tab and ${PROJECT.name} may read it, which it can after you use the toolbar button or the right-click menu on that tab. A page that is not saved yet is bookmarked to hold the copy. Open copy in a bookmark’s or saved tab’s menu shows it in a reader with the date it was kept and the original link; Delete copy there removes it at once and keeps the link; Undo in the toast brings it back. A copy is text only, never shown as the page’s own HTML, and stays on this device: it does not sync. It goes to the trash with its link and is deleted when the trash is emptied. Each copy holds up to 1 MB of text and the device up to 25 MB of copies; when either is full, ${PROJECT.name} says so. Copies are never kept from private windows. Open in Internet Archive is the other choice for a page that is gone: it needs no copy, but only works for pages the Archive captured, and not for pages behind a sign-in. The Android app keeps copies of any saved link the same way, from the link’s menu.`,
+					title: 'Save offline copy of a page',
+					body: `Save offline copy saves the readable text of the open page on this device, so you can still read it after the page changes or disappears. Choose it from the toolbar popup, the page’s right-click menu (under ${PROJECT.name}), or a saved link’s menu in the side panel when that link is the open tab and ${PROJECT.name} may read it, which it can after you use the toolbar button or the right-click menu on that tab. A page that is not saved yet is bookmarked to hold the copy. Open copy in a bookmark’s or saved tab’s menu shows it in a reader with the date it was kept and the original link; Delete copy there removes it at once and keeps the link; Undo in the toast brings it back. A copy is text only, never shown as the page’s own HTML, and stays on this device: it does not sync. It goes to the trash with its link and is deleted when the trash is emptied. Each copy holds up to 1 MB of text and the device up to 25 MB of copies; when either is full, ${PROJECT.name} says so. Copies are never kept from private windows. Open in Internet Archive is the other choice for a page that is gone: it needs no copy, but only works for pages the Archive captured, and not for pages behind a sign-in. The Android app keeps copies of any saved link the same way, from the link’s menu.`,
 					searchText:
 						'keep a copy page copy save offline read later reader readable text article archive link rot dead link gone deleted open copy delete copy storage full limit 25 MB internet archive wayback',
 				},
@@ -774,9 +774,10 @@ function Help() {
 							instead. A restore that moves the session to the trash offers Undo
 							in a toast. Type the name of a Settings section, such as Sync or
 							Recovery &amp; backups, to open Settings there. Commands include
-							Sync now, Back up now, Share bookmarks, Trash bin, and Keep a copy
-							of this page (from the palette over a page). The palette lists the
-							same commands everywhere; one that needs the dashboard opens it.
+							Sync now, Back up now, Share bookmarks, Trash bin, and Save
+							offline copy of this page (from the palette over a page). The
+							palette lists the same commands everywhere; one that needs the
+							dashboard opens it.
 						</>
 					),
 					searchText:

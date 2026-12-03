@@ -3291,7 +3291,7 @@ const GroupCard = memo(
 											</span>
 										))}
 										{group.tabs.length > previewTabs.length && (
-											<span className="grid h-6 min-w-6 place-items-center rounded-full bg-muted px-1 text-[0.625rem] font-semibold text-muted-foreground ring-2 ring-card">
+											<span className="grid h-6 min-w-6 place-items-center rounded-full bg-muted px-1 text-xs font-semibold text-muted-foreground ring-2 ring-card">
 												+{group.tabs.length - previewTabs.length}
 											</span>
 										)}
@@ -3721,7 +3721,7 @@ const SavedTab = memo(
 						</span>
 						{displayUrl !== null && (
 							<p
-								className="mt-0.5 truncate text-[0.6875rem] leading-[1.4545] text-muted-foreground"
+								className="mt-0.5 truncate text-xs text-muted-foreground"
 								title={tab.url}
 							>
 								<InsecureMarkFor url={tab.url} settings={settings} />

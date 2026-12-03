@@ -64,7 +64,11 @@ export async function popupUnsavablePageCheck(env: Env) {
 				extensionId,
 				'chrome://newtab/',
 			);
-			for (const name of ['Bookmark this page', 'Add this page to a session']) {
+			for (const name of [
+				'Bookmark this page',
+				'Add this page to a session',
+				'Save offline copy',
+			]) {
 				const button = popup.getByRole('button', {name, exact: true});
 				assert.equal(await button.isDisabled(), true, `${name} is disabled`);
 				assert.equal(
@@ -73,9 +77,14 @@ export async function popupUnsavablePageCheck(env: Env) {
 				);
 			}
 
-			assert.equal(
-				await popup.locator('#page-unsavable').textContent(),
-				'This page cannot be saved.',
+			const notice = popup.locator('#page-unsavable');
+			assert.equal(await notice.textContent(), 'This page cannot be saved.');
+			const box = await notice.boundingBox();
+			assert.ok(box, 'disabled-page message has a bounding box');
+			assert.ok(box.width > 10, `disabled-page message width is ${box.width}`);
+			assert.ok(
+				box.height > 10,
+				`disabled-page message height is ${box.height}`,
 			);
 			await popup.close();
 		},
