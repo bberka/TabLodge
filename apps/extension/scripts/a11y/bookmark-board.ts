@@ -493,27 +493,27 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 			await setTheme(page, theme);
 			await page.setViewportSize({width: 1440, height: 900});
 
-			const focusButton = page.getByRole('button', {
-				name: 'Switch to Focus view',
-				exact: true,
-			});
-			await focusButton.focus();
+			const viewMenu = page.getByRole('button', {name: 'View', exact: true});
+			await viewMenu.focus();
 			await page.keyboard.press('Enter');
+			await page
+				.getByRole('menuitemradio', {name: 'Focus view', exact: true})
+				.click();
 
 			const rail = page.getByRole('navigation', {
 				name: 'Bookmark columns',
 			});
 			await rail.waitFor({timeout: 5000});
+			await page.getByRole('button', {name: 'View', exact: true}).click();
+			await page.waitForTimeout(150);
 			assert.equal(
 				await page
-					.getByRole('button', {
-						name: 'Switch to Board view',
-						exact: true,
-					})
-					.count(),
-				1,
-				'the view button switches to the Board action',
+					.getByRole('menuitemradio', {name: 'Focus view', exact: true})
+					.getAttribute('aria-checked'),
+				'true',
+				'the View menu marks Focus view as the active view',
 			);
+			await page.keyboard.press('Escape');
 
 			const all = rail.getByRole('button', {name: /^All/});
 			const daily = rail.getByRole('button', {name: /^Daily/});

@@ -25,12 +25,10 @@ import {
 	Copy,
 	FolderPlus,
 	Inbox,
-	LayoutGrid,
 	EyeOff,
 	Library,
 	Monitor,
 	MoreHorizontal,
-	PanelLeft,
 	Pencil,
 	Plus,
 	Search,
@@ -109,8 +107,8 @@ import {removedByEdit, shownTags} from '../shared/bookmark-tags';
 import {sharedPageSource} from '../shared/sync/shared-pages-client';
 import {duplicatesNote, saveMessage} from '../shared/save-feedback';
 import {useNearViewport, VirtualRows} from './virtual-rows';
-import {SortMenu} from './sort-menu';
-import {TagChips, TagFilterMenu, TagsField} from './bookmark-tags';
+import {BookmarkViewMenu} from './bookmark-view-menu';
+import {TagChips, TagsField} from './bookmark-tags';
 import {ACTION_ICONS} from './action-icons';
 import {openArchivedCopy} from './archive-link';
 import {openPageCopy, usePageCopyUrls} from './page-copies';
@@ -2513,42 +2511,15 @@ function NewTab() {
 						}
 						onChange={setBookmarkSearch}
 					/>
-					<TagFilterMenu
+					<BookmarkViewMenu
 						bookmarks={bookmarks}
 						search={bookmarkSearch}
+						sort={bookmarkSort}
+						view={bookmarkView}
 						onSearch={setBookmarkSearch}
+						onSort={(value) => void changeBookmarkSort(value)}
+						onView={(value) => void changeBookmarkView(value)}
 					/>
-					<SortMenu
-						label="Sort bookmarks"
-						value={bookmarkSort}
-						options={BOOKMARK_SORT_OPTIONS}
-						onChange={(value) => void changeBookmarkSort(value)}
-					/>
-					<IconTooltip
-						label={
-							bookmarkView === 'board'
-								? 'Switch to Focus view'
-								: 'Switch to Board view'
-						}
-					>
-						<Button
-							variant="ghost"
-							size="icon"
-							className="h-8 w-8"
-							aria-label={
-								bookmarkView === 'board'
-									? 'Switch to Focus view'
-									: 'Switch to Board view'
-							}
-							onClick={() =>
-								void changeBookmarkView(
-									bookmarkView === 'board' ? 'focus' : 'board',
-								)
-							}
-						>
-							{bookmarkView === 'board' ? <PanelLeft /> : <LayoutGrid />}
-						</Button>
-					</IconTooltip>
 					<IconTooltip
 						label={
 							bookmarkSelectionEnabled
@@ -2574,28 +2545,24 @@ function NewTab() {
 							<SquareCheck />
 						</Button>
 					</IconTooltip>
-					<IconTooltip label="Add bookmark">
-						<Button
-							variant="ghost"
-							size="icon"
-							className="h-8 w-8"
-							aria-label="Add bookmark"
-							onClick={() => openBookmarkEditor()}
-						>
-							<BookmarkPlus />
-						</Button>
-					</IconTooltip>
-					<IconTooltip label="Add column">
-						<Button
-							variant="ghost"
-							size="icon"
-							className="h-8 w-8"
-							aria-label="Add column"
-							onClick={() => openColumnEditor()}
-						>
-							<Plus />
-						</Button>
-					</IconTooltip>
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-8 gap-1.5 px-2"
+						onClick={() => openBookmarkEditor()}
+					>
+						<BookmarkPlus aria-hidden="true" />
+						Add bookmark
+					</Button>
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-8 gap-1.5 px-2"
+						onClick={() => openColumnEditor()}
+					>
+						<Plus aria-hidden="true" />
+						New column
+					</Button>
 				</div>
 			</div>
 			{selectedBookmarkIds.length > 0 && (
@@ -4007,6 +3974,17 @@ const BookmarkColumn = memo(
 					{column.name}
 				</h3>
 				<Badge>{siblings.length}</Badge>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="h-7 shrink-0 gap-1 px-1.5 text-xs"
+					disabled={siblings.length === 0}
+					aria-label={`Share ${column.name || 'bookmarks'}`}
+					onClick={() => actions.share(column)}
+				>
+					<Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+					Share
+				</Button>
 				{headerMenu && (
 					<ActionDropdownMenu
 						trigger={
@@ -4053,6 +4031,17 @@ const BookmarkColumn = memo(
 					{column.name}
 				</h3>
 				<Badge>{siblings.length}</Badge>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="h-7 shrink-0 gap-1 px-1.5 text-xs"
+					disabled={siblings.length === 0}
+					aria-label={`Share ${column.name || 'bookmarks'}`}
+					onClick={() => actions.share(column)}
+				>
+					<Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+					Share
+				</Button>
 				<ActionDropdownMenu
 					trigger={
 						<Button
