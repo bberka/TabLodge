@@ -986,27 +986,30 @@ function SidePanel() {
 												<span>
 													<Button
 														variant="ghost"
-														size="icon"
-														className="h-7 w-7 shrink-0"
+														size="sm"
+														className="h-7 gap-1 px-1.5 text-xs"
 														disabled={!canSwitch}
 														aria-label={`Switch to ${session.name || 'untitled session'}`}
 														onClick={() => void switchToSession(session)}
 													>
-														<ArrowLeftRight className="h-4 w-4" />
+														<ArrowLeftRight
+															className="h-3.5 w-3.5"
+															aria-hidden="true"
+														/>
+														Switch
 													</Button>
 												</span>
 											</IconTooltip>
-											<IconTooltip label={`Restore ${session.name}`}>
-												<Button
-													variant="ghost"
-													size="icon"
-													className="h-7 w-7 shrink-0"
-													aria-label={`Restore ${session.name || 'untitled session'}`}
-													onClick={() => void restoreSession(session)}
-												>
-													<RotateCcw className="h-4 w-4" />
-												</Button>
-											</IconTooltip>
+											<Button
+												variant="ghost"
+												size="sm"
+												className="h-7 shrink-0 gap-1 px-1.5 text-xs"
+												aria-label={`Restore ${session.name || 'untitled session'}`}
+												onClick={() => void restoreSession(session)}
+											>
+												<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+												Restore
+											</Button>
 										</>
 									}
 									onToggle={() =>
