@@ -616,3 +616,52 @@ export async function settingsFinderCheck(env: Env) {
 		await palette.close().catch(() => {});
 	});
 }
+
+export async function settingsStructureCheck(env: Env) {
+	const {context, extensionId} = env;
+	await check(
+		'Settings Defaults has an h2 heading and Default shared link type sits in Data',
+		async () => {
+			const page = await openPage(context, extensionId, 'options');
+			try {
+				const defaults = page.locator('#settings-restore-default-settings');
+				await defaults.waitFor();
+				const defaultsHeading = defaults.getByRole('heading', {
+					level: 2,
+					name: 'Defaults',
+					exact: true,
+				});
+				assert.equal(
+					await defaultsHeading.count(),
+					1,
+					'Defaults section has an h2 Defaults heading',
+				);
+				assert.equal(
+					await page
+						.getByRole('navigation', {name: 'Settings categories'})
+						.getByRole('link', {name: 'Defaults', exact: true})
+						.count(),
+					1,
+					'Settings sidebar has matching Defaults link',
+				);
+
+				const data = page.locator('#settings-data');
+				const recovery = page.locator('#settings-recovery-backups');
+				assert.equal(
+					await data.locator('[data-setting-row="defaultShareMode"]').count(),
+					1,
+					'Default shared link type is in Data',
+				);
+				assert.equal(
+					await recovery
+						.locator('[data-setting-row="defaultShareMode"]')
+						.count(),
+					0,
+					'Default shared link type is not in Recovery & backups',
+				);
+			} finally {
+				await page.close();
+			}
+		},
+	);
+}

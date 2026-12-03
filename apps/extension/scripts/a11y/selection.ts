@@ -223,7 +223,7 @@ export async function bulkSelectionActionsCheck(env: Env, theme: Theme) {
 
 			const session = page.locator('#session-dev-session-3');
 			await session
-				.getByRole('button', {name: 'Show tabs in Lisbon trip'})
+				.getByRole('button', {name: /^Expand session: Lisbon trip/})
 				.press('Enter');
 			for (const name of ['Lisbon trip itinerary', 'Train times and tickets']) {
 				await session
@@ -374,7 +374,7 @@ export async function sessionHeaderCheckboxCheck(env: Env, theme: Theme) {
 			);
 
 			const expand = session.getByRole('button', {
-				name: 'Show tabs in Home lab rebuild',
+				name: /^Expand session: Home lab rebuild/,
 			});
 			await expand.focus();
 			await page.keyboard.press('Enter');
@@ -496,7 +496,7 @@ export async function altClickLinkCheck(env: Env, theme: Theme) {
 			const session = page.locator('#session-dev-session-1');
 			if ((await session.locator('[data-tab-id]').count()) === 0) {
 				await session
-					.getByRole('button', {name: 'Show tabs in Home lab rebuild'})
+					.getByRole('button', {name: /^Expand session: Home lab rebuild/})
 					.press('Enter');
 			}
 
@@ -566,7 +566,7 @@ export async function dragSelectedLinksCheck(env: Env, theme: Theme) {
 			const tripTabs = trip.locator('[data-tab-id]');
 			if ((await tripTabs.count()) === 0) {
 				await trip
-					.getByRole('button', {name: 'Show tabs in Lisbon trip'})
+					.getByRole('button', {name: /^Expand session: Lisbon trip/})
 					.press('Enter');
 			}
 

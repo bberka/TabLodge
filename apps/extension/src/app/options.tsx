@@ -132,6 +132,7 @@ import {PrivateSyncSettings} from './private-sync-settings';
 import {SYNC_TITLE, SYNC_WORDS, SyncSettings} from './sync-settings';
 import {sectionId} from './settings-sections';
 import {
+	DATA_TITLE,
 	RECOVERY_TITLE,
 	SETTING_WORDS,
 	settingsFieldGroups,
@@ -162,12 +163,18 @@ const GROUP_ICONS: Record<string, IconComponent> = {
 	'Bookmark board': Bookmark,
 	[RECOVERY_TITLE]: LifeBuoy,
 };
-const settingsGroups = settingsFieldGroups({
+const allSettingsGroups = settingsFieldGroups({
 	appName: PROJECT.name,
 	firefox: isFirefox,
 	sidePanel: toolbarOpensSidePanel,
 	privateWindows: canOpenPrivateWindow,
 }).map((group) => ({...group, icon: GROUP_ICONS[group.title] ?? Layers2}));
+const dataFieldGroup = allSettingsGroups.find(
+	(group) => group.title === DATA_TITLE,
+);
+const settingsGroups = allSettingsGroups.filter(
+	(group) => group.title !== DATA_TITLE,
+);
 const RECOVERY_TOOLS_TEXT = [
 	'Storage used',
 	'Back up now',
@@ -242,8 +249,9 @@ const EXCLUDED = {
 };
 const DEFAULTS = {
 	title: 'Restore default settings',
+	heading: 'Defaults',
 	help: 'Saved sessions and bookmarks are not changed.',
-	words: ['Restore defaults', 'reset', 'factory'],
+	words: ['Defaults', 'Restore defaults', 'reset', 'factory'],
 };
 const SECTION_SCROLL_CLASS = 'scroll-mt-6';
 const ACTIVE_SECTION_OFFSET = 120;
@@ -1065,6 +1073,12 @@ function Options() {
 		row.help,
 		...row.words,
 	]);
+	const visibleDataFields = pick(
+		DATA.title,
+		(dataFieldGroup?.fields ?? []).filter((field) => rowAvailable(field)),
+		fieldSearchText,
+	);
+	const showData = visibleData.length > 0 || visibleDataFields.length > 0;
 	const showExcluded = matchesQuery(query, [
 		EXCLUDED.title,
 		EXCLUDED.description,
@@ -1096,6 +1110,7 @@ function Options() {
 			? 1
 			: 0) +
 		visibleData.length +
+		visibleDataFields.length +
 		Number(showSync) +
 		Number(showSources) +
 		Number(showExcluded) +
@@ -1119,7 +1134,7 @@ function Options() {
 					}
 
 					case DATA.title: {
-						return visibleData.length > 0;
+						return showData;
 					}
 
 					case SYNC_TITLE: {
@@ -1144,6 +1159,163 @@ function Options() {
 				}
 			})
 		: settingsNavigation;
+	const renderSettingRow = (field: SettingField) => (
+		<SettingRow
+			key={field.name}
+			settingName={field.name}
+			label={hl(field.label)}
+			help={
+				field.name === 'sessionNameStyle' ? (
+					<>
+						{hl(field.help)}
+						<SessionNamePreview
+							style={settings.sessionNameStyle ?? 'date-title'}
+							fallback={settings.sessionNameFallback ?? 'date-title'}
+							template={templateDraft ?? settings.sessionNameTemplate}
+						/>
+					</>
+				) : (
+					hl(field.help)
+				)
+			}
+			hint={
+				searching &&
+				'options' in field &&
+				!matchesQuery(query, [field.label, field.help])
+					? field.options
+							.map(([, label]) => label)
+							.filter((label) => matchesAnyTerm(query, label))
+					: undefined
+			}
+			inset={Boolean(field.requires || field.enabled || field.parent)}
+			highlight={query}
+			reset={
+				changedFromDefault(field) && defaultSettings ? (
+					<IconTooltip label={`Reset ${field.label} to default`}>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							className="h-8 w-8 shrink-0"
+							aria-label={`Reset ${field.label} to default`}
+							onClick={() => {
+								focusSettingControl(field);
+								void updateSetting(
+									field.name,
+									defaultSettings[field.name],
+									`Restored ${field.label} to its default.`,
+								);
+							}}
+						>
+							<RotateCcw className="h-4 w-4" aria-hidden="true" />
+						</Button>
+					</IconTooltip>
+				) : undefined
+			}
+		>
+			{field.type === 'switch' ? (
+				<Switch
+					checked={
+						field.name === 'stretchBookmarkColumns'
+							? settings.stretchBookmarkColumns !== false
+							: field.name === 'autoBackupToDownloads'
+								? Boolean(settings.autoBackupToDownloads) && downloadsGranted
+								: Boolean(settings[field.name])
+					}
+					aria-label={field.label}
+					disabled={rowDisabled(field)}
+					onCheckedChange={(value) => updateSetting(field.name, value)}
+				/>
+			) : field.type === 'url' ? (
+				<UrlSetting
+					label={field.label}
+					disabled={rowDisabled(field)}
+					placeholder={field.placeholder}
+					value={settings[field.name] ?? ''}
+					onCommit={(value) => updateSetting(field.name, value)}
+					onInvalid={() =>
+						showStatus(
+							'Enter a web address that starts with http:// or https://.',
+							true,
+						)
+					}
+				/>
+			) : field.type === 'text' ? (
+				<TextSetting
+					label={field.label}
+					disabled={rowDisabled(field)}
+					placeholder={field.placeholder}
+					value={settings[field.name] ?? ''}
+					onDraft={setTemplateDraft}
+					onCommit={(value) => {
+						setTemplateDraft(null);
+						return updateSetting(field.name, value);
+					}}
+				/>
+			) : field.type === 'number' ? (
+				<NumberSetting
+					label={field.label}
+					value={settings[field.name] ?? field.min}
+					min={field.min}
+					max={field.max}
+					suffix={field.suffix}
+					disabled={rowDisabled(field)}
+					onCommit={(value) => updateSetting(field.name, value)}
+				/>
+			) : field.type === 'column' ? (
+				<ColumnSelect
+					columns={state?.bookmarkColumns ?? []}
+					value={
+						state?.bookmarkColumns.some(
+							(column) => column.id === settings[field.name],
+						)
+							? settings[field.name]
+							: (state?.bookmarkColumns[0]?.id ?? '')
+					}
+					disabled={rowDisabled(field)}
+					className="w-full sm:w-64"
+					aria-label={field.label}
+					onValueChange={(value) => updateSetting(field.name, value)}
+				/>
+			) : field.type === 'checkbox-dropdown' ? (
+				<QuickActionsSetting
+					label={field.label}
+					actions={settings[field.name] ?? []}
+					options={field.options}
+					maxActions={'maxActions' in field ? field.maxActions : undefined}
+					disabled={rowDisabled(field)}
+					onChange={(actions) => updateSetting(field.name, actions)}
+				/>
+			) : field.type === 'number-select' ? (
+				<NumberSelectSetting
+					label={field.label}
+					value={settings[field.name] ?? Number(field.options[0][0])}
+					options={field.options}
+					custom={field.custom}
+					disabled={rowDisabled(field)}
+					onCommit={(value) => updateSetting(field.name, value)}
+				/>
+			) : (
+				<Select
+					value={settings[field.name] || field.options[0][0]}
+					disabled={rowDisabled(field)}
+					onValueChange={(value) => updateSetting(field.name, value)}
+				>
+					<SelectTrigger className="w-full sm:w-64" aria-label={field.label}>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						{field.options.map(([value, label]) => (
+							<SelectItem key={value} value={value}>
+								{label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
+		</SettingRow>
+	);
+
 	const dataRowElements = visibleData.map((row) => (
 		<DataRow
 			key={row.key}
@@ -1404,184 +1576,7 @@ function Options() {
 							}
 						>
 							<div className="divide-y divide-border/70">
-								{fields.map((field) => (
-									<SettingRow
-										key={field.name}
-										settingName={field.name}
-										label={hl(field.label)}
-										help={
-											field.name === 'sessionNameStyle' ? (
-												<>
-													{hl(field.help)}
-													<SessionNamePreview
-														style={settings.sessionNameStyle ?? 'date-title'}
-														fallback={
-															settings.sessionNameFallback ?? 'date-title'
-														}
-														template={
-															templateDraft ?? settings.sessionNameTemplate
-														}
-													/>
-												</>
-											) : (
-												hl(field.help)
-											)
-										}
-										hint={
-											searching &&
-											'options' in field &&
-											!matchesQuery(query, [field.label, field.help])
-												? field.options
-														.map(([, label]) => label)
-														.filter((label) => matchesAnyTerm(query, label))
-												: undefined
-										}
-										inset={Boolean(
-											field.requires || field.enabled || field.parent,
-										)}
-										highlight={query}
-										reset={
-											changedFromDefault(field) && defaultSettings ? (
-												<IconTooltip label={`Reset ${field.label} to default`}>
-													<Button
-														type="button"
-														variant="ghost"
-														size="icon"
-														className="h-8 w-8 shrink-0"
-														aria-label={`Reset ${field.label} to default`}
-														onClick={() => {
-															focusSettingControl(field);
-															void updateSetting(
-																field.name,
-																defaultSettings[field.name],
-																`Restored ${field.label} to its default.`,
-															);
-														}}
-													>
-														<RotateCcw className="h-4 w-4" aria-hidden="true" />
-													</Button>
-												</IconTooltip>
-											) : undefined
-										}
-									>
-										{field.type === 'switch' ? (
-											<Switch
-												checked={
-													field.name === 'stretchBookmarkColumns'
-														? settings.stretchBookmarkColumns !== false
-														: field.name === 'autoBackupToDownloads'
-															? Boolean(settings.autoBackupToDownloads) &&
-																downloadsGranted
-															: Boolean(settings[field.name])
-												}
-												aria-label={field.label}
-												disabled={rowDisabled(field)}
-												onCheckedChange={(value) =>
-													updateSetting(field.name, value)
-												}
-											/>
-										) : field.type === 'url' ? (
-											<UrlSetting
-												label={field.label}
-												disabled={rowDisabled(field)}
-												placeholder={field.placeholder}
-												value={settings[field.name] ?? ''}
-												onCommit={(value) => updateSetting(field.name, value)}
-												onInvalid={() =>
-													showStatus(
-														'Enter a web address that starts with http:// or https://.',
-														true,
-													)
-												}
-											/>
-										) : field.type === 'text' ? (
-											<TextSetting
-												label={field.label}
-												disabled={rowDisabled(field)}
-												placeholder={field.placeholder}
-												value={settings[field.name] ?? ''}
-												onDraft={setTemplateDraft}
-												onCommit={(value) => {
-													setTemplateDraft(null);
-													return updateSetting(field.name, value);
-												}}
-											/>
-										) : field.type === 'number' ? (
-											<NumberSetting
-												label={field.label}
-												value={settings[field.name] ?? field.min}
-												min={field.min}
-												max={field.max}
-												suffix={field.suffix}
-												disabled={rowDisabled(field)}
-												onCommit={(value) => updateSetting(field.name, value)}
-											/>
-										) : field.type === 'column' ? (
-											<ColumnSelect
-												columns={state?.bookmarkColumns ?? []}
-												value={
-													state?.bookmarkColumns.some(
-														(column) => column.id === settings[field.name],
-													)
-														? settings[field.name]
-														: (state?.bookmarkColumns[0]?.id ?? '')
-												}
-												disabled={rowDisabled(field)}
-												className="w-full sm:w-64"
-												aria-label={field.label}
-												onValueChange={(value) =>
-													updateSetting(field.name, value)
-												}
-											/>
-										) : field.type === 'checkbox-dropdown' ? (
-											<QuickActionsSetting
-												label={field.label}
-												actions={settings[field.name] ?? []}
-												options={field.options}
-												maxActions={
-													'maxActions' in field ? field.maxActions : undefined
-												}
-												disabled={rowDisabled(field)}
-												onChange={(actions) =>
-													updateSetting(field.name, actions)
-												}
-											/>
-										) : field.type === 'number-select' ? (
-											<NumberSelectSetting
-												label={field.label}
-												value={
-													settings[field.name] ?? Number(field.options[0][0])
-												}
-												options={field.options}
-												custom={field.custom}
-												disabled={rowDisabled(field)}
-												onCommit={(value) => updateSetting(field.name, value)}
-											/>
-										) : (
-											<Select
-												value={settings[field.name] || field.options[0][0]}
-												disabled={rowDisabled(field)}
-												onValueChange={(value) =>
-													updateSetting(field.name, value)
-												}
-											>
-												<SelectTrigger
-													className="w-full sm:w-64"
-													aria-label={field.label}
-												>
-													<SelectValue />
-												</SelectTrigger>
-												<SelectContent>
-													{field.options.map(([value, label]) => (
-														<SelectItem key={value} value={value}>
-															{label}
-														</SelectItem>
-													))}
-												</SelectContent>
-											</Select>
-										)}
-									</SettingRow>
-								))}
+								{fields.map((field) => renderSettingRow(field))}
 							</div>
 							{group.title === RECOVERY_TITLE && recoveryTools && (
 								<RecoveryTools
@@ -1594,13 +1589,43 @@ function Options() {
 						</SectionCard>
 					))}
 
-					{visibleData.length > 0 && (
+					{showData && (
 						<SectionCard
 							id={sectionId(DATA.title)}
 							title={hl(DATA.title)}
 							description={DATA.description}
 							icon={Database}
 							className={SECTION_SCROLL_CLASS}
+							reset={
+								visibleDataFields.some((field) =>
+									changedFromDefault(field),
+								) && (
+									<IconTooltip label={`Reset ${DATA.title} to default`}>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											className="h-8 w-8 shrink-0"
+											aria-label={`Reset ${DATA.title} to default`}
+											onClick={() => {
+												ask({
+													title: `Reset ${DATA.title} to default?`,
+													description: `Every changed setting in ${DATA.title} goes back to its default. You can undo this right after.`,
+													confirmLabel: 'Reset',
+													run: async () =>
+														resetGroupRef.current(
+															DATA.title,
+															visibleDataFields,
+														),
+													section: DATA.title,
+												});
+											}}
+										>
+											<RotateCcw className="h-4 w-4" aria-hidden="true" />
+										</Button>
+									</IconTooltip>
+								)
+							}
 						>
 							<div
 								ref={dataRef}
@@ -1610,6 +1635,7 @@ function Options() {
 							>
 								<div className="divide-y divide-border/70">
 									{dataRowElements}
+									{visibleDataFields.map((field) => renderSettingRow(field))}
 								</div>
 							</div>
 						</SectionCard>
@@ -1730,28 +1756,25 @@ function Options() {
 					)}
 
 					{showDefaults && (
-						<div
+						<SectionCard
 							id={sectionId(DEFAULTS.title)}
-							className={cn(
-								SECTION_SCROLL_CLASS,
-								'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-5 py-4',
-							)}
+							title={hl(DEFAULTS.heading)}
+							description={hl(DEFAULTS.help)}
+							icon={RotateCcw}
+							className={SECTION_SCROLL_CLASS}
 						>
-							<div>
-								<p className="text-sm font-semibold">{hl(DEFAULTS.title)}</p>
-								<p className="mt-1 text-xs text-muted-foreground">
-									{hl(DEFAULTS.help)}
-								</p>
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<p className="text-sm font-medium">{hl(DEFAULTS.title)}</p>
+								<Button
+									variant="outline"
+									disabled={!state || busy === 'defaults'}
+									onClick={() => setConfirmDefaults(true)}
+								>
+									<RotateCcw className="h-4 w-4" />
+									{busy === 'defaults' ? 'Restoring' : 'Restore defaults'}
+								</Button>
 							</div>
-							<Button
-								variant="outline"
-								disabled={!state || busy === 'defaults'}
-								onClick={() => setConfirmDefaults(true)}
-							>
-								<RotateCcw className="h-4 w-4" />
-								{busy === 'defaults' ? 'Restoring' : 'Restore defaults'}
-							</Button>
-						</div>
+						</SectionCard>
 					)}
 				</PageMain>
 			)}

@@ -197,6 +197,7 @@ import {
 	type DropIndicator,
 } from './bookmark-drag';
 import {useBookmarkSelection} from './bookmark-selection';
+import {columnFilterAria} from './sr-labels';
 import {InsecureMarkFor} from './insecure-mark';
 import {
 	canOpenPrivateWindow,
@@ -2699,7 +2700,7 @@ function NewTab() {
 										type="button"
 										style={railColor}
 										data-focus-column={item.id}
-										aria-current={active ? 'true' : undefined}
+										{...columnFilterAria(active)}
 										aria-controls="focus-column-panel"
 										className={cn(
 											'flex w-full items-center gap-2 whitespace-nowrap rounded-md px-2 text-left text-sm md:whitespace-normal',
