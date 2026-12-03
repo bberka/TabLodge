@@ -23,7 +23,9 @@ import {
 	LIVE_UNAUTHORIZED,
 	readyMessage,
 } from './live';
+import {fileCopyStore} from './copy-store';
 import {sqlite} from './node-sqlite';
+import {fetchPageCopy} from './page-copy-extract';
 import {SqlChangeLog} from './sql-change-log';
 import {SqlPageStore} from './shared-pages';
 import {runTransfer} from './transfer';
@@ -61,6 +63,8 @@ function startServer() {
 			'RATE_LIMIT_PER_MINUTE',
 			DEFAULT_LIMITS.requestsPerMinute,
 		),
+		maxCopyBytes: positive('MAX_COPY_BYTES', DEFAULT_LIMITS.maxCopyBytes),
+		maxCopiesBytes: positive('MAX_COPIES_BYTES', DEFAULT_LIMITS.maxCopiesBytes),
 	};
 	const waiting = new Map<WSContext, ReturnType<typeof setTimeout>>();
 	let openSockets = 0;
@@ -69,6 +73,12 @@ function startServer() {
 		const sql = sqlite(join(dataDirectory, file));
 		const log = new SqlChangeLog(sql);
 		const pages = withPages ? new SqlPageStore(sql) : undefined;
+		const copies = withPages
+			? fileCopyStore(join(dataDirectory, 'copies'), {
+					maxCopyBytes: limits.maxCopyBytes,
+					maxCopiesBytes: limits.maxCopiesBytes,
+				})
+			: undefined;
 		const sockets = new Set<WSContext>();
 		const api = createApi({
 			token,
@@ -76,6 +86,8 @@ function startServer() {
 			preview: {resolve: resolveAddresses},
 			log: () => log,
 			pages: pages && (() => pages),
+			copies: copies && (() => copies),
+			fetchCopy: copies && ((url, now) => fetchPageCopy(url, now)),
 			limits,
 			onApplied(cursor) {
 				for (const socket of sockets) {

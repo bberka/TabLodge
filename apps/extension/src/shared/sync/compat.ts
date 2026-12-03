@@ -1,5 +1,6 @@
 import {isRecord} from '../library-values';
 import {PROTOCOL_VERSION} from './change-log';
+import {PAGE_COPIES_FEATURE} from './page-copies';
 import {
 	SHARED_PAGE_IMPORT_FEATURE,
 	SHARED_PAGE_LIVE_PASSWORD_FEATURE,
@@ -118,6 +119,11 @@ export const SERVER_FEATURES: ReadonlyArray<{
 		name: 'private',
 		since: '0.2.0',
 		missing: 'The private library does not sync.',
+	},
+	{
+		name: PAGE_COPIES_FEATURE,
+		since: '0.4.0',
+		missing: 'Saved page copies stay on the device that saved them.',
 	},
 ];
 

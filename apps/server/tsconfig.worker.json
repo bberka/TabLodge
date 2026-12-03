@@ -3,7 +3,7 @@
 	"extends": "../../tsconfig/base.json",
 	"compilerOptions": {
 		"tsBuildInfoFile": "../../node_modules/.tmp/tsconfig.server-worker.tsbuildinfo",
-		"lib": ["ES2024"],
+		"lib": ["ES2024", "DOM"],
 		"types": ["@cloudflare/workers-types"]
 	},
 	"include": ["src/worker.ts"]

@@ -11,6 +11,11 @@ import {
 	PRIVATE_PREFIX,
 } from './api';
 import {
+	createDurableCopyStore,
+	type CopyRowStorage,
+} from './copy-store-durable';
+import {fetchPageCopy} from './page-copy-extract';
+import {
 	cursorMessage,
 	isAuthMessage,
 	LIVE_AUTH_TIMEOUT_MS,
@@ -31,6 +36,8 @@ type Env = {
 	MAX_RECORDS?: string;
 	RETENTION_DAYS?: string;
 	RATE_LIMIT_PER_MINUTE?: string;
+	MAX_COPY_BYTES?: string;
+	MAX_COPIES_BYTES?: string;
 };
 
 const positive = (raw: string | undefined, fallback: number) => {
@@ -61,6 +68,28 @@ export class SyncLibrary extends DurableObject<Env> {
 		};
 		this.log = new SqlChangeLog(sql);
 		let pages: SqlPageStore | undefined;
+		const limits = {
+			maxRecords: positive(env.MAX_RECORDS, DEFAULT_LIMITS.maxRecords),
+			retentionDays: positive(env.RETENTION_DAYS, DEFAULT_LIMITS.retentionDays),
+			requestsPerMinute: positive(
+				env.RATE_LIMIT_PER_MINUTE,
+				DEFAULT_LIMITS.requestsPerMinute,
+			),
+			maxCopyBytes: positive(env.MAX_COPY_BYTES, DEFAULT_LIMITS.maxCopyBytes),
+			maxCopiesBytes: positive(
+				env.MAX_COPIES_BYTES,
+				DEFAULT_LIMITS.maxCopiesBytes,
+			),
+		};
+		const copies = createDurableCopyStore(
+			{
+				get: (key) => storage.get(key),
+				put: async (key, value) => storage.put(key, value),
+				delete: (key) => storage.delete(key),
+				list: (options) => storage.list(options),
+			} satisfies CopyRowStorage,
+			limits,
+		);
 		const api = (withPages: boolean) =>
 			createApi({
 				token: env.TABLODGE_SYNC_TOKEN ?? '',
@@ -71,17 +100,11 @@ export class SyncLibrary extends DurableObject<Env> {
 							return pages;
 						}
 					: undefined,
-				limits: {
-					maxRecords: positive(env.MAX_RECORDS, DEFAULT_LIMITS.maxRecords),
-					retentionDays: positive(
-						env.RETENTION_DAYS,
-						DEFAULT_LIMITS.retentionDays,
-					),
-					requestsPerMinute: positive(
-						env.RATE_LIMIT_PER_MINUTE,
-						DEFAULT_LIMITS.requestsPerMinute,
-					),
-				},
+				copies: withPages ? () => copies : undefined,
+				fetchCopy: withPages
+					? (url, now) => fetchPageCopy(url, now)
+					: undefined,
+				limits,
 				onApplied(cursor) {
 					for (const socket of ctx.getWebSockets()) {
 						if (

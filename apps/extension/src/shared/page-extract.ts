@@ -1,5 +1,5 @@
 import {Readability} from '@mozilla/readability';
-import type {CopyBlock, CopyBlockType, PageCopy} from './page-copy';
+import type {CopyBlock, CopyBlockType, PageCopy} from './copy-format';
 
 const ELEMENT = 1;
 const TEXT = 3;

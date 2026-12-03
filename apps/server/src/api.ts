@@ -1,4 +1,4 @@
-import {Hono, type MiddlewareHandler} from 'hono';
+import {Hono, type Context, type MiddlewareHandler} from 'hono';
 import {bearerAuth} from 'hono/bearer-auth';
 import {bodyLimit} from 'hono/body-limit';
 import {except} from 'hono/combine';
@@ -13,6 +13,15 @@ import {
 	parseChange,
 	type SyncChange,
 } from '../../extension/src/shared/sync/changes';
+import type {PageCopy} from '../../extension/src/shared/copy-format';
+import {
+	COPIES_PREFIX,
+	copyErrorMessage,
+	isCopyId,
+	PAGE_COPIES_FEATURE,
+	parseStoredCopy,
+	type CopyStore,
+} from '../../extension/src/shared/sync/page-copies';
 import {
 	isSharedPageMode,
 	MAX_SHARED_PAGE_SOURCE,
@@ -47,7 +56,7 @@ import {
 
 export const CORS_HEADERS = {
 	'Access-Control-Allow-Origin': '*',
-	'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+	'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
 	'Access-Control-Allow-Headers': 'Authorization, Content-Type',
 	'Access-Control-Expose-Headers': SHARED_PAGE_PASSWORD_HEADER,
 	'Access-Control-Max-Age': '86400',
@@ -62,6 +71,8 @@ export type Limits = {
 	maxPages: number;
 	maxPageStorageBytes: number;
 	pageViewsPerMinute: number;
+	maxCopyBytes: number;
+	maxCopiesBytes: number;
 };
 
 export const DEFAULT_LIMITS: Limits = {
@@ -72,6 +83,8 @@ export const DEFAULT_LIMITS: Limits = {
 	maxPages: 50,
 	maxPageStorageBytes: 20_000_000,
 	pageViewsPerMinute: 120,
+	maxCopyBytes: 1_000_000,
+	maxCopiesBytes: 200_000_000,
 };
 const MINUTE_MS = 60 * 1000;
 
@@ -79,6 +92,7 @@ const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_PUSH_CHANGES = 500;
 const MAX_CHANGE_BYTES = 256 * 1024;
 const MAX_KEY_CHARS = 4096;
+const MAX_COPY_URL_CHARS = 2048;
 const FEATURES = [
 	'private',
 	'key',
@@ -109,6 +123,8 @@ export type ApiOptions = {
 	compress?: boolean;
 	preview?: PreviewDeps;
 	pages?: () => SqlPageStore;
+	copies?: () => CopyStore;
+	fetchCopy?: (url: string, now: number) => Promise<PageCopy | undefined>;
 };
 
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
@@ -132,7 +148,7 @@ export function createApi(options: ApiOptions) {
 		'*',
 		cors({
 			origin: '*',
-			allowMethods: ['GET', 'POST', 'OPTIONS'],
+			allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
 			allowHeaders: ['Authorization', 'Content-Type'],
 			exposeHeaders: [SHARED_PAGE_PASSWORD_HEADER],
 			maxAge: 86_400,
@@ -272,7 +288,129 @@ export function createApi(options: ApiOptions) {
 		return c.json(page);
 	});
 
-	app.get('/v1/status', (c) => {
+	const {copies, fetchCopy} = options;
+	if (copies) {
+		const copyTooLarge = (c: Context) =>
+			c.json(
+				problem('copy_too_large', {
+					maxBytes: limits.maxCopyBytes,
+					message: copyErrorMessage('copy_too_large', {
+						maxBytes: limits.maxCopyBytes,
+					}),
+				}),
+				413,
+			);
+
+		const refused = (c: Context, reason: 'empty' | 'too-large' | 'full') => {
+			if (reason === 'empty') {
+				return c.json(problem('empty_copy'), 400);
+			}
+
+			return reason === 'too-large'
+				? copyTooLarge(c)
+				: c.json(
+						problem('copies_full', {
+							maxCopiesBytes: limits.maxCopiesBytes,
+							message: copyErrorMessage('copies_full', {
+								maxCopiesBytes: limits.maxCopiesBytes,
+							}),
+						}),
+						507,
+					);
+		};
+
+		const save = async (c: Context, body: unknown) => {
+			const {url, copy} = (body ?? {}) as {url?: unknown; copy?: unknown};
+
+			const asked =
+				copy === undefined
+					? url
+					: typeof copy === 'object' && copy !== null && 'url' in copy
+						? copy.url
+						: undefined;
+			if (typeof asked !== 'string' || asked.length === 0) {
+				return c.json(problem('bad_copy'), 400);
+			}
+
+			if (asked.length > MAX_COPY_URL_CHARS) {
+				return c.json(problem('bad_url'), 400);
+			}
+
+			if (copy === undefined) {
+				const fetched = parseStoredCopy(await fetchCopy?.(asked, now()));
+				if (!fetched) {
+					return c.json(problem('no_page'), 404);
+				}
+
+				const result = await copies().save(fetched);
+				return result.ok
+					? c.json(result.record, 201)
+					: refused(c, result.reason);
+			}
+
+			const page = parseStoredCopy(copy);
+			if (!page || (url !== undefined && page.url !== url)) {
+				return c.json(problem('bad_copy'), 400);
+			}
+
+			const result = await copies().save(page);
+			return result.ok ? c.json(result.record, 201) : refused(c, result.reason);
+		};
+
+		const readJson = async (c: Context) => {
+			try {
+				return {ok: true as const, body: (await c.req.json()) as unknown};
+			} catch {
+				return {ok: false as const};
+			}
+		};
+
+		app.post(
+			COPIES_PREFIX,
+			bodyLimit({
+				maxSize: limits.maxCopyBytes * 6 + 4096,
+				onError: copyTooLarge,
+			}),
+			async (c) => {
+				const parsed = await readJson(c);
+				return parsed.ok
+					? save(c, parsed.body)
+					: c.json(problem('bad_json'), 400);
+			},
+		);
+
+		app.get(COPIES_PREFIX, async (c) => {
+			const url = c.req.query('url');
+			if (url !== undefined) {
+				if (url.length === 0 || url.length > MAX_COPY_URL_CHARS) {
+					return c.json(problem('bad_url'), 400);
+				}
+
+				const record = await copies().readUrl(url);
+				return record ? c.json(record) : c.json(problem('not_found'), 404);
+			}
+
+			return c.json({usage: await copies().usage()});
+		});
+
+		app.get(`${COPIES_PREFIX}/:id`, async (c) => {
+			const record = await copies().read(c.req.param('id'));
+			return record ? c.json(record) : c.json(problem('not_found'), 404);
+		});
+
+		app.delete(`${COPIES_PREFIX}/:id`, async (c) => {
+			const id = c.req.param('id');
+			if (!isCopyId(id)) {
+				return c.json(problem('not_found'), 404);
+			}
+
+			return (await copies().remove(id))
+				? c.json({deleted: true})
+				: c.json(problem('not_found'), 404);
+		});
+	}
+
+	app.get('/v1/status', async (c) => {
 		const log = options.log();
 		return c.json({
 			protocol: PROTOCOL_VERSION,
@@ -280,14 +418,18 @@ export function createApi(options: ApiOptions) {
 			cursor: log.cursor,
 			records: log.size,
 			limits,
-			features: options.pages
-				? [
-						...FEATURES,
-						SHARED_PAGES_FEATURE,
-						SHARED_PAGE_IMPORT_FEATURE,
-						SHARED_PAGE_LIVE_PASSWORD_FEATURE,
-					]
-				: FEATURES,
+			features: [
+				...FEATURES,
+				...(options.pages
+					? [
+							SHARED_PAGES_FEATURE,
+							SHARED_PAGE_IMPORT_FEATURE,
+							SHARED_PAGE_LIVE_PASSWORD_FEATURE,
+						]
+					: []),
+				...(copies ? [PAGE_COPIES_FEATURE] : []),
+			],
+			...(copies && {copies: await copies().usage()}),
 		});
 	});
 

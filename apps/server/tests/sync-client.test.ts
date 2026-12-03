@@ -1382,6 +1382,7 @@ test('a server without some features keeps syncing and lists what stays on the d
 			'shared-pages',
 			'shared-page-import',
 			'shared-page-live-password',
+			'page-copies',
 		],
 	);
 	assert.equal(problemBanner(compat)?.stopped, false);

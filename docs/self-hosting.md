@@ -232,7 +232,9 @@ The first browser sends its library to the server. Each further browser merges w
 
 While sync is on, a sync icon in the dashboard header shows whether everything is up to date, changes are waiting, or the server cannot be reached, and opens the Sync settings; its label says both, such as "Sync: up to date. Open Sync settings". **Sync now** syncs at once. Changes made offline are sent when the server can be reached again.
 
-Sessions, saved tabs, folders, bookmark columns, bookmarks with their notes and tags, the trash bin, and settings (excluded sites among them) sync, so what you delete on one device can be restored on another. A server older than the trash (its `features` list has no `trash`) leaves each device's trash where it is until the server is updated, one without `notes` or `tags` leaves bookmark notes or tags on the device that wrote them, one without `thumbs` leaves saved image thumbnails on the device that saved the image, one without `sources` leaves the extension's **Settings › Sources** choices in each browser, and one without `settings` leaves the settings added since 0.3.0 on each device. An item over about 200 KB, such as a session with hundreds of links, stays on the device that deleted it. Recovery snapshots and backups do not sync, though their settings do; the few settings that stay on each device are listed in [Privacy](PRIVACY.md#what-stays-on-each-device). **Sync settings** in **Settings › Sync** is on by default; turn it off in a browser to keep its settings separate, and turning it back on sends that browser's settings. When two browsers change the same item at the same time, the later change wins.
+Sessions, saved tabs, folders, bookmark columns, bookmarks with their notes and tags, the trash bin, and settings (excluded sites among them) sync, so what you delete on one device can be restored on another. A server older than the trash (its `features` list has no `trash`) leaves each device's trash where it is until the server is updated, one without `notes` or `tags` leaves bookmark notes or tags on the device that wrote them, one without `thumbs` leaves saved image thumbnails on the device that saved the image, one without `sources` leaves the extension's **Settings › Sources** choices in each browser, one without `settings` leaves the settings added since 0.3.0 on each device, and one without `page-copies` keeps saved page copies on the device that made them. An item over about 200 KB, such as a session with hundreds of links, stays on the device that deleted it. Recovery snapshots and backups do not sync, though their settings do; the few settings that stay on each device are listed in [Privacy](PRIVACY.md#what-stays-on-each-device). **Sync settings** in **Settings › Sync** is on by default; turn it off in a browser to keep its settings separate, and turning it back on sends that browser's settings. When two browsers change the same item at the same time, the later change wins.
+
+Saved page copies are stored beside the library, not inside the sync change log, so a large copy never slows syncing down: in a folder next to `library.db` in `DATA_DIR` on Docker and a Node server, and in the Durable Object's storage on Cloudflare, split into parts to stay under Cloudflare's per-value limit. A copy is the page's readable text, in text blocks, and nothing else. Your server holds the copy so a device that was offline can still read it, and a device deletes it when that device's trash is emptied, which is why **Undo** keeps working until then. When a device asks your server to copy a page itself, the server fetches that public address from its own network address; it refuses private and loopback addresses, and it never runs the page's scripts, keeping known text blocks only.
 
 ### Private windows
 
@@ -495,6 +497,8 @@ Run these from the root of your copy of the repository. Anything after the comma
 | `MAX_RECORDS` | `500000` | Items the library may hold, deletes included |
 | `RETENTION_DAYS` | `90` | How long a delete is remembered for browsers that are offline |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Requests per minute before the server answers 429 |
+| `MAX_COPY_BYTES` | `1000000` | Largest single saved page copy |
+| `MAX_COPIES_BYTES` | `200000000` | All saved page copies together |
 
 ### Limits
 
@@ -508,6 +512,8 @@ Run these from the root of your copy of the repository. Anything after the comma
 | One shared page | 1 MB |
 | Shared pages | 50, and 20 MB together |
 | Shared page views | 120 a minute, apart from `RATE_LIMIT_PER_MINUTE` |
+| One saved page copy | 1 MB (`MAX_COPY_BYTES`) |
+| Saved page copies | 200 MB together (`MAX_COPIES_BYTES`) |
 
 ### API
 
@@ -516,7 +522,7 @@ All paths except `/health` and `/p/<id>` need `Authorization: Bearer <token>`. T
 | Request | Answer |
 | --- | --- |
 | `GET /health` | `{"ok":true}` |
-| `GET /v1/status` | Protocol version, the server's release `version` (`0.0.0` for a build that is not a release), current cursor, record count, limits, and `features`, the optional parts this server has (`private`, `key`, `preview`, `trash`, `notes`, `tags`, `thumbs`, `sources`, `settings`, `shared-pages`, and `page-source`) |
+| `GET /v1/status` | Protocol version, the server's release `version` (`0.0.0` for a build that is not a release), current cursor, record count, limits, and `features`, the optional parts this server has (`private`, `key`, `preview`, `trash`, `notes`, `tags`, `thumbs`, `sources`, `settings`, `shared-pages`, `page-source`, and `page-copies`), and `copies`, the saved copy limits and what they use (`maxCopyBytes`, `maxCopiesBytes`, `count`, `usedBytes`), present only when the server keeps copies |
 | `GET /v1/changes?cursor=<n>&purged=<n>&limit=<n>` | The changes after `cursor` (500 unless `limit` says otherwise, at most 1000), the new cursor, whether more are waiting, and `purged`, the server's purge marker, which the browser sends back with its next pull. Or `{"resync":true}` when deletes the browser has not seen were purged, so it must start again from cursor 0 |
 | `POST /v1/changes` with `{"changes":[...]}` | One result per change (`applied`, `superseded`, `stale`, or `clock`) and the new cursor |
 | `GET /v1/key` | `{"key": ...}`, the library's wrapped encryption key, or `null` when it is not encrypted |
@@ -530,6 +536,12 @@ All paths except `/health` and `/p/<id>` need `Authorization: Bearer <token>`. T
 | `GET /p/<id>` | The shared page, to anyone, with the headers in [Shared pages](#shared-pages). For a password-protected page, returns `401` with `X-TabLodge-Password-Required: 1` and a minimal HTML password form (no script, no links). 404 for an id that is unknown, deleted, or malformed |
 | `POST /p/<id>` with form body `password=...` | Verifies the password for a password-protected page (rate-limited per page id). Returns `200` with the shared page HTML on match, or `401` with the form and an error otherwise |
 | `GET /v1/page-source?url=<address>` | `{"url", "html"}`: the whole page (at most 3 MB) and the address it ended at after redirects. 404 when it is not an HTML page, is too large, or cannot be read. Not cached and not stored. Used by the Android app's **Keep a copy**, which extracts the readable text on the phone |
+| `POST /v1/copies` with `{"copy": {...}}` | 201 with the stored copy. `copy` is the one the device made: `v`, `url`, `title`, an optional `byline`, `savedAt`, and `blocks` (readable text blocks, each with a known `type`). Unknown block types and anything inside a `script` element are dropped. 400 for a copy with no text or a `url` that does not match, 413 for a copy over `MAX_COPY_BYTES`, 507 when the copies would take the server over `MAX_COPIES_BYTES`. Nothing is stored when a copy is refused |
+| `POST /v1/copies` with `{"url": "<address>"}` | 201 with the copy the server made itself, which reads the page over the same public-address checks as `/v1/preview`. 400 for a missing or malformed `url`, 404 when the page cannot be read, a login-only page, or a page with no readable text, 413 over `MAX_COPY_BYTES`, 507 over `MAX_COPIES_BYTES` |
+| `GET /v1/copies?url=<address>` | The copy saved for that address, or 404 when there is none |
+| `GET /v1/copies` | `{"usage": {"count", "usedBytes", "maxCopyBytes", "maxCopiesBytes"}}` |
+| `GET /v1/copies/<id>` | The copy, or 404 when it is unknown |
+| `DELETE /v1/copies/<id>` | `{"deleted":true}`, or 404 when it is unknown. Devices send this when the trash is emptied, so **Undo** still has the copy until then |
 | `GET /v1/live` (WebSocket) | Send `{"type":"auth","token":"..."}` first. The server answers `{"type":"ready","cursor":n}`, then `{"type":"cursor","cursor":n}` after every push that changed something. `ping` gets `pong` |
 
 Every path except the shared page ones is also served under `/private`, for the private windows' library, which is kept apart: a second Durable Object on Cloudflare, and `private.db` next to `library.db` on Docker, created the first time a browser uses it.

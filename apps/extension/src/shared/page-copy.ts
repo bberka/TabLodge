@@ -1,26 +1,23 @@
-import {cleanText, normalizeUrl} from './library-normalize';
+import {
+	COPY_TITLE_MAX,
+	parsePageCopy,
+	type CopyBlock,
+	type PageCopy,
+} from './copy-format';
+import {cleanText} from './library-normalize';
 import {hashText, isRecord} from './library-values';
 import {trashedUrls, type TrashEntry} from './trash';
 import type {Bookmark, Session} from './types';
 
-export const COPY_BLOCK_TYPES = [
-	'heading',
-	'paragraph',
-	'item',
-	'quote',
-	'code',
-] as const;
-export type CopyBlockType = (typeof COPY_BLOCK_TYPES)[number];
-export type CopyBlock = {type: CopyBlockType; text: string};
-
-export type PageCopy = {
-	v: 1;
-	url: string;
-	title: string;
-	byline?: string;
-	savedAt: number;
-	blocks: CopyBlock[];
-};
+export {
+	COPY_BLOCK_TYPES,
+	COPY_TITLE_MAX,
+	COPY_BYLINE_MAX,
+	type CopyBlock,
+	type CopyBlockType,
+	type PageCopy,
+	parsePageCopy,
+} from './copy-format';
 
 export type CopyEntry = {
 	url: string;
@@ -42,9 +39,6 @@ export const CAPTURE_GLOBAL = '__tablodgePageCopy';
 export const COPY_KEY_PREFIX = 'tablodge.copy.';
 export const COPY_MAX_CHARS = 1_000_000;
 export const COPY_BUDGET = 25_000_000;
-const TITLE_MAX = 300;
-const BYLINE_MAX = 200;
-const BLOCK_TYPES: ReadonlySet<string> = new Set(COPY_BLOCK_TYPES);
 
 export type KeepFailure = 'empty' | 'too-large' | 'full';
 export type KeepResult =
@@ -64,41 +58,6 @@ export const copyTextLength = (blocks: readonly CopyBlock[]) =>
 	blocks.reduce((sum, block) => sum + block.text.length, 0);
 
 export const copySize = (copy: PageCopy) => JSON.stringify(copy).length;
-
-export function parsePageCopy(value: unknown): PageCopy | undefined {
-	if (!isRecord(value) || value.v !== 1 || !Array.isArray(value.blocks)) {
-		return undefined;
-	}
-
-	const url = normalizeUrl(value.url);
-	const savedAt = Number(value.savedAt);
-	if (!url || !Number.isFinite(savedAt) || savedAt <= 0) {
-		return undefined;
-	}
-
-	const blocks: CopyBlock[] = [];
-	for (const block of value.blocks as unknown[]) {
-		if (
-			isRecord(block) &&
-			typeof block.type === 'string' &&
-			BLOCK_TYPES.has(block.type) &&
-			typeof block.text === 'string' &&
-			block.text.trim() !== ''
-		) {
-			blocks.push({type: block.type as CopyBlockType, text: block.text});
-		}
-	}
-
-	const byline = cleanText(value.byline, '', BYLINE_MAX);
-	return {
-		v: 1,
-		url,
-		title: cleanText(value.title, url, TITLE_MAX),
-		...(byline && {byline}),
-		savedAt,
-		blocks,
-	};
-}
 
 function parseIndex(value: unknown): CopyEntry[] {
 	const items =
@@ -123,7 +82,7 @@ function parseIndex(value: unknown): CopyEntry[] {
 			{
 				url: item.url,
 				key: item.key,
-				title: cleanText(item.title, item.url, TITLE_MAX),
+				title: cleanText(item.title, item.url, COPY_TITLE_MAX),
 				savedAt: Number(item.savedAt) || 0,
 				size: bytes,
 			},
