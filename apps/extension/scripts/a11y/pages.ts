@@ -178,4 +178,11 @@ export const attributes = (page: Page, selector: string, name: string) =>
 		);
 
 export const focusedLabel = (page: Page) =>
-	page.locator(':focus').getAttribute('aria-label');
+	page
+		.locator(':focus')
+		.evaluate(
+			(node: {
+				getAttribute(name: string): string | null;
+				textContent: string | null;
+			}) => node.getAttribute('aria-label') ?? node.textContent?.trim() ?? null,
+		);
