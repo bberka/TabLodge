@@ -54,6 +54,7 @@ export const RESETS = new Map<Row, Reset>([
 	[ROWS.showAll, {synced: ['showAllBookmarks']}],
 	[ROWS.sortBookmarks, {synced: ['bookmarkSort']}],
 	[ROWS.newBookmarkPosition, {synced: ['newBookmarkPosition']}],
+	[ROWS.rememberLastBookmarkColumn, {synced: ['rememberLastBookmarkColumn']}],
 	[ROWS.openWith, {prefs: ['openWith']}],
 	[ROWS.openApp, {prefs: ['openApp']}],
 	[ROWS.privateOpenWith, {prefs: ['privateOpenWith']}],

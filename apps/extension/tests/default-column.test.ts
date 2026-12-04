@@ -36,3 +36,21 @@ test('a source column is never the default, even when remembered or first', () =
 		'source-someday',
 	);
 });
+
+test('always selects the first non-source column when rememberLastColumn is false', () => {
+	const columns = [column('a'), column('b')];
+	assert.equal(defaultBookmarkColumnId(columns, 'b', false), 'a');
+	assert.equal(defaultBookmarkColumnId(columns, 'b', true), 'b');
+	assert.equal(
+		defaultBookmarkColumnId(
+			[column('source-reddit'), column('a'), column('b')],
+			'b',
+			false,
+		),
+		'a',
+	);
+	assert.equal(
+		defaultBookmarkColumnId([column('source-reddit')], 'source-reddit', false),
+		undefined,
+	);
+});

@@ -129,6 +129,7 @@ export const DEFAULT_SETTINGS = Object.freeze<Settings>({
 	sessionSort: 'newest',
 	bookmarkSort: 'manual',
 	newBookmarkPosition: 'bottom',
+	rememberLastBookmarkColumn: true,
 	expandSessionsByDefault: false,
 	showSessionFaviconPreviews: true,
 	sessionQuickActions: ['archive'],
@@ -914,6 +915,7 @@ export function normalizeSettings(
 			? raw.bookmarkSort
 			: 'manual',
 		newBookmarkPosition: raw.newBookmarkPosition === 'top' ? 'top' : 'bottom',
+		rememberLastBookmarkColumn: raw.rememberLastBookmarkColumn !== false,
 		expandSessionsByDefault: raw.expandSessionsByDefault === true,
 		showSessionFaviconPreviews: raw.showSessionFaviconPreviews !== false,
 		sessionQuickActions: normalizeSessionQuickActions(raw),

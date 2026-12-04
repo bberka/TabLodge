@@ -62,6 +62,18 @@ describe('row defaults', () => {
 			]),
 			'Reset to Bottom',
 		);
+		assert.equal(
+			isChanged(
+				ROWS.rememberLastBookmarkColumn,
+				change({}, {...DEFAULTS, rememberLastBookmarkColumn: false}),
+				defaults,
+			),
+			true,
+		);
+		assert.equal(
+			resetLabel(ROWS.rememberLastBookmarkColumn, defaults),
+			'Reset to On',
+		);
 	});
 
 	test('a row that cannot be reset is never changed', () => {

@@ -107,6 +107,8 @@ test('obvious synonyms find the field, whichever section it sits in', () => {
 	found('session name', 'sessionNameStyle');
 	found('new bookmark', 'newBookmarkPosition');
 	found('prepend', 'newBookmarkPosition');
+	found('first column', 'rememberLastBookmarkColumn');
+	found('default column', 'rememberLastBookmarkColumn');
 });
 
 test('the catch-up setting is found through its Settings section', () => {

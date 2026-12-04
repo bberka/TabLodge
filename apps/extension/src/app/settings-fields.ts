@@ -654,6 +654,12 @@ export const settingsFieldGroups = ({
 				]),
 			},
 			{
+				name: 'rememberLastBookmarkColumn',
+				label: 'Remember last bookmark column',
+				help: 'Start the bookmark column selector on the column you last saved to. Turn this off to always start on the first column instead. Columns that Sources fills never count, and website rules still win when a link matches. The Android app follows this too.',
+				type: 'switch',
+			},
+			{
 				name: 'showAllBookmarks',
 				label: 'Show All in the bookmark list',
 				help: 'The first item of the Focus view, and of the Android app, that lists every bookmark of every column. Turn it off to start in a column. The Android app follows this too.',
@@ -985,6 +991,14 @@ export const SETTING_WORDS: Partial<Record<keyof Settings, string[]>> = {
 		'prepend',
 		'append',
 		'column order',
+	],
+	rememberLastBookmarkColumn: [
+		'default column',
+		'first column',
+		'last column',
+		'last used column',
+		'column selector',
+		'remember column',
 	],
 	showAllBookmarks: ['show all', 'all bookmarks', 'all view'],
 	bookmarkClickAction: ['click a bookmark', 'open bookmark', 'bookmark click'],

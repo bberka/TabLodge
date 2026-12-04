@@ -1850,6 +1850,7 @@ export function SessionManager({
 	const defaultColumnId = defaultBookmarkColumnId(
 		columns,
 		state?.lastBookmarkColumnId,
+		state?.settings.rememberLastBookmarkColumn,
 	);
 	return (
 		<div

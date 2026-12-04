@@ -120,6 +120,7 @@ export type Settings = {
 	sessionSort: SessionSort;
 	bookmarkSort: BookmarkSort;
 	newBookmarkPosition: NewBookmarkPosition;
+	rememberLastBookmarkColumn: boolean;
 	expandSessionsByDefault: boolean;
 	showSessionFaviconPreviews: boolean;
 	sessionQuickActions: SessionQuickAction[];

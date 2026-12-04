@@ -19,6 +19,7 @@ export type LinkSettings = Pick<
 	| 'showAllBookmarks'
 	| 'bookmarkSort'
 	| 'newBookmarkPosition'
+	| 'rememberLastBookmarkColumn'
 	| 'sessionSort'
 	| 'showSessionFaviconPreviews'
 	| 'expandSessionsByDefault'
@@ -44,6 +45,7 @@ export const DEFAULTS: LinkSettings = {
 	showAllBookmarks: true,
 	bookmarkSort: 'manual',
 	newBookmarkPosition: DEFAULT_SETTINGS.newBookmarkPosition,
+	rememberLastBookmarkColumn: DEFAULT_SETTINGS.rememberLastBookmarkColumn,
 	sessionSort: 'newest',
 	showSessionFaviconPreviews: true,
 	expandSessionsByDefault: false,

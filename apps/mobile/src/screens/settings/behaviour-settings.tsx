@@ -240,6 +240,13 @@ export function BookmarkBehaviourCard() {
 				}}
 			/>
 			<Toggle
+				row={ROWS.rememberLastBookmarkColumn}
+				value={settings.rememberLastBookmarkColumn}
+				onChange={(value) => {
+					void setSyncedSetting('rememberLastBookmarkColumn', value);
+				}}
+			/>
+			<Toggle
 				row={ROWS.spacing}
 				value={settings.bookmarkDensity === 'compact'}
 				onChange={(value) => {

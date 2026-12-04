@@ -57,6 +57,7 @@ export const LIBRARY_SETTINGS = {
 	bookmarkColumnsPerRow: ['platform', BOARD],
 	bookmarkSort: ['all', BOTH],
 	newBookmarkPosition: ['all', BOTH],
+	rememberLastBookmarkColumn: ['all', BOTH],
 	bookmarkDensity: ['all', BOTH],
 	limitBookmarksPerColumn: [
 		'platform',
