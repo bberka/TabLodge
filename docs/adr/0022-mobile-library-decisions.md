@@ -103,7 +103,7 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Saving a quote goes to the page's bookmark, else its saved tab and copies, else a new bookmark.** `src/library/quote-edits.ts`, as the extension's "Save quote" does.
 * **Undo puts back what a quote changed, unless its note was edited since.** `quote-edits.ts:setTabNotes`.
 
-### Links and page copies
+### Links
 
 * **Link lookups wait until the address stops changing.** `src/library/link-preview.ts:DEBOUNCE_MS`. A late answer for an address that has since changed is dropped.
 * **With a server connected, the server reads a page.** `link-preview.ts:loadPreview`. The site sees the server, not this phone. Without one, the phone reads the page itself.
@@ -111,12 +111,6 @@ Status: accepted, 2026-11-23. Issue #442.
 * **A page larger than 3 MB is not worth downloading for a title.** `link-preview.ts:MAX_BYTES`.
 * **Only the start of a page is read for its title.** `src/library/page-title.ts:READ_LIMIT`, the same cut the server makes.
 * **The title is the share's title when there is one, else the page's own.** `page-title.ts:found`.
-* **Readable page copies are never synced.** `src/library/page-copies.ts`. They live in the same store as the library, for the regular library only.
-* **A copy is fetched through the server when it has `/v1/page-source`.** `page-copies.ts:fetchHtml`. Otherwise it is fetched from the site.
-* **The page cap is the server's.** `page-copies.ts:MAX_PAGE_BYTES`. A copy outlives its last link for a window, so a restored backup's Undo still has it.
-* **An empty library is more likely a failed load than an emptied one, so copies are kept.** `page-copies.ts:sweep`.
-* **The sweep runs a little after start.** `page-copies.ts:scheduleSweep`, `SWEEP_DELAY_MS`.
-* **A removed link's copy is kept in the trash.** `page-copies.ts`. The trash holds it, so the sweep only covers backups restored over the library.
 * **A missing server feature is read from the last status.** `src/library/server-features.ts`. Undefined means not connected, or not asked yet.
 * **Shared pages need the `shared-pages` feature.** `server-features.ts`, and the **Share › HTML page › Get a link** action.
 * **The shared-pages state is `ready`, `old`, `unknown` or `none`.** `src/library/shared-pages.ts`. `unknown` is shown while the server has not answered.

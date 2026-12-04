@@ -54,12 +54,8 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Words typed in the link field search the bookmarks, so a quote can go on a page saved before.** `save-quote.tsx:matches`.
 * **Shared text can be turned into a link instead, with Save link.** `save-quote.tsx:SaveQuoteForm`.
 
-### Copies, reader, sharing
+### Sharing
 
-* **Copies are never kept for the private library.** `src/screens/copy/copy-actions.ts`. The menu does not offer Keep a copy or Open copy there.
-* **The copy actions sit just above a link menu's first destructive action.** `copy-actions.ts`.
-* **A kept copy is drawn as text only, so nothing from the page can run.** `src/screens/copy/reader.tsx`. Blocks are drawn as `Text`.
-* **A kept copy never changes, so its position is a stable key.** `reader.tsx`, the body.
 * **Open in lists the browsers when the drawer opens, so one installed meanwhile shows up.** `src/screens/open-in.tsx`.
 * **Open all asks before opening many links, even for a column or session with one link.** `open-in.tsx:Request`.
 * **Locking the private library drops a request made in it, so its links cannot be opened after the lock.** `open-in.tsx:Request`. The request names the library it came from, and the regular one returns on lock.

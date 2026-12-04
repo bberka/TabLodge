@@ -40,7 +40,6 @@ const parts: FullBackupParts = {
 	preferences: {uiTheme: 'dark'},
 	snapshots: {version: 1, history: [{id: 's1'}, {id: 's2'}]},
 	trash: {version: 1, items: [{id: 't1'}]},
-	copies: [{v: 1, url: 'https://a.example/', blocks: []}],
 };
 
 test('a full backup round-trips through the ZIP', () => {
@@ -60,7 +59,6 @@ test('a full backup round-trips through the ZIP', () => {
 		bookmarks: 1,
 		snapshots: 2,
 		trash: 1,
-		copies: 1,
 		images: 0,
 	});
 	const read = readFullBackup(bytes);
@@ -70,14 +68,12 @@ test('a full backup round-trips through the ZIP', () => {
 	assert.deepEqual(read.preferences, parts.preferences);
 	assert.deepEqual(read.snapshots, parts.snapshots);
 	assert.deepEqual(read.trash, parts.trash);
-	assert.deepEqual(read.copies, parts.copies);
 });
 
-test('the ZIP holds exactly the seven files and the file name is dated', () => {
+test('the ZIP holds exactly the six files and the file name is dated', () => {
 	const {bytes} = buildFullBackup(parts, {appVersion: '1'});
 	const names = Object.keys(unzipSync(bytes)).toSorted();
 	assert.deepEqual(names, [
-		'copies.json',
 		'data.json',
 		'images.json',
 		'manifest.json',
@@ -89,6 +85,20 @@ test('the ZIP holds exactly the seven files and the file name is dated', () => {
 		fullBackupFilename('TabLodge', new Date(2026, 2, 4)),
 		'tablodge-full-2026-03-04.zip',
 	);
+});
+
+test('a copies.json left in an older ZIP is ignored on read', () => {
+	const bytes = zipSync({
+		'manifest.json': strToU8(
+			JSON.stringify({format: 'tablodge-full-backup', version: 1}),
+		),
+		'data.json': strToU8('{"groups":[]}'),
+		'copies.json': strToU8('[{"v":1,"url":"https://a.example/","blocks":[]}]'),
+	});
+	const read = readFullBackup(bytes);
+	assert.ok(read);
+	assert.equal('copies' in read, false);
+	assert.equal('copies' in read.counts, false);
 });
 
 test('files that are not a TabLodge full backup are not claimed', () => {
@@ -137,7 +147,6 @@ test('optional files may be missing', () => {
 	assert.ok(read);
 	assert.equal(read.preferences, undefined);
 	assert.equal(read.counts.snapshots, 0);
-	assert.deepEqual(read.copies, [], 'a backup from before copies has none');
 	assert.deepEqual(read.images, [], 'a backup from before images has none');
 	assert.deepEqual(read.imageFiles, {});
 	assert.equal(read.counts.images, 0);

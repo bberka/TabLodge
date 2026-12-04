@@ -75,8 +75,7 @@ Each reader below follows the tool's published exporter or API docs, and its `co
 
 ### Full-backup ZIP (`full-backup.ts`)
 
-* **The ZIP holds `manifest.json`, `data.json`, `preferences.json`, `snapshots.json`, `trash.json`, and `copies.json`.** The module builds and reads the archive. The worker validates the contents (`full-backup.ts:FILES`).
-* **Page copies are optional,** because backups made before copies existed have none (`full-backup.ts:FullBackupParts`).
+* **The ZIP holds `manifest.json`, `data.json`, `preferences.json`, `snapshots.json`, and `trash.json`.** The module builds and reads the archive. The worker validates the contents (`full-backup.ts:FILES`).
 * **Counts come from the data itself,** not from the manifest (`full-backup.ts:FullBackupCounts`).
 * **Everything goes to the worker in one message,** which Chromium caps near 64 MB. Unpacking is capped at 60 MB (`full-backup.ts:MAX_UNPACKED_BYTES`).
 * **A ZIP is recognized by its local file header** (`full-backup.ts:looksLikeZip`).

@@ -11,7 +11,7 @@ const entry = (name: string, licence: string): LicenceEntry => ({
 });
 
 const packages = [
-	entry('@mozilla/readability', 'Apache-2.0'),
+	entry('react', 'MIT'),
 	entry('linkedom', 'ISC'),
 	entry('androidx.core:core', 'Apache-2.0'),
 ];
@@ -20,7 +20,7 @@ test('the licence search matches every word against the name and licence', () =>
 	const names = (query: string) =>
 		searchLicences(packages, query).map(({name}) => name);
 	assert.equal(searchLicences(packages, '  ').length, 3);
-	assert.deepEqual(names('Readability'), ['@mozilla/readability']);
+	assert.deepEqual(names('react'), ['react']);
 	assert.deepEqual(names('apache androidx'), ['androidx.core:core']);
 	assert.deepEqual(names('gpl'), []);
 });

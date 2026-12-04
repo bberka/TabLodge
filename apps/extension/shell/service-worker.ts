@@ -136,15 +136,6 @@ import {
 import {tagFields, withTagEdits} from '../src/shared/bookmark-tags';
 import {canonicalJson, isRecord, hashText} from '../src/shared/library-values';
 import {
-	CAPTURE_GLOBAL,
-	COPY_BUDGET,
-	COPY_ERRORS,
-	COPY_INDEX_KEY,
-	copyLinkUrls,
-	createCopyStore,
-	parsePageCopy,
-} from '../src/shared/page-copy';
-import {
 	BOOKMARK_UNFILED_ID,
 	cleanColumnName,
 	columnNameTaken,
@@ -166,7 +157,7 @@ import {
 	captureImage,
 	type CapturedImage,
 } from '../src/app/image-capture-inject';
-import {showPageNote, takeCapturedCopy} from '../src/app/page-copy-inject';
+import {showPageNote} from '../src/app/page-note-inject';
 import {
 	defaultBookmarkColumnId,
 	LAST_BOOKMARK_COLUMN_KEY,
@@ -179,6 +170,7 @@ import {
 	THUMB_MAX_BYTES,
 	THUMB_MAX_SIDE,
 	createImageStore,
+	savedLinkUrls,
 } from '../src/shared/image-store';
 import {imageSaveNote, mediaSave} from '../src/shared/save-media';
 import {
@@ -7679,114 +7671,18 @@ async function getBackupData(
 		: {ok: false, error: 'That backup no longer exists.'};
 }
 
-const pageCopies = createCopyStore({
-	get: async (keys) => chrome.storage.local.get(keys),
-	set: async (items) => chrome.storage.local.set(items),
-	remove: async (keys) => chrome.storage.local.remove(keys),
-});
 const savedImages = createImageStore({
 	get: async (keys) => chrome.storage.local.get(keys),
 	set: async (items) => chrome.storage.local.set(items),
 	remove: async (keys) => chrome.storage.local.remove(keys),
 });
-const PRIVATE_COPY_ERROR = 'Copies are never kept from private windows.';
-let copySweep: Promise<void> | undefined;
+let imageSweep: Promise<void> | undefined;
 let sweepAgain = false;
 
-async function capturePage(tabId: number): Promise<unknown> {
-	await chrome.scripting.executeScript({
-		target: {tabId},
-		files: ['page-copy-capture.js'],
-	});
-	const [injected] = await chrome.scripting.executeScript({
-		target: {tabId},
-		func: takeCapturedCopy,
-		args: [CAPTURE_GLOBAL],
-	});
-	return injected?.result;
-}
-
-async function keepPageCopy(
-	tab: chrome.tabs.Tab | undefined,
-): Promise<ActionResult<'KEEP_PAGE_COPY'>> {
-	if (privateContext || tab?.incognito) {
-		return {ok: false, error: PRIVATE_COPY_ERROR};
-	}
-
-	const pageUrl = normalizeUrl(tab?.url);
-	if (!isInteger(tab?.id) || !pageUrl) {
-		return {ok: false, error: 'Open a regular web page to keep a copy of it.'};
-	}
-
-	let captured: unknown;
-	try {
-		captured = await capturePage(tab.id);
-	} catch {
-		return {
-			ok: false,
-			error: `${APP_NAME} could not read this page. Open it and choose Save offline copy from the ${APP_NAME} toolbar button or the page's right-click menu.`,
-		};
-	}
-
-	const store = await getStore();
-	const saved = copyLinkUrls(store, []);
-	const url =
-		[pageUrl, stripTrackingParameters(pageUrl)].find((candidate) =>
-			saved.has(candidate),
-		) ?? pageUrl;
-	const copy = parsePageCopy(
-		isRecord(captured) ? {...captured, url, savedAt: Date.now()} : undefined,
-	);
-	if (!copy) {
-		return {ok: false, error: COPY_ERRORS.empty};
-	}
-
-	const kept = await pageCopies.keep(copy);
-	if (!kept.ok) {
-		return {ok: false, error: kept.error};
-	}
-
-	if (saved.has(url)) {
-		return {ok: true, url, title: copy.title, bookmarked: false};
-	}
-
-	const added = await addBookmark({
-		url,
-		title: pageTitle(tab?.title, linkHost(url), store.settings.cleanTitles),
-	});
-	if (!added.ok) {
-		await pageCopies.remove(url);
-		return added;
-	}
-
-	return {ok: true, url, title: copy.title, bookmarked: true};
-}
-
-function deletePageCopy(
-	url: string,
-): Promise<ActionResult<'DELETE_PAGE_COPY'>> {
-	if (privateContext) {
-		return Promise.resolve({ok: true});
-	}
-
-	return mutate(async () => {
-		const entry = (await pageCopies.list()).find((item) => item.url === url);
-		if (!entry) {
-			return {ok: true};
-		}
-
-		return withUndo('Delete copy', [COPY_INDEX_KEY, entry.key], async () => {
-			await pageCopies.remove(url);
-			return {ok: true};
-		});
-	});
-}
-
-async function sweepPageCopies() {
+async function sweepSavedImages() {
 	if (
 		privateContext ||
-		((await pageCopies.list()).length === 0 &&
-			(await savedImages.list()).length === 0) ||
+		(await savedImages.list()).length === 0 ||
 		(await readUndo()).some((record) => !record.catchUp)
 	) {
 		return;
@@ -7798,8 +7694,7 @@ async function sweepPageCopies() {
 	}
 
 	const store = await getStore();
-	const live = copyLinkUrls(store, await readTrash());
-	await pageCopies.sweep(live);
+	const live = savedLinkUrls(store, await readTrash());
 	await savedImages.sweep(live);
 }
 
@@ -7816,42 +7711,19 @@ async function notePage(tabId: number, text: string, failed: boolean) {
 	}
 }
 
-async function keepPageCopyFromMenu(tab: chrome.tabs.Tab | undefined) {
-	const result = await keepPageCopy(tab).catch(
-		(error: unknown): ActionFailure => ({
-			ok: false,
-			error: errorMessage(error) || 'Could not keep a copy of this page.',
-		}),
-	);
-	const text = result.ok
-		? result.bookmarked
-			? `Copy kept. The page was not saved, so ${APP_NAME} bookmarked it.`
-			: 'Copy kept.'
-		: result.error;
-	if (isInteger(tab?.id) && (await notePage(tab.id, text, !result.ok))) {
-		return;
-	}
-
-	if (!result.ok) {
-		console.warn(result.error);
-	}
-
-	flashBadge(tab, result.ok);
-}
-
-function scheduleCopySweep() {
-	if (copySweep) {
+function scheduleImageSweep() {
+	if (imageSweep) {
 		sweepAgain = true;
 		return;
 	}
 
-	copySweep = (async () => {
+	imageSweep = (async () => {
 		do {
 			sweepAgain = false;
-			await mutate(() => trashMutate(sweepPageCopies)).catch(() => undefined);
+			await mutate(() => trashMutate(sweepSavedImages)).catch(() => undefined);
 		} while (sweepAgain);
 	})().finally(() => {
-		copySweep = undefined;
+		imageSweep = undefined;
 	});
 }
 
@@ -7869,28 +7741,10 @@ if (!privateContext) {
 					key.startsWith(BOOKMARKS_KEY_PREFIX),
 			)
 		) {
-			scheduleCopySweep();
+			scheduleImageSweep();
 		}
 	});
-	scheduleCopySweep();
-}
-
-async function addPageCopies(values: unknown): Promise<number> {
-	if (privateContext || !Array.isArray(values)) {
-		return 0;
-	}
-
-	const saved = copyLinkUrls(await getStore(), []);
-	const have = new Set((await pageCopies.list()).map((item) => item.url));
-	return pageCopies.restore(
-		values.filter(
-			(value: unknown) =>
-				isRecord(value) &&
-				typeof value.url === 'string' &&
-				saved.has(value.url) &&
-				!have.has(value.url),
-		),
-	);
+	scheduleImageSweep();
 }
 
 async function captureTabImage(
@@ -8023,7 +7877,7 @@ async function addSavedImages(values: unknown): Promise<number> {
 		return 0;
 	}
 
-	const saved = copyLinkUrls(await getStore(), await readTrash());
+	const saved = savedLinkUrls(await getStore(), await readTrash());
 	const known = new Map(
 		(await savedImages.list()).map((item) => [item.url, item.held > 0]),
 	);
@@ -8047,20 +7901,6 @@ async function addSavedImages(values: unknown): Promise<number> {
 	const before = (await savedImages.list()).length;
 	await savedImages.applySynced(thumbs, []);
 	return kept + (await savedImages.list()).length - before;
-}
-
-async function getPageCopies(): Promise<ActionResult<'GET_PAGE_COPIES'>> {
-	if (privateContext) {
-		return {ok: true, urls: [], size: 0, budget: COPY_BUDGET};
-	}
-
-	const items = await pageCopies.list();
-	return {
-		ok: true,
-		urls: items.map((item) => item.url),
-		size: items.reduce((sum, item) => sum + item.size, 0),
-		budget: COPY_BUDGET,
-	};
 }
 
 const UI_THEME_KEY = 'uiTheme';
@@ -8092,7 +7932,6 @@ async function getFullBackup(): Promise<ActionResult<'GET_FULL_BACKUP'>> {
 		},
 		snapshots: {version: 1, history: await readSnapshotHistory()},
 		trash: {version: 1, items: await readTrash()},
-		copies: privateContext ? [] : await pageCopies.all(),
 		images: privateContext ? [] : await savedImages.thumbs(),
 	};
 }
@@ -8273,10 +8112,6 @@ async function applyFullBackup(
 	await writeStore(restored);
 	await writeSnapshotHistory(history);
 	await writeTrash(items);
-	const copies =
-		!privateContext && Array.isArray(input.copies)
-			? await pageCopies.restore(input.copies)
-			: 0;
 	if (isRecord(input.preferences)) {
 		await library.set({
 			[UI_THEME_KEY]: asTheme(input.preferences[UI_THEME_KEY]),
@@ -8290,7 +8125,6 @@ async function applyFullBackup(
 		bookmarks: restored.bookmarks.length,
 		snapshots: history.length,
 		trash: items.length,
-		copies,
 	};
 }
 
@@ -11449,33 +11283,6 @@ async function handleMessage(
 			return restoreFullBackup(message);
 		}
 
-		case 'KEEP_PAGE_COPY': {
-			return keepPageCopy(
-				await chrome.tabs.get(message.tabId).catch(() => undefined),
-			);
-		}
-
-		case 'GET_PAGE_COPIES': {
-			return getPageCopies();
-		}
-
-		case 'GET_PAGE_COPY': {
-			return {
-				ok: true,
-				copy: privateContext
-					? null
-					: ((await pageCopies.read(String(message.url))) ?? null),
-			};
-		}
-
-		case 'DELETE_PAGE_COPY': {
-			return deletePageCopy(String(message.url));
-		}
-
-		case 'ADD_PAGE_COPIES': {
-			return {ok: true, copies: await addPageCopies(message.copies)};
-		}
-
 		case 'GET_SAVED_IMAGES': {
 			return getSavedImages();
 		}
@@ -12829,11 +12636,6 @@ function handleContextMenuClick(info: MenuClickData, tab?: chrome.tabs.Tab) {
 			},
 			id !== MENU.pageBookmarkNew,
 		);
-		return;
-	}
-
-	if (id === MENU.pageKeepCopy) {
-		void keepPageCopyFromMenu(tab);
 		return;
 	}
 

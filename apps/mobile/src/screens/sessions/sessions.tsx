@@ -44,8 +44,6 @@ import {SearchTipsSheet} from '../search-tips';
 import {resultCount} from '../../library/search-count';
 import {useSettledText} from '../../ui/search-count';
 import {Empty, Header, IconButton} from '../../ui/widgets';
-import {copyActions, withCopyActions} from '../copy/copy-actions';
-import {useCopyUrls} from '../../library/page-copies';
 import {canSendToPrivate} from '../../private/send-to-private';
 import {usePrivateState} from '../../private/private-library';
 import {useSharedPagesAction} from '../settings/shared-pages-settings';
@@ -87,7 +85,6 @@ export function SessionsScreen({
 	const links = useLinkSettings();
 	const view = useView();
 	const privateState = usePrivateState();
-	const copyUrls = useCopyUrls();
 	const {connected} = useSyncStatus();
 	const {refreshing, refresh} = useRefresh();
 	const [picked, setPicked] = useState(ALL_SESSIONS_ID);
@@ -256,20 +253,13 @@ export function SessionsScreen({
 	);
 	const tabActions =
 		tabMenuSession && tabMenuTab
-			? withCopyActions(
-					tabMenuActions(tabMenuSession, tabMenuTab, {
-						colors,
-						links,
-						edit: setEditingTab,
-						bookmark: setBookmarking,
-						canSendToPrivate: canSendToPrivate(view, privateState),
-					}),
-					copyActions(tabMenuTab.url, {
-						colors,
-						hasCopy: copyUrls.has(tabMenuTab.url),
-						isPrivate: view === 'private',
-					}),
-				)
+			? tabMenuActions(tabMenuSession, tabMenuTab, {
+					colors,
+					links,
+					edit: setEditingTab,
+					bookmark: setBookmarking,
+					canSendToPrivate: canSendToPrivate(view, privateState),
+				})
 			: [];
 	const toggle = useCallback((id: string) => {
 		setFlipped((current) => {

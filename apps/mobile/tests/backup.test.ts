@@ -20,7 +20,6 @@ import {createLibraryCore} from '../src/library/library-core';
 import {addSession} from '../src/library/session-edits';
 import {emptyStore} from '../src/library/store-shape';
 import {buildBackup, readBackup} from '../src/transfer/backup';
-import type {PageCopy} from '../../extension/src/shared/page-copy';
 import {
 	dropSafetyCopy,
 	keepSafetyCopy,
@@ -115,7 +114,6 @@ describe('a backup the phone makes, read by the extension', () => {
 			bookmarks: 5,
 			snapshots: 0,
 			trash: 0,
-			copies: 0,
 			images: 0,
 		});
 		assert.equal(contents.snapshots, null);
@@ -222,29 +220,6 @@ describe('a backup the phone makes, read by the extension', () => {
 		assert.match(file.filename, /^tablodge-private-full-/);
 	});
 
-	test('page copies travel in the ZIP and come back for checking on restore', async () => {
-		const copy: PageCopy = {
-			v: 1,
-			url: 'https://a.example/',
-			title: 'A',
-			savedAt: 1,
-			blocks: [{type: 'paragraph', text: 'Kept'}],
-		};
-		const file = await buildBackup(
-			phoneLibrary(1, 1, 1),
-			'TabLodge',
-			undefined,
-			'regular',
-			[copy],
-		);
-		const contents = readFullBackup(file.bytes)!;
-		assert.deepEqual(contents.copies, [copy]);
-		const restored = await readBackup(file.bytes);
-		assert.ok(restored.ok);
-		assert.deepEqual(restored.copies, [copy]);
-		assert.equal(restored.counts.copies, 1);
-	});
-
 	test('thumbnails travel in the ZIP, and an extension backup gives the phone thumbnails without the picture files', async () => {
 		const {data, ...thumb} = picture();
 		const file = await buildBackup(
@@ -252,7 +227,6 @@ describe('a backup the phone makes, read by the extension', () => {
 			'TabLodge',
 			undefined,
 			'regular',
-			[],
 			[thumb as SavedThumb],
 		);
 		const own = await readBackup(file.bytes);

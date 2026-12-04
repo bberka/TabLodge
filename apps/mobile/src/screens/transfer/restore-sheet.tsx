@@ -20,7 +20,6 @@ import {showSnack} from '../../ui/snackbar';
 import {useColors} from '../../ui/theme';
 import {Button, Field} from '../../ui/widgets';
 import {useView} from '../../library/view';
-import {restoreCopies} from '../../library/page-copies';
 
 export type RestoreSource = {name: string; bytes: Uint8Array};
 
@@ -115,7 +114,6 @@ function RestoreForm({
 								return;
 							}
 
-							await restoreCopies(read.copies);
 							await restoreImageThumbs(read.images);
 						},
 					});
@@ -126,7 +124,7 @@ function RestoreForm({
 
 					const message =
 						outcome.status === 'partial'
-							? `Backup partly restored; some offline copies or images could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
+							? `Backup partly restored; some images could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
 							: 'Backup restored';
 					showSnack(message, {
 						label: 'Undo',
@@ -206,9 +204,6 @@ function RestoreForm({
 						{plural(result.counts.folders, 'folder')}. This phone holds{' '}
 						{plural(store.groups.length, 'session')} and{' '}
 						{plural(store.bookmarks.length, 'bookmark')} now.
-						{view === 'regular' && result.counts.copies > 0
-							? ` Its page copies (${result.counts.copies}) come back with it.`
-							: ''}
 					</Text>
 					{result.skipped > 0 && (
 						<Text style={{color: colors.warn}}>

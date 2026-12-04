@@ -38,7 +38,6 @@ import {openLink} from '../../platform/open-links';
 import {useColors} from '../../ui/theme';
 import {shareGroupsOf} from '../../transfer/transfer';
 import {Button, Chips, Field} from '../../ui/widgets';
-import {allCopies} from '../../library/page-copies';
 import {
 	SharedPageRows,
 	useSharedPageList,
@@ -217,7 +216,6 @@ export function ShareSheet({
 					APP_NAME,
 					password,
 					view,
-					view === 'regular' ? await allCopies() : [],
 					view === 'regular' ? await allImageThumbs() : [],
 				);
 				await shareBinaryFile(file.filename, file.mime, file.bytes);

@@ -13,7 +13,6 @@ import {
 import {isRecord} from '../../../extension/src/shared/library-values';
 import {normalizeStore} from '../../../extension/src/shared/library-normalize';
 import type {Store} from '../../../extension/src/shared/types';
-import type {PageCopy} from '../../../extension/src/shared/page-copy';
 import type {SavedThumb} from '../../../extension/src/shared/image-store';
 import {unwrapKey, wrapKey} from '../../modules/tablodge-crypto';
 import {backupPreferences} from '../settings/preferences';
@@ -62,7 +61,6 @@ export async function buildBackup(
 	appName: string,
 	password?: string,
 	library: 'regular' | 'private' = 'regular',
-	copies: readonly PageCopy[] = [],
 	images: readonly SavedThumb[] = [],
 ): Promise<BackupFile> {
 	const now = new Date();
@@ -76,7 +74,6 @@ export async function buildBackup(
 			preferences: null,
 			snapshots: null,
 			trash: null,
-			copies,
 			images,
 		},
 		{appVersion: Constants.expoConfig?.version ?? '', now},
@@ -104,7 +101,6 @@ export type BackupRead =
 			phoneSettings: unknown;
 			createdAt: string;
 			counts: FullBackupCounts;
-			copies: unknown[];
 			images: unknown[];
 			skipped: number;
 	  }
@@ -170,10 +166,8 @@ export async function readBackup(
 			createdAt: contents.manifest.createdAt,
 			counts: {
 				...counts,
-				copies: contents.counts.copies,
 				images: contents.counts.images,
 			},
-			copies: Array.isArray(contents.copies) ? contents.copies : [],
 			images: backupImages(contents),
 			skipped: lostIn(contents.counts, counts),
 		};

@@ -1,5 +1,7 @@
-import {IMAGE_DELETED} from '../../../extension/src/shared/image-store';
-import {copyLinkUrls} from '../../../extension/src/shared/page-copy';
+import {
+	IMAGE_DELETED,
+	savedLinkUrls,
+} from '../../../extension/src/shared/image-store';
 import {isRecord} from '../../../extension/src/shared/library-values';
 import {showSnack} from '../ui/snackbar';
 import {
@@ -25,7 +27,7 @@ const pendingUrls = new Set<string>();
 
 async function liveUrls(): Promise<Set<string>> {
 	const library = getLibrary();
-	const live = copyLinkUrls(
+	const live = savedLinkUrls(
 		library,
 		await readTrash('regular', library.settings.trashRetentionDays),
 	);

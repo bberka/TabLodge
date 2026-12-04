@@ -26,7 +26,6 @@ export const MENU = {
 	pageBookmarkNew: 'tablodge-page-bookmark-new',
 	pageSend: 'tablodge-page-send',
 	pageSendNew: 'tablodge-page-send-new',
-	pageKeepCopy: 'tablodge-page-keep-copy',
 	selectionRoot: 'tablodge-selection-root',
 	selectionSearch: 'tablodge-selection-search',
 	selectionQuote: 'tablodge-selection-quote',
@@ -325,12 +324,6 @@ export function contextMenuPlan(
 				id: MENU.pageSendNew,
 				title: 'New session',
 				parentId: MENU.pageSend,
-				...page,
-			},
-			{
-				id: MENU.pageKeepCopy,
-				title: 'Save offline copy',
-				parentId: MENU.pageRoot,
 				...page,
 			},
 			{

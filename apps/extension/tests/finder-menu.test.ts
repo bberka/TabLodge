@@ -58,22 +58,6 @@ test('an open tab can be switched to or closed', () => {
 	assert.deepEqual(ids('tab', true), ['switch', 'close-tab']);
 });
 
-test('a link with a page copy on this device can open the copy', () => {
-	const link = {...item('bookmark'), url: 'https://example.com/'};
-	const copies = new Set(['https://example.com/']);
-	assert.ok(
-		itemActions(link, {standalone: false, copies}).some(
-			(action) => action.id === 'open-copy',
-		),
-	);
-	assert.ok(
-		itemActions(
-			{...link, url: 'https://other.example/'},
-			{standalone: false, copies},
-		).every((action) => action.id !== 'open-copy'),
-	);
-});
-
 test('← leaves the actions menu only from the start of the filter', () => {
 	const left = {
 		key: 'ArrowLeft',

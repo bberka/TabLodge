@@ -112,7 +112,6 @@ import {BookmarkViewMenu} from './bookmark-view-menu';
 import {TagChips, TagsField} from './bookmark-tags';
 import {ACTION_ICONS} from './action-icons';
 import {openArchivedCopy} from './archive-link';
-import {openPageCopy, usePageCopyUrls} from './page-copies';
 import {deleteSavedImage, openSavedImage, useSavedImages} from './saved-images';
 import {
 	SEND_TO_PRIVATE_LABEL,
@@ -2141,7 +2140,6 @@ function NewTab() {
 	const commandHandlersRef = useRef<CommandHandlers>(undefined!);
 	commandHandlersRef.current = {
 		'save-window': () => void saveWindow(),
-		'keep-copy': undefined,
 		'new-bookmark': () => openBookmarkEditor(),
 		'new-column': () => openColumnEditor(),
 		'new-folder': () => emitFinderEvent({type: 'new-folder'}),
@@ -4296,7 +4294,6 @@ const BookmarkCard = memo(
 		compact = false,
 	}: BookmarkCardProps) => {
 		const [menuOpen, setMenuOpen] = useState(false);
-		const copyUrls = usePageCopyUrls();
 		const savedImage = useSavedImages().get(bookmark.url);
 		const sendState = useSendToPrivate();
 		const act = (action: BookmarkAction) => () => {
@@ -4340,13 +4337,6 @@ const BookmarkCard = memo(
 			icon: ACTION_ICONS.archiveCopy,
 			onSelect: () => void openArchivedCopy(bookmark.url, urlSettings),
 		};
-		const pageCopy: MenuAction = {
-			id: 'page-copy',
-			label: 'Open copy',
-			icon: ACTION_ICONS.pageCopy,
-			hidden: !copyUrls.has(bookmark.url),
-			onSelect: () => void openPageCopy(bookmark.url),
-		};
 		const openImage: MenuAction = {
 			id: 'open-image',
 			label: 'Open image',
@@ -4375,7 +4365,6 @@ const BookmarkCard = memo(
 			{type: 'separator'},
 			copy,
 			archiveCopy,
-			pageCopy,
 			openImage,
 			imageRemoval,
 			{type: 'separator'},

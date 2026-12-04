@@ -1,13 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the worker project has no DOM types, and these functions run in a page
 /// <reference lib="dom" />
 
-export function takeCapturedCopy(name: string): unknown {
-	const scope = globalThis as Record<string, unknown>;
-	const value = scope[name];
-	Reflect.deleteProperty(scope, name);
-	return value;
-}
-
 export function showPageNote(message: string, isError: boolean): void {
 	const id = 'tablodge-page-note';
 	document.querySelector(`#${id}`)?.remove();

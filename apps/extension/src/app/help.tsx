@@ -372,12 +372,6 @@ function Help() {
 						'save image picture photo keep original file right-click menu thumbnail open image viewer download delete image expire signed address storage full limit 10 MB 100 MB sync thumbnail backup zip android other device',
 				},
 				{
-					title: 'Save offline copy of a page',
-					body: `Save offline copy saves the readable text of the open page on this device, so you can still read it after the page changes or disappears. Choose it from the toolbar popup, the page’s right-click menu (under ${PROJECT.name}), or a saved link’s menu in the side panel when that link is the open tab and ${PROJECT.name} may read it, which it can after you use the toolbar button or the right-click menu on that tab. A page that is not saved yet is bookmarked to hold the copy. Open copy in a bookmark’s or saved tab’s menu shows it in a reader with the date it was kept and the original link; Delete copy there removes it at once and keeps the link; Undo in the toast brings it back. A copy is text only, never shown as the page’s own HTML, and stays on this device: it does not sync. It goes to the trash with its link and is deleted when the trash is emptied. Each copy holds up to 1 MB of text and the device up to 25 MB of copies; when either is full, ${PROJECT.name} says so. Copies are never kept from private windows. Open in Internet Archive is the other choice for a page that is gone: it needs no copy, but only works for pages the Archive captured, and not for pages behind a sign-in. The Android app keeps copies of any saved link the same way, from the link’s menu.`,
-					searchText:
-						'keep a copy page copy save offline read later reader readable text article archive link rot dead link gone deleted open copy delete copy storage full limit 25 MB internet archive wayback',
-				},
-				{
 					title: 'Bookmark quick actions',
 					body: 'By default, each bookmark has a quick action button to open it in a new tab. In Settings › Bookmark board, choose up to three actions, such as Open in a private window (Chrome and Brave only, off by default) for buttons beside each bookmark’s menu. Selected actions appear first in the picker, and Move up or Move down changes their order on the bookmark. Remove them all to hide the buttons. Delete moves the bookmark to the trash and offers Undo in a toast.',
 					searchText:
@@ -639,9 +633,9 @@ function Help() {
 				{
 					title: 'On a page',
 					gesture: {label: 'Right-click the page', icon: MousePointerClick},
-					body: 'Bookmark the current page, send this tab to one of your ten most recent sessions or to a new session, keep a readable copy of the page, or save the selected tabs, this window, or the tabs in all windows.',
+					body: 'Bookmark the current page, send this tab to one of your ten most recent sessions or to a new session, or save the selected tabs, this window, or the tabs in all windows.',
 					searchText:
-						'right-click page bookmark current tab send tab to session recent new session keep a copy whole window selected tabs all windows save',
+						'right-click page bookmark current tab send tab to session recent new session whole window selected tabs all windows save',
 				},
 				{
 					title: 'On selected text',
@@ -774,14 +768,13 @@ function Help() {
 							instead. A restore that moves the session to the trash offers Undo
 							in a toast. Type the name of a Settings section, such as Sync or
 							Recovery &amp; backups, to open Settings there. Commands include
-							Sync now, Back up now, Share bookmarks, Trash bin, and Save
-							offline copy of this page (from the palette over a page). The
-							palette lists the same commands everywhere; one that needs the
-							dashboard opens it.
+							Sync now, Back up now, Share bookmarks, Trash bin, and Save this
+							window. The palette lists the same commands everywhere; one that
+							needs the dashboard opens it.
 						</>
 					),
 					searchText:
-						'dashboard ctrl command cmd meta k f find slash / search bookmarks sessions open tabs commands web palette recent sessions restore reveal shift enter settings section sync now back up backup share trash keep a copy',
+						'dashboard ctrl command cmd meta k f find slash / search bookmarks sessions open tabs commands web palette recent sessions restore reveal shift enter settings section sync now back up backup share trash',
 				},
 				{
 					title: 'Open the palette from any page',
@@ -830,14 +823,14 @@ function Help() {
 							(or right-click it) to see its other actions: restore a session
 							here or in a new window, reveal it on the dashboard, open a link
 							in a new tab, a new window, or a private window (not in Firefox),
-							copy a link, open its page copy, switch to a tab, or close it.
-							Type to filter the actions. Press <Key>←</Key> (at the start of
-							the filter), <Key>Esc</Key>, or <Key>Backspace</Key> (with the
-							filter empty) to go back to the results.
+							copy a link, switch to a tab, or close it. Type to filter the
+							actions. Press <Key>←</Key> (at the start of the filter),{' '}
+							<Key>Esc</Key>, or <Key>Backspace</Key> (with the filter empty) to
+							go back to the results.
 						</>
 					),
 					searchText:
-						'more actions sub menu submenu right arrow left arrow context menu restore here new window reveal open private window incognito copy link page copy switch close tab filter back escape backspace breadcrumb palette',
+						'more actions sub menu submenu right arrow left arrow context menu restore here new window reveal open private window incognito copy link switch close tab filter back escape backspace breadcrumb palette',
 				},
 				{
 					title: 'Search from the address bar',

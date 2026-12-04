@@ -82,9 +82,7 @@ import {
 } from '../../ui/floating-actions';
 import {Button, Chips, Empty, Header, IconButton} from '../../ui/widgets';
 import {openShare} from '../transfer/transfer-sheets';
-import {copyActions} from '../copy/copy-actions';
 import {linkOpenActions, openIn} from '../open-in';
-import {useCopyUrls} from '../../library/page-copies';
 import {sharedPageSource} from '../../../../extension/src/shared/sync/shared-pages-client';
 import {useSharedPagesAction} from '../settings/shared-pages-settings';
 import {SortSheet} from './sort-sheet';
@@ -126,7 +124,6 @@ export function BookmarksScreen({
 	const selection = useSelection();
 	const view = useView();
 	const sendable = canSendToPrivate(view, usePrivateState());
-	const copyUrls = useCopyUrls();
 	const imageThumbs = useImageThumbs();
 	const {connected} = useSyncStatus();
 	const links = useLinkSettings();
@@ -319,11 +316,6 @@ export function BookmarksScreen({
 						});
 					},
 				},
-				...copyActions(rowMenuBookmark.url, {
-					colors,
-					hasCopy: copyUrls.has(rowMenuBookmark.url),
-					isPrivate: view === 'private',
-				}),
 				...(view === 'regular' && imageThumbs.has(rowMenuBookmark.url)
 					? [
 							{

@@ -22,7 +22,6 @@ export type FullBackupParts = {
 	preferences: unknown;
 	snapshots: unknown;
 	trash: unknown;
-	copies?: unknown;
 	images?: unknown;
 	imageFiles?: Readonly<Record<string, Uint8Array>>;
 };
@@ -35,7 +34,6 @@ export type FullBackupCounts = {
 	bookmarks: number;
 	snapshots: number;
 	trash: number;
-	copies: number;
 	images: number;
 };
 
@@ -60,7 +58,6 @@ const FILES = {
 	preferences: 'preferences.json',
 	snapshots: 'snapshots.json',
 	trash: 'trash.json',
-	copies: 'copies.json',
 	images: 'images.json',
 } as const;
 const IMAGE_FILE = /^images\/[\w-]+\.(?:jpg|png|gif|webp|avif)$/;
@@ -100,7 +97,6 @@ export function countFullBackup(parts: FullBackupParts): FullBackupCounts {
 			? lengthOf(parts.snapshots.history)
 			: 0,
 		trash: isRecord(parts.trash) ? lengthOf(parts.trash.items) : 0,
-		copies: lengthOf(parts.copies),
 		images: lengthOf(parts.images),
 	};
 }
@@ -160,7 +156,6 @@ export function buildFullBackup(
 			[FILES.preferences]: json(parts.preferences),
 			[FILES.snapshots]: json(parts.snapshots),
 			[FILES.trash]: json(parts.trash),
-			[FILES.copies]: json(parts.copies ?? []),
 			[FILES.images]: json(parts.images ?? []),
 			...Object.fromEntries(
 				Object.entries(parts.imageFiles ?? {})
@@ -262,7 +257,6 @@ export function readFullBackup(
 		preferences: parseEntry(files, FILES.preferences),
 		snapshots: parseEntry(files, FILES.snapshots),
 		trash: parseEntry(files, FILES.trash),
-		copies: parseEntry(files, FILES.copies) ?? [],
 		images: parseEntry(files, FILES.images) ?? [],
 		imageFiles: Object.fromEntries(
 			Object.entries(files).filter(([name]) => IMAGE_FILE.test(name)),

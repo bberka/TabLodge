@@ -140,11 +140,6 @@ Status: accepted, 2026-11-25. Issue #442.
 * **An older version can leave a key and switch behind.** No sync server means no client (`service-worker.test.ts:harness`).
 * **Four code points can normalize to two.** A key an older version wrapped with them still works (`service-worker.test.ts:createSyncKey`).
 
-### Page copies
-
-* **Injected functions are text.** Chrome sends them as text, which a method shorthand does not survive (`service-worker.test.ts:executeScriptCalls`).
-* **The startup sweep keeps a saved copy.** A copy filling the budget belongs to a saved bookmark (`service-worker.test.ts:state`).
-
 ### Sources
 
 * **Access is per browser.** The site stays on here, so other browsers keep it (`service-worker.test.ts:deepEqual`).

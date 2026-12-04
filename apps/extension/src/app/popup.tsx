@@ -25,7 +25,6 @@ import {
 	ListPlus,
 	AppWindow,
 	CopyMinus,
-	FileDown,
 	Download,
 	X,
 } from 'lucide-react';
@@ -93,7 +92,6 @@ import type {BookmarkColumnDraft} from './bookmark-column-picker';
 import {PrivateLockGate} from './private-lock-ui';
 import {NotesField} from './notes-field';
 import {type TagEdit, TagsField} from './bookmark-tags';
-import {keptCopyMessage, openPageCopy} from './page-copies';
 import {cn} from '@/lib/utils';
 
 const loadColumnPicker = async () => import('./bookmark-column-picker');
@@ -353,36 +351,6 @@ function Popup() {
 			active = false;
 		};
 	}, []);
-
-	async function keepCopy() {
-		setBusy('copy-current');
-		try {
-			const [tab] = await chrome.tabs.query({
-				active: true,
-				lastFocusedWindow: true,
-			});
-			if (tab?.id === undefined || !webUrl(tab.url)) {
-				showStatus('Open a regular web page to keep a copy of it.', true);
-				return;
-			}
-
-			const result = await send('KEEP_PAGE_COPY', {tabId: tab.id});
-			showStatus(keptCopyMessage(result), !result.ok, {
-				toast: true,
-				...(result.ok && {
-					action: {
-						label: 'Open copy',
-						async onClick() {
-							await openPageCopy(result.url);
-							window.close();
-						},
-					},
-				}),
-			});
-		} finally {
-			setBusy('');
-		}
-	}
 
 	async function startBookmark() {
 		setBusy('bookmark-current');
@@ -853,24 +821,6 @@ function Popup() {
 						)}{' '}
 						Add this page to a session
 					</Button>
-					{!privateWindow && (
-						<Button
-							size="sm"
-							className="w-full justify-start gap-3 px-3"
-							variant="outline"
-							disabled={busy !== '' || !pageSavable}
-							title={pageSavable ? undefined : 'This page cannot be saved'}
-							aria-describedby={pageSavable ? undefined : 'page-unsavable'}
-							onClick={() => void keepCopy()}
-						>
-							{busy === 'copy-current' ? (
-								<LoaderCircle className="h-4 w-4 animate-spin" />
-							) : (
-								<FileDown className="h-4 w-4" />
-							)}{' '}
-							Save offline copy
-						</Button>
-					)}
 					{!state?.settings?.includePinnedTabs && (
 						<div className="flex min-h-8 items-center justify-between gap-3 rounded-md border border-dashed border-border px-3">
 							<Label

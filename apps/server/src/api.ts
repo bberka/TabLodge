@@ -29,7 +29,6 @@ import {version as SERVER_VERSION} from '../package.json';
 import {LIVE_PATH} from './live';
 import {
 	fetchIcon,
-	fetchPage,
 	fetchPreview,
 	type Preview,
 	type PreviewDeps,
@@ -86,7 +85,6 @@ const FEATURES = [
 	'trash',
 	'notes',
 	'tags',
-	'page-source',
 	'sources',
 	'settings',
 	'thumbs',
@@ -155,7 +153,7 @@ export function createApi(options: ApiOptions) {
 
 	let rateWindow = {start: 0, count: 0};
 	app.use('/v1/*', async (c, next) => {
-		if (['/v1/icon', '/v1/preview', '/v1/page-source'].includes(c.req.path)) {
+		if (['/v1/icon', '/v1/preview'].includes(c.req.path)) {
 			return next();
 		}
 
@@ -205,7 +203,6 @@ export function createApi(options: ApiOptions) {
 
 	app.use('/v1/icon', previewLimit);
 	app.use('/v1/preview', previewLimit);
-	app.use('/v1/page-source', previewLimit);
 
 	app.get('/v1/icon', async (c) => {
 		const host = (c.req.query('host') ?? '').toLowerCase();
@@ -255,21 +252,6 @@ export function createApi(options: ApiOptions) {
 
 		c.header('Cache-Control', 'private, max-age=86400');
 		return c.json(preview);
-	});
-
-	app.get('/v1/page-source', async (c) => {
-		const url = c.req.query('url') ?? '';
-		if (url.length === 0 || url.length > 2048) {
-			return c.json(problem('bad_url'), 400);
-		}
-
-		const page = await fetchPage(url, options.preview);
-		if (!page) {
-			return c.json(problem('no_page'), 404);
-		}
-
-		c.header('Cache-Control', 'no-store');
-		return c.json(page);
 	});
 
 	app.get('/v1/status', (c) => {

@@ -2048,9 +2048,9 @@ function Options() {
 			<footer className="mt-6 border-t border-border pt-4 text-xs leading-[1.6667] text-muted-foreground lg:col-start-2">
 				<p>
 					{PROJECT.name} reads tab details to save sessions and check for
-					duplicates. It reads a page only when you choose Save offline copy for
-					it, or when you save on a site you added in Sources. Your library is
-					stored in this browser’s local extension storage.
+					duplicates. It reads a page only when you save on a site you added in
+					Sources. Your library is stored in this browser’s local extension
+					storage.
 				</p>
 				<nav
 					aria-label={`About ${PROJECT.name}`}

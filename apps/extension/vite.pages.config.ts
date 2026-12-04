@@ -21,7 +21,6 @@ const appEntries: Record<string, string> = {
 	'name-session.html': '../src/app/name-session.tsx',
 	'add-bookmark.html': '../src/app/add-bookmark.tsx',
 	'palette.html': '../src/app/palette.tsx',
-	'reader.html': '../src/app/reader.tsx',
 	'image.html': '../src/app/image-viewer.tsx',
 };
 

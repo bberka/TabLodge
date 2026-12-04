@@ -1,6 +1,8 @@
 import {cleanText, normalizeUrl} from './library-normalize';
 import {hashText, isRecord} from './library-values';
 import {fromBase64, toBase64} from './private-lock';
+import {trashedUrls, type TrashEntry} from './trash';
+import type {Bookmark, Session} from './types';
 
 export const IMAGE_TYPES = [
 	'image/jpeg',
@@ -526,4 +528,16 @@ export function createImageStore(
 				return kept;
 			}),
 	};
+}
+
+export function savedLinkUrls(
+	library: {groups: readonly Session[]; bookmarks: readonly Bookmark[]},
+	trash: readonly TrashEntry[],
+): Set<string> {
+	return new Set([
+		...library.bookmarks.map((bookmark) => bookmark.url),
+		...library.groups.flatMap((group) => group.tabs.map((tab) => tab.url)),
+		...trashedUrls(trash, 'sessions'),
+		...trashedUrls(trash, 'bookmarks'),
+	]);
 }

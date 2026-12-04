@@ -117,8 +117,6 @@ const DATA_KEYS = new Set([
 	'tablodge.backups',
 	'tablodge.trash',
 	'tablodge.undo',
-	'tablodge.copies',
-	'tablodge.copy.',
 	'tablodge.images',
 	'tablodge.image.',
 	'tablodge.thumb.',

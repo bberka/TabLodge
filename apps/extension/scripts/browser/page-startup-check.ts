@@ -118,7 +118,6 @@ try {
 		'name-session',
 		'add-bookmark',
 		'palette',
-		'reader',
 		'image',
 	]) {
 		const page = pageName === 'newtab' ? dashboard : await context.newPage();
@@ -171,7 +170,7 @@ try {
 			}
 		}
 
-		if (pageName !== 'help' && pageName !== 'reader' && pageName !== 'image') {
+		if (pageName !== 'help' && pageName !== 'image') {
 			await page
 				.locator('html[data-startup-pending="0"]')
 				.waitFor({state: 'attached'});
