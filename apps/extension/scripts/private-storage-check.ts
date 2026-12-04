@@ -741,16 +741,45 @@ async function runLockChecks(
 		privatePage.locator('body'),
 		'lock-screen-wrong-credential',
 	);
-	await privatePage
-		.getByRole('button', {name: 'Forgot it? Erase private data'})
-		.click();
-	const eraseDialog = privatePage.getByRole('dialog', {
+	assert.equal(
+		await privatePage.getByRole('button', {name: /Erase private data/}).count(),
+		0,
+		'the lock screen does not show an erase button',
+	);
+	await normal.goto(
+		`chrome-extension://${id}/options.html#settings-private-windows`,
+	);
+	const regularErase = normal.getByRole('button', {name: 'Erase private data'});
+	await regularErase.waitFor();
+	for (const theme of ['light', 'dark'] as const) {
+		await normal
+			.getByRole('radio', {
+				name: theme === 'light' ? 'Light' : 'Dark',
+				exact: true,
+			})
+			.click();
+		await captureEvidence(
+			normal,
+			normal.locator('[data-private-lock-settings]'),
+			`lock-settings-regular-${theme}`,
+		);
+		assert.deepEqual(await axeViolations(normal, axeSource), []);
+	}
+
+	await regularErase.focus();
+	await normal.keyboard.press('Enter');
+	const eraseDialog = normal.getByRole('dialog', {
 		name: 'Erase private data',
 	});
 	await eraseDialog.waitFor();
-	await captureEvidence(privatePage, eraseDialog, 'lock-erase-dialog');
-	await privatePage.keyboard.press('Escape');
+	await captureEvidence(normal, eraseDialog, 'lock-erase-dialog');
+	await normal.keyboard.press('Escape');
 	await eraseDialog.waitFor({state: 'hidden'});
+	assert.equal(
+		(await focused(normal)).text,
+		await regularErase.textContent(),
+		'focus returns to the regular-window erase button after Escape',
+	);
 	assert.equal(await lockedHeading(privatePage).isVisible(), true);
 	await unlockWith(privatePage, LOCK_PASSWORD);
 	await privatePage.getByText('Saved private', {exact: true}).waitFor();

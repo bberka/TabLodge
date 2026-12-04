@@ -20,15 +20,12 @@ import {
 	onPrivatePasswordUpdated,
 	openFromServer,
 	PASSWORD_UPDATED_NOTICE,
-	privateEraseCopy,
-	privateEraseNotice,
 	privateServerInfo,
 	protectPrivate,
 	refreshLockedPrivateKey,
 	removePrivate,
 	setupPrivate,
 	unlockPrivate,
-	type PrivateEraseCopy,
 } from './private-library';
 
 export type PrivateSheet = 'setup' | 'unlock' | 'server' | 'protect' | 'change';
@@ -274,7 +271,6 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 	const [problem, setProblem] = useState<string>();
 	const [busy, setBusy] = useState(false);
 	const [passwordChanged, setPasswordChanged] = useState(false);
-	const [eraseCopy, setEraseCopy] = useState<PrivateEraseCopy>();
 	useEffect(() => {
 		let live = true;
 		void refreshLockedPrivateKey().then((updated) => {
@@ -284,11 +280,6 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 
 			setPasswordChanged(true);
 			setProblem(undefined);
-		});
-		void privateEraseCopy().then((copy) => {
-			if (live) {
-				setEraseCopy(copy);
-			}
 		});
 		return () => {
 			live = false;
@@ -301,7 +292,6 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 			dismissedRef.current = true;
 		};
 	}, []);
-	const [erasing, setErasing] = useState(false);
 	const run = async () => {
 		setBusy(true);
 		let result: Awaited<ReturnType<typeof unlockPrivate>>;
@@ -374,20 +364,10 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 			<Button
 				label="Unlock"
 				icon="lock-open-outline"
-				disabled={value === '' || erasing}
+				disabled={value === ''}
 				loading={busy}
 				onPress={() => void run()}
 			/>
-			<Button
-				label="Forgot it? Erase private data"
-				icon="trash-outline"
-				kind="danger"
-				disabled={busy || erasing}
-				onPress={() => {
-					confirmErase(onDone, setErasing);
-				}}
-			/>
-			<Text style={{color: colors.muted}}>{privateEraseNotice(eraseCopy)}</Text>
 		</View>
 	);
 }
