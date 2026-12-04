@@ -2540,12 +2540,18 @@ function NewTab() {
 						onView={(value) => void changeBookmarkView(value)}
 					/>
 					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2">
-								<Plus aria-hidden="true" />
-								Add
-							</Button>
-						</DropdownMenuTrigger>
+						<IconTooltip label="Add">
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon"
+									className="h-8 w-8"
+									aria-label="Add"
+								>
+									<Plus />
+								</Button>
+							</DropdownMenuTrigger>
+						</IconTooltip>
 						<DropdownMenuContent align="end">
 							<DropdownMenuItem onSelect={() => openBookmarkEditor()}>
 								<BookmarkPlus aria-hidden="true" />

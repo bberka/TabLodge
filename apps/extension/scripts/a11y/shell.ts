@@ -402,7 +402,7 @@ export async function dialogFocusReturnCheck(env: Env) {
 		await page.getByRole('dialog').waitFor();
 		await page.keyboard.press('Escape');
 		await until(
-			async () => (await page.locator(':focus').innerText()).trim() === 'Add',
+			async () => (await focusedLabel(page)) === 'Add',
 			'focus to return to the Add button',
 		);
 		const trigger = page

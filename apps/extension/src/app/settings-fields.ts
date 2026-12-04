@@ -539,7 +539,7 @@ export const settingsFieldGroups = ({
 			{
 				name: 'sessionSort',
 				label: 'Sort sessions',
-				help: 'How sessions are ordered. Choosing a sort in the View menu of the Sessions toolbar changes this setting too, so it is the last order you picked, here or on the toolbar, and Android uses it as well.',
+				help: 'How sessions are ordered. Choosing a sort in the View menu (sliders icon) of the Sessions toolbar changes this setting too, so it is the last order you picked, here or on the toolbar, and Android uses it as well.',
 				type: 'select',
 				options: [
 					['newest', 'Newest first'],
@@ -567,7 +567,7 @@ export const settingsFieldGroups = ({
 			{
 				name: 'sessionFolderView',
 				label: 'Session folder view',
-				help: 'Automatic shows the folders as a vertical list beside the sessions once there are more than nine, on a window at least 1024 pixels wide. List and Chips always use that layout. The View menu in the Sessions toolbar changes it too.',
+				help: 'Automatic shows the folders as a vertical list beside the sessions once there are more than nine, on a window at least 1024 pixels wide. List and Chips always use that layout. The View menu (sliders icon) in the Sessions toolbar changes it too.',
 				type: 'select',
 				options: [
 					['auto', 'Automatic'],
@@ -639,7 +639,7 @@ export const settingsFieldGroups = ({
 			{
 				name: 'bookmarkSort',
 				label: 'Sort bookmarks',
-				help: 'Manual order is your own order and the only one you can rearrange by dragging. The other sorts change only what is shown. The View menu in the bookmarks toolbar changes this too.',
+				help: 'Manual order is your own order and the only one you can rearrange by dragging. The other sorts change only what is shown. The View menu (sliders icon) in the bookmarks toolbar changes this too.',
 				type: 'select',
 				options: BOOKMARK_SORT_OPTIONS.map(([value, label]) => [value, label]),
 			},

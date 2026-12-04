@@ -9,6 +9,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
+	IconTooltip,
 } from '../shared/ui';
 
 export function SessionViewMenu({
@@ -26,12 +27,18 @@ export function SessionViewMenu({
 }) {
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2">
-					<SlidersHorizontal aria-hidden="true" />
-					View
-				</Button>
-			</DropdownMenuTrigger>
+			<IconTooltip label="View">
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="icon"
+						className="h-8 w-8"
+						aria-label="View"
+					>
+						<SlidersHorizontal />
+					</Button>
+				</DropdownMenuTrigger>
+			</IconTooltip>
 			<DropdownMenuContent align="end" className="w-56">
 				<DropdownMenuLabel className="max-lg:hidden">View</DropdownMenuLabel>
 				<DropdownMenuRadioGroup
