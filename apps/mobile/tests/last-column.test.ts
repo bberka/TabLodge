@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import {describe, test} from 'vite-plus/test';
 import {DEFAULT_BOOKMARK_COLUMN_ID} from '../../extension/src/shared/bookmark-rules';
 import type {BookmarkColumn} from '../../extension/src/shared/types';
+import {addBookmark} from '../src/library/board-edits';
 import {
 	defaultColumnId,
 	shouldRememberColumn,
 } from '../src/library/last-column';
+import {emptyStore} from '../src/library/store-shape';
 
 const column = (id: string, domains?: string[]): BookmarkColumn => ({
 	id,
@@ -43,6 +45,45 @@ describe('defaultColumnId', () => {
 		const columns = [column('source-reddit'), column('reading')];
 		assert.equal(defaultColumnId(columns, 'source-reddit'), 'reading');
 		assert.equal(defaultColumnId(columns, ''), 'reading');
+	});
+
+	test('ignores lastColumnId and picks the first non-source column when rememberLastColumn is false', () => {
+		const columns = [
+			column('source-reddit'),
+			column('reading'),
+			column(DEFAULT_BOOKMARK_COLUMN_ID),
+			column('work'),
+		];
+		assert.equal(defaultColumnId(columns, 'work', true), 'work');
+		assert.equal(defaultColumnId(columns, 'work', false), 'reading');
+		assert.equal(
+			defaultColumnId([column('source-reddit')], 'source-reddit', false),
+			DEFAULT_BOOKMARK_COLUMN_ID,
+		);
+	});
+
+	test('URL rules still take precedence when rememberLastBookmarkColumn is false', () => {
+		const store = emptyStore(0);
+		const github = column('github', ['github.com']);
+		const next = addBookmark(
+			{
+				...store,
+				bookmarkColumns: [...store.bookmarkColumns, github],
+				settings: {...store.settings, rememberLastBookmarkColumn: false},
+			},
+			{
+				url: 'https://github.com/bberka/TabLodge',
+				title: 'TabLodge',
+				columnId: defaultColumnId(
+					[...store.bookmarkColumns, github],
+					'work',
+					false,
+				),
+			},
+			'b1',
+			1,
+		);
+		assert.equal(next.bookmarks[0]?.columnId, 'github');
 	});
 });
 

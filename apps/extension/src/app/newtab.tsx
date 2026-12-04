@@ -442,6 +442,7 @@ function NewTab() {
 	const defaultColumnId = defaultBookmarkColumnId(
 		columns,
 		state?.lastBookmarkColumnId,
+		state?.settings.rememberLastBookmarkColumn,
 	);
 	const editedBookmark = bookmarkEdit?.id
 		? state?.bookmarks.find((entry) => entry.id === bookmarkEdit.id)

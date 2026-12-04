@@ -156,6 +156,10 @@ export const ROWS = {
 		label: 'Add new bookmarks to',
 		hint: 'Bottom or top of a column under Manual order. The extension uses it too',
 	},
+	rememberLastBookmarkColumn: {
+		label: 'Remember last bookmark column',
+		hint: 'Pre-select the column you last saved to, or turn off to always use the first column. Website rules still win. The extension uses it too',
+	},
 	sessionName: {
 		label: 'Session name',
 		hint: 'How a new session is named. The name field on the save sheet wins when you type one',
@@ -316,6 +320,7 @@ export const SECTIONS = {
 			ROWS.showAll,
 			ROWS.sortBookmarks,
 			ROWS.newBookmarkPosition,
+			ROWS.rememberLastBookmarkColumn,
 			ROWS.siteIcons,
 			ROWS.savePreview,
 			ROWS.afterShare,

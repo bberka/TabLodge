@@ -6,17 +6,18 @@ import type {BookmarkColumn} from '../../../extension/src/shared/types';
 export function defaultColumnId(
 	columns: ReadonlyArray<Pick<BookmarkColumn, 'id'>>,
 	lastColumnId: string | null | undefined,
+	rememberLastColumn = true,
 ): string {
 	const own = columns.filter((column) => !sourceColumnSite(column.id));
-	if (lastColumnId && own.some((column) => column.id === lastColumnId)) {
+	if (
+		rememberLastColumn &&
+		lastColumnId &&
+		own.some((column) => column.id === lastColumnId)
+	) {
 		return lastColumnId;
 	}
 
-	return (
-		own.find((column) => column.id === DEFAULT_BOOKMARK_COLUMN_ID)?.id ??
-		own[0]?.id ??
-		DEFAULT_BOOKMARK_COLUMN_ID
-	);
+	return own[0]?.id ?? DEFAULT_BOOKMARK_COLUMN_ID;
 }
 
 export function shouldRememberColumn({

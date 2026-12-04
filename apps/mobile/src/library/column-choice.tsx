@@ -9,6 +9,7 @@ import {Chips, Field} from '../ui/widgets';
 import {editIn, type LibraryName, newId, useLibraryOf} from './library-store';
 import {addColumn, columnViews} from './board-edits';
 import {defaultColumnId} from './last-column';
+import {linkSettings} from './links';
 
 const NEW_COLUMN = '__new-column__';
 
@@ -29,7 +30,11 @@ export function useColumnChoice(
 	const creating = picked === NEW_COLUMN || columns.length === 0;
 	const columnId = columns.some((column) => column.id === picked)
 		? picked
-		: defaultColumnId(columns, getPreferences().lastColumnId);
+		: defaultColumnId(
+				columns,
+				getPreferences().lastColumnId,
+				linkSettings(store.settings).rememberLastBookmarkColumn,
+			);
 
 	return {
 		columns,

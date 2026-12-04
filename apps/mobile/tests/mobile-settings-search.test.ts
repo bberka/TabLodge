@@ -47,6 +47,12 @@ describe('settings search', () => {
 		assert.ok(RESETS.has(ROWS.askBeforeDeleting));
 	});
 
+	test('finds Remember last bookmark column in the Bookmarks card', () => {
+		assert.deepEqual(visible('remember last bookmark column'), ['Bookmarks']);
+		assert.ok(visible('first column').includes('Bookmarks'));
+		assert.ok(RESETS.has(ROWS.rememberLastBookmarkColumn));
+	});
+
 	test('finds a card by an alias', () => {
 		assert.ok(visible('token').includes('Sync'));
 		assert.ok(visible('theme').includes('Appearance'));

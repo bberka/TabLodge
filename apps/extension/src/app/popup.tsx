@@ -177,7 +177,11 @@ function Popup() {
 	const early = earlyColumns?.ok ? earlyColumns : undefined;
 	const columns = state?.bookmarkColumns ?? early?.bookmarkColumns ?? [];
 	const defaultColumnId = state
-		? defaultBookmarkColumnId(columns, state.lastBookmarkColumnId)
+		? defaultBookmarkColumnId(
+				columns,
+				state.lastBookmarkColumnId,
+				state.settings.rememberLastBookmarkColumn,
+			)
 		: early?.defaultColumnId;
 	const eligibleTabs = useMemo(
 		() =>

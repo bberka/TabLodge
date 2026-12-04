@@ -4882,6 +4882,7 @@ async function saveQuote(
 							defaultBookmarkColumnId(
 								store.bookmarkColumns,
 								rememberedColumnId,
+								store.settings.rememberLastBookmarkColumn,
 							) ??
 							BOOKMARK_UNFILED_ID,
 						{claimedId, allowUnfiled: true},
@@ -11093,6 +11094,7 @@ async function handleMessage(
 				defaultColumnId: defaultBookmarkColumnId(
 					store.bookmarkColumns,
 					lastBookmarkColumnId,
+					store.settings.rememberLastBookmarkColumn,
 				),
 				existingColumnId: store.bookmarks.find(
 					(bookmark) => bookmark.url === message.url,

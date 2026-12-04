@@ -17662,3 +17662,104 @@ test('last saved bookmark column updates on manual saves only, not site sources,
 	});
 	assert.equal(afterDeletePrompt.defaultColumnId, 'bookmark-default');
 });
+
+test('rememberLastBookmarkColumn defaults to true, normalizes, resets, and controls default column without overriding URL rules', async () => {
+	const readRemember = async (stored: unknown) =>
+		(
+			await createWorkerHarness(
+				stateWithSession({rememberLastBookmarkColumn: stored}),
+			).sendMessage({type: 'GET_STATE'})
+		).settings.rememberLastBookmarkColumn;
+
+	assert.equal(await readRemember(undefined), true);
+	assert.equal(await readRemember('no'), true);
+	assert.equal(await readRemember(false), false);
+
+	const harness = sourcesHarness();
+	assert.equal(
+		(await harness.sendMessage({type: 'GET_STATE'})).settings
+			.rememberLastBookmarkColumn,
+		true,
+	);
+
+	const reading = await harness.sendMessage({
+		type: 'CREATE_BOOKMARK_COLUMN',
+		name: 'Reading',
+	});
+	const ruled = await harness.sendMessage({
+		type: 'CREATE_BOOKMARK_COLUMN',
+		name: 'GitHub',
+		domains: ['github.com'],
+	});
+	assert.equal(reading.ok, true);
+	assert.equal(ruled.ok, true);
+
+	const saved = await harness.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {
+			url: 'https://example.com/1',
+			title: 'Manual',
+			columnId: reading.column.id,
+		},
+	});
+	assert.equal(saved.ok, true);
+
+	const rememberedPrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://example.com/2',
+	});
+	assert.equal(rememberedPrompt.defaultColumnId, reading.column.id);
+
+	const disabled = await harness.sendMessage({
+		type: 'UPDATE_SETTINGS',
+		settings: {rememberLastBookmarkColumn: false},
+	});
+	assert.equal(disabled.settings.rememberLastBookmarkColumn, false);
+
+	const firstPrompt = await harness.sendMessage({
+		type: 'GET_BOOKMARK_PROMPT',
+		url: 'https://example.com/2',
+	});
+	assert.equal(firstPrompt.defaultColumnId, 'bookmark-default');
+
+	const quoteUnruled = await harness.sendMessage({
+		type: 'SAVE_QUOTE',
+		url: 'https://example.com/quote-1',
+		title: 'Quote 1',
+		quote: 'A saved quote',
+	});
+	assert.equal(quoteUnruled.ok, true);
+	assert.equal(
+		harness.state.bookmarks.find(
+			(bookmark) => bookmark.url === 'https://example.com/quote-1',
+		)?.columnId,
+		'bookmark-default',
+	);
+
+	const quoteRuled = await harness.sendMessage({
+		type: 'SAVE_QUOTE',
+		url: 'https://github.com/bberka/TabLodge',
+		title: 'TabLodge',
+		quote: 'A ruled quote',
+	});
+	assert.equal(quoteRuled.ok, true);
+	assert.equal(
+		harness.state.bookmarks.find(
+			(bookmark) => bookmark.url === 'https://github.com/bberka/TabLodge',
+		)?.columnId,
+		ruled.column.id,
+	);
+
+	const ruleBookmark = await harness.sendMessage({
+		type: 'ADD_BOOKMARK',
+		bookmark: {
+			url: 'https://github.com/bberka/other',
+			title: 'Other',
+		},
+	});
+	assert.equal(ruleBookmark.ok, true);
+	assert.equal(ruleBookmark.bookmark.columnId, ruled.column.id);
+
+	const reset = await harness.sendMessage({type: 'RESET_SETTINGS'});
+	assert.equal(reset.settings.rememberLastBookmarkColumn, true);
+});
