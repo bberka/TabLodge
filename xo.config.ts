@@ -67,7 +67,6 @@ const xoConfig: XoConfigItem[] = [
 			'.agents/**',
 			'.claude/worktrees/**',
 			'skills-lock.json',
-			'apps/extension/tests/fixtures/page-copy/**',
 			'apps/extension/tests/fixtures/site-sources/**',
 		],
 	},

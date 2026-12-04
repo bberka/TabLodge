@@ -9,7 +9,6 @@ export type ItemActionId =
 	| 'open-new-window'
 	| 'open-private-window'
 	| 'copy-link'
-	| 'open-copy'
 	| 'switch'
 	| 'close-tab';
 
@@ -17,13 +16,12 @@ export type ItemAction = {id: ItemActionId; label: string};
 
 export type ItemActionContext = {
 	standalone: boolean;
-	copies?: ReadonlySet<string>;
 	privateWindow?: boolean;
 };
 
 export function itemActions(
 	item: FinderItem,
-	{standalone, copies, privateWindow}: ItemActionContext,
+	{standalone, privateWindow}: ItemActionContext,
 ): ItemAction[] {
 	switch (item.kind) {
 		case 'session': {
@@ -51,9 +49,6 @@ export function itemActions(
 						]
 					: []),
 				{id: 'copy-link', label: 'Copy link'},
-				...(item.url && copies?.has(item.url)
-					? [{id: 'open-copy' as const, label: 'Open copy'}]
-					: []),
 			];
 		}
 

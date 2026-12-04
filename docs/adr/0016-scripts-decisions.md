@@ -33,7 +33,7 @@ The repository scripts (`scripts/`), the root `vite.config.ts`, and `xo.config.t
 * **Tailwind's `@theme` and `@source` are not standard CSS,** so `apps/extension/styles/**/*.css` gets a custom syntax for them.
 * **`apps/server/src/node.ts` may call `process.exit`** (`unicorn/no-process-exit`): the Docker entry point starts the process and exits on bad configuration, like a CLI.
 * **`mobile` and `server` do not import extension pages or build scripts** (`no-restricted-imports`). They share `apps/extension/src/shared` ([cross-app](../agents/cross-app.md)).
-* **Ignored paths.** The fixtures `apps/extension/tests/fixtures/page-copy/**` are web pages as sites send them, for the copy extractor's tests, and formatting them would change what is tested. `apps/extension/tests/fixtures/site-sources/**` are copies of third party site markup (duplicate ids and all) that the Sources adapter tests read.
+* **Ignored paths.** The fixtures `apps/extension/tests/fixtures/site-sources/**` are copies of third party site markup (duplicate ids and all) that the Sources adapter tests read.
 
 ### Rules turned off or relaxed (`xo.config.ts`)
 

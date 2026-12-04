@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict';
 import {strToU8, zipSync} from 'fflate';
 import {beforeEach, describe, test, vi} from 'vite-plus/test';
-import {
-	base64ToBytes,
-	type SavedThumb,
-} from '../../extension/src/shared/image-store';
-import {picture} from '../../extension/tests/image-fixtures';
 import {looksEncrypted} from '../../extension/src/shared/crypto-envelope';
 import {
-	backupImageFile,
 	buildFullBackup,
 	protectFullBackup,
 	readFullBackup,
@@ -20,7 +14,6 @@ import {createLibraryCore} from '../src/library/library-core';
 import {addSession} from '../src/library/session-edits';
 import {emptyStore} from '../src/library/store-shape';
 import {buildBackup, readBackup} from '../src/transfer/backup';
-import type {PageCopy} from '../../extension/src/shared/page-copy';
 import {
 	dropSafetyCopy,
 	keepSafetyCopy,
@@ -115,8 +108,6 @@ describe('a backup the phone makes, read by the extension', () => {
 			bookmarks: 5,
 			snapshots: 0,
 			trash: 0,
-			copies: 0,
-			images: 0,
 		});
 		assert.equal(contents.snapshots, null);
 		assert.equal(contents.trash, null);
@@ -220,63 +211,6 @@ describe('a backup the phone makes, read by the extension', () => {
 			'private',
 		);
 		assert.match(file.filename, /^tablodge-private-full-/);
-	});
-
-	test('page copies travel in the ZIP and come back for checking on restore', async () => {
-		const copy: PageCopy = {
-			v: 1,
-			url: 'https://a.example/',
-			title: 'A',
-			savedAt: 1,
-			blocks: [{type: 'paragraph', text: 'Kept'}],
-		};
-		const file = await buildBackup(
-			phoneLibrary(1, 1, 1),
-			'TabLodge',
-			undefined,
-			'regular',
-			[copy],
-		);
-		const contents = readFullBackup(file.bytes)!;
-		assert.deepEqual(contents.copies, [copy]);
-		const restored = await readBackup(file.bytes);
-		assert.ok(restored.ok);
-		assert.deepEqual(restored.copies, [copy]);
-		assert.equal(restored.counts.copies, 1);
-	});
-
-	test('thumbnails travel in the ZIP, and an extension backup gives the phone thumbnails without the picture files', async () => {
-		const {data, ...thumb} = picture();
-		const file = await buildBackup(
-			phoneLibrary(1, 1, 1),
-			'TabLodge',
-			undefined,
-			'regular',
-			[],
-			[thumb as SavedThumb],
-		);
-		const own = await readBackup(file.bytes);
-		assert.ok(own.ok);
-		assert.deepEqual(own.images, [thumb]);
-		assert.equal(own.counts.images, 1);
-
-		const fromExtension = buildFullBackup(
-			{
-				state: phoneLibrary(1, 1, 1),
-				preferences: null,
-				snapshots: null,
-				trash: null,
-				images: [thumb],
-				imageFiles: {
-					[backupImageFile({url: thumb.url, type: 'image/png'})]:
-						base64ToBytes(data),
-				},
-			},
-			{appVersion: '1'},
-		);
-		const read = await readBackup(fromExtension.bytes);
-		assert.ok(read.ok);
-		assert.deepEqual(read.images, [thumb], 'no original is read on the phone');
 	});
 
 	test('the phone’s own settings travel in the library settings the extension keeps as an unread entry', async () => {
@@ -516,12 +450,12 @@ describe('restoring replaces the library, with a safety copy first', () => {
 			keepSafety: async () => undefined,
 			replace: async () => undefined,
 			async afterReplace() {
-				throw new Error('thumbnail write failed');
+				throw new Error('settings write failed');
 			},
 		});
 		assert.deepEqual(partial, {
 			status: 'partial',
-			detail: 'thumbnail write failed',
+			detail: 'settings write failed',
 		});
 
 		const ok = await runBackupRestore({

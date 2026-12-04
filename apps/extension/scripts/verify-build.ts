@@ -280,7 +280,7 @@ async function verifyExtension(root: string, target: Target) {
 		resolve(root, 'THIRD_PARTY_NOTICES.txt'),
 		'utf8',
 	).catch(() => '');
-	for (const bundled of ['@mozilla/readability', 'react', 'tailwindcss']) {
+	for (const bundled of ['react', 'tailwindcss']) {
 		if (!notices.includes(`\n${bundled} `)) {
 			errors.push(`${name}: THIRD_PARTY_NOTICES.txt does not list ${bundled}`);
 		}

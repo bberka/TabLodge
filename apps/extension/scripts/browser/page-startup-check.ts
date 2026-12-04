@@ -118,8 +118,6 @@ try {
 		'name-session',
 		'add-bookmark',
 		'palette',
-		'reader',
-		'image',
 	]) {
 		const page = pageName === 'newtab' ? dashboard : await context.newPage();
 		page.setDefaultTimeout(10_000);
@@ -171,7 +169,7 @@ try {
 			}
 		}
 
-		if (pageName !== 'help' && pageName !== 'reader' && pageName !== 'image') {
+		if (pageName !== 'help') {
 			await page
 				.locator('html[data-startup-pending="0"]')
 				.waitFor({state: 'attached'});
@@ -194,7 +192,7 @@ try {
 	console.log(
 		`New tab dashboard ready ${Math.round(dashboardReadyMs - domContentLoadedMs)} ms after DOMContentLoaded (250 ms delayed state response).`,
 	);
-	console.log('Startup check passed for all nine extension pages.');
+	console.log('Startup check passed for all eight extension pages.');
 } finally {
 	await context?.close();
 	await rm(profile, {recursive: true, force: true});

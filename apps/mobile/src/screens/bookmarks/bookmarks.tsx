@@ -1,7 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, FlatList, StyleSheet, View} from 'react-native';
-import {useImageThumbs} from '../../library/image-thumbs';
-import {openImageViewer} from '../image/viewer';
 import {SyncProblemBanner} from '../../ui/sync-problem-banner';
 import type {Bookmark} from '../../../../extension/src/shared/types';
 import {ActionSheet, type SheetAction} from '../../ui/action-sheet';
@@ -82,9 +80,7 @@ import {
 } from '../../ui/floating-actions';
 import {Button, Chips, Empty, Header, IconButton} from '../../ui/widgets';
 import {openShare} from '../transfer/transfer-sheets';
-import {copyActions} from '../copy/copy-actions';
 import {linkOpenActions, openIn} from '../open-in';
-import {useCopyUrls} from '../../library/page-copies';
 import {sharedPageSource} from '../../../../extension/src/shared/sync/shared-pages-client';
 import {useSharedPagesAction} from '../settings/shared-pages-settings';
 import {SortSheet} from './sort-sheet';
@@ -126,8 +122,6 @@ export function BookmarksScreen({
 	const selection = useSelection();
 	const view = useView();
 	const sendable = canSendToPrivate(view, usePrivateState());
-	const copyUrls = useCopyUrls();
-	const imageThumbs = useImageThumbs();
 	const {connected} = useSyncStatus();
 	const links = useLinkSettings();
 	const [startColumn] = useState(takeStartColumn);
@@ -319,23 +313,6 @@ export function BookmarksScreen({
 						});
 					},
 				},
-				...copyActions(rowMenuBookmark.url, {
-					colors,
-					hasCopy: copyUrls.has(rowMenuBookmark.url),
-					isPrivate: view === 'private',
-				}),
-				...(view === 'regular' && imageThumbs.has(rowMenuBookmark.url)
-					? [
-							{
-								icon: 'image-outline' as const,
-								label: 'Open image',
-								color: colors.info,
-								onPress() {
-									openImageViewer(rowMenuBookmark.url);
-								},
-							},
-						]
-					: []),
 				...(sendable
 					? [
 							{
@@ -898,11 +875,6 @@ export function BookmarksScreen({
 							) : (
 								<BookmarkRow
 									bookmark={item}
-									thumbnail={
-										view === 'regular'
-											? imageThumbs.get(item.url)?.uri
-											: undefined
-									}
 									selecting={selection.active}
 									checked={selection.ids.has(item.id)}
 									onToggle={toggleRow}

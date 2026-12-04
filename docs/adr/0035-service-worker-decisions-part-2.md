@@ -4,7 +4,7 @@ Status: accepted, 2026-11-25. Issue #442.
 
 ## Context
 
-`apps/extension/shell/service-worker.ts` held 426 comments. [ADR 34](0034-service-worker-decisions.md) covers lines 1 to 4000. This record covers lines 4001 to 9000: session and link edits, bookmark columns and their imports, settings changes, erase and the new-tab hand-off, site icons, recovery snapshots, backups, page copies, the trash, and Undo. The part after 9000 is in a separate record. Comments are banned ([Code comments](../agents/comments.md)), so each decision lives here with the symbol that carries it. Storage layouts are in [ADR 25](0025-paged-library-layout.md), and Undo's trash and sync ties are in [ADR 27](0027-shared-sync-decisions.md).
+`apps/extension/shell/service-worker.ts` held 426 comments. [ADR 34](0034-service-worker-decisions.md) covers lines 1 to 4000. This record covers lines 4001 to 9000: session and link edits, bookmark columns and their imports, settings changes, erase and the new-tab hand-off, site icons, recovery snapshots, backups, the trash, and Undo. The part after 9000 is in a separate record. Comments are banned ([Code comments](../agents/comments.md)), so each decision lives here with the symbol that carries it. Storage layouts are in [ADR 25](0025-paged-library-layout.md), and Undo's trash and sync ties are in [ADR 27](0027-shared-sync-decisions.md).
 
 ## Decisions
 
@@ -86,21 +86,11 @@ Status: accepted, 2026-11-25. Issue #442.
 * **Restoring a backup brings back sessions, folders, bookmarks, and columns.** Settings stay as they are (`service-worker.ts:restoreBackup`).
 * **The JSON export has the Back up dialog's shape,** so Import reads it (`service-worker.ts:backupJson`).
 
-### Page copies (`service-worker.ts:capturePage`, `service-worker.ts:keepPageCopy`)
-
-* **Readable page copies are kept by the regular worker only,** on this device, and never synced (`service-worker.ts:pageCopies`, [ADR 31](0031-shared-search-save-capture-decisions.md)).
-* **The copy is taken by running the extractor in the tab** and collecting what it left there (`service-worker.ts:capturePage`).
-* **A copy is kept under the address of the link that holds it,** or without tracking parameters. Otherwise it becomes a new bookmark, added only once the copy is stored (`service-worker.ts:keepPageCopy`).
-* **The sweep drops copies that no link holds.** It reads the whole library and trash first, and waits while an Undo could still bring links back. A library it cannot read leaves every copy alone (`service-worker.ts:sweepPageCopies`).
-* **Only one sweep runs at a time.** Changes that land while one runs get one more after it (`service-worker.ts:scheduleCopySweep`).
-* **The sweep runs inside the queues,** so an action's Undo is stored before it is read (`service-worker.ts:copySweep`).
-
 ### Full backup and theme (`service-worker.ts:getFullBackup`, `service-worker.ts:restoreFullBackup`)
 
 * **The full backup ZIP is built by the page.** The worker supplies and replaces the stored values (`service-worker.ts:getFullBackup`, [ADR 29](0029-shared-formats-decisions.md)).
 * **The page theme and accent are kept in storage by the pages.** They are the only preferences outside the library state (`service-worker.ts:UI_THEME_KEY`, `service-worker.ts:UI_ACCENT_KEY`, [ADR 33](0033-shared-remaining-decisions.md)).
 * **A snapshot imported from a backup is rebuilt from known fields only,** and is null when it has no usable tab (`service-worker.ts:normalizeImportedSnapshot`).
-* **Trash comes after the library in a restore,** so the copies land with the links that hold them (`service-worker.ts:applyFullBackup`).
 * **Same nesting as Undo for these keys,** so the queues never wait on each other (`service-worker.ts:restoreFullBackup`).
 
 ### Trash (`service-worker.ts:trashAdd`, `service-worker.ts:capTrashSize`)

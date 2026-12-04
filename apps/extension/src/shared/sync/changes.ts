@@ -20,6 +20,15 @@ const DEVICE_MAX = 64;
 const isId = (value: unknown, max: number): value is string =>
 	typeof value === 'string' && value !== '' && value.length <= max;
 
+const RETIRED_KEY_PREFIX = 'thumb:';
+
+export const isRetiredKey = (key: string) => key.startsWith(RETIRED_KEY_PREFIX);
+
+export const isRetiredChange = (value: unknown) =>
+	isRecord(value) &&
+	typeof value.kind === 'string' &&
+	isRetiredKey(`${value.kind}:`);
+
 export const recordKey = (
 	change: Pick<SyncChange, 'kind' | 'id' | 'parentId'>,
 ) =>

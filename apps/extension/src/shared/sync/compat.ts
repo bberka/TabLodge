@@ -67,11 +67,6 @@ export const SERVER_FEATURES: ReadonlyArray<{
 		missing: 'Bookmark tags stay on this device.',
 	},
 	{
-		name: 'thumbs',
-		since: '0.4.0',
-		missing: 'Saved image thumbnails stay on the device that saved them.',
-	},
-	{
 		name: 'sources',
 		since: '0.4.0',
 		missing: 'Sources settings in the browser extension stay in each browser.',
@@ -107,12 +102,6 @@ export const SERVER_FEATURES: ReadonlyArray<{
 		since: '0.4.0',
 		missing:
 			'Live shared links and password-protected shared pages are not available.',
-	},
-	{
-		name: 'page-source',
-		since: '0.4.0',
-		missing:
-			'Keep a copy on the phone fetches pages itself, not through the server.',
 	},
 	{
 		name: 'private',

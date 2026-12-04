@@ -2502,8 +2502,7 @@ var TOMBSTONE_KINDS = /* @__PURE__ */ new Set([
   "trash",
   "note",
   "tag",
-  "source",
-  "thumb"
+  "source"
 ]);
 
 // ../extension/src/shared/sync/order-key.ts
@@ -2534,6 +2533,9 @@ var isOrderKey = /* @__PURE__ */ __name((value) => typeof value === "string" && 
 var ID_MAX = 100;
 var DEVICE_MAX = 64;
 var isId = /* @__PURE__ */ __name((value, max) => typeof value === "string" && value !== "" && value.length <= max, "isId");
+var RETIRED_KEY_PREFIX = "thumb:";
+var isRetiredKey = /* @__PURE__ */ __name((key) => key.startsWith(RETIRED_KEY_PREFIX), "isRetiredKey");
+var isRetiredChange = /* @__PURE__ */ __name((value) => isRecord(value) && typeof value.kind === "string" && isRetiredKey(`${value.kind}:`), "isRetiredChange");
 var recordKey = /* @__PURE__ */ __name((change) => change.kind === "tab" ? `tab:${change.parentId ?? ""}:${change.id}` : `${change.kind}:${change.id}`, "recordKey");
 function parseChange(value) {
   if (!isRecord(value) || typeof value.kind !== "string" || !TOMBSTONE_KINDS.has(value.kind) || !isId(value.id, ID_MAX) || typeof value.h !== "string" || !parseStamp(value.h) || !isId(value.d, DEVICE_MAX)) {
@@ -2616,7 +2618,6 @@ var MAX_REDIRECTS = 3;
 var MAX_HTML_BYTES = 256 * 1024;
 var MAX_ICON_BYTES = 128 * 1024;
 var MAX_IMAGE_BYTES = 512 * 1024;
-var MAX_PAGE_BYTES = 3e6;
 var IMAGE_TYPES = /* @__PURE__ */ new Set([
   "image/png",
   "image/jpeg",
@@ -2869,25 +2870,6 @@ async function fetchPreview(text, deps = {}) {
   };
 }
 __name(fetchPreview, "fetchPreview");
-async function fetchPage(text, deps = {}) {
-  const start = await allowedUrl(text, deps);
-  if (!start) {
-    return void 0;
-  }
-  const found = await guardedFetch(start, deps, "text/html");
-  if (!found) {
-    return void 0;
-  }
-  const type = found.response.headers.get("content-type") ?? "";
-  const declared = Number(found.response.headers.get("content-length") ?? 0);
-  if (!/html/i.test(type) || declared > MAX_PAGE_BYTES) {
-    await found.response.body?.cancel();
-    return void 0;
-  }
-  const bytes = await readLimited(found.response, MAX_PAGE_BYTES);
-  return bytes ? { url: found.url.href, html: new TextDecoder().decode(bytes) } : void 0;
-}
-__name(fetchPage, "fetchPage");
 async function fetchIcon(host, deps = {}) {
   const home = await allowedUrl(`https://${host}/`, deps);
   if (!home) {
@@ -3198,10 +3180,8 @@ var FEATURES = [
   "trash",
   "notes",
   "tags",
-  "page-source",
   "sources",
-  "settings",
-  "thumbs"
+  "settings"
 ];
 var PREVIEWS_PER_MINUTE = 600;
 var PREVIEW_CACHE_SIZE = 500;
@@ -3250,7 +3230,7 @@ function createApi(options) {
   );
   let rateWindow = { start: 0, count: 0 };
   app.use("/v1/*", async (c, next) => {
-    if (["/v1/icon", "/v1/preview", "/v1/page-source"].includes(c.req.path)) {
+    if (["/v1/icon", "/v1/preview"].includes(c.req.path)) {
       return next();
     }
     const time = now();
@@ -3290,7 +3270,6 @@ function createApi(options) {
   }, "previewLimit");
   app.use("/v1/icon", previewLimit);
   app.use("/v1/preview", previewLimit);
-  app.use("/v1/page-source", previewLimit);
   app.get("/v1/icon", async (c) => {
     const host = (c.req.query("host") ?? "").toLowerCase();
     if (!/^[\d\-.a-z]{3,253}$/.test(host)) {
@@ -3328,18 +3307,6 @@ function createApi(options) {
     }
     c.header("Cache-Control", "private, max-age=86400");
     return c.json(preview);
-  });
-  app.get("/v1/page-source", async (c) => {
-    const url = c.req.query("url") ?? "";
-    if (url.length === 0 || url.length > 2048) {
-      return c.json(problem("bad_url"), 400);
-    }
-    const page = await fetchPage(url, options.preview);
-    if (!page) {
-      return c.json(problem("no_page"), 404);
-    }
-    c.header("Cache-Control", "no-store");
-    return c.json(page);
   });
   app.get("/v1/status", (c) => {
     const log = options.log();
@@ -3408,7 +3375,12 @@ function createApi(options) {
         return c.json(problem("bad_changes", { max: MAX_PUSH_CHANGES }), 400);
       }
       const changes = [];
+      const retired = /* @__PURE__ */ new Set();
       for (const [index, entry] of raw2.entries()) {
+        if (isRetiredChange(entry)) {
+          retired.add(index);
+          continue;
+        }
         const change = parseChange(entry);
         if (!change) {
           return c.json(problem("bad_change", { index }), 400);
@@ -3431,7 +3403,10 @@ function createApi(options) {
         return c.json(problem("quota", { maxRecords: limits.maxRecords }), 507);
       }
       const before = log.cursor;
-      const results = log.push(changes, time);
+      const applied = log.push(changes, time).values();
+      const results = raw2.map(
+        (_, index) => retired.has(index) ? "superseded" : applied.next().value
+      );
       const { cursor } = log;
       if (cursor !== before) {
         options.onApplied?.(cursor);

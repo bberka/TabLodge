@@ -112,8 +112,6 @@ import {BookmarkViewMenu} from './bookmark-view-menu';
 import {TagChips, TagsField} from './bookmark-tags';
 import {ACTION_ICONS} from './action-icons';
 import {openArchivedCopy} from './archive-link';
-import {openPageCopy, usePageCopyUrls} from './page-copies';
-import {deleteSavedImage, openSavedImage, useSavedImages} from './saved-images';
 import {
 	SEND_TO_PRIVATE_LABEL,
 	sendLinksToPrivate,
@@ -269,7 +267,6 @@ type BookmarkAction =
 	| 'select'
 	| 'select-range'
 	| 'send-private'
-	| 'delete-image'
 	| 'delete';
 type OnBookmarkAction = (
 	action: BookmarkAction,
@@ -1776,11 +1773,6 @@ function NewTab() {
 			return;
 		}
 
-		if (action === 'delete-image') {
-			await deleteSavedImage(bookmark.url, showStatus);
-			return;
-		}
-
 		if (action === 'copy') {
 			try {
 				await navigator.clipboard.writeText(
@@ -2141,7 +2133,6 @@ function NewTab() {
 	const commandHandlersRef = useRef<CommandHandlers>(undefined!);
 	commandHandlersRef.current = {
 		'save-window': () => void saveWindow(),
-		'keep-copy': undefined,
 		'new-bookmark': () => openBookmarkEditor(),
 		'new-column': () => openColumnEditor(),
 		'new-folder': () => emitFinderEvent({type: 'new-folder'}),
@@ -4296,8 +4287,6 @@ const BookmarkCard = memo(
 		compact = false,
 	}: BookmarkCardProps) => {
 		const [menuOpen, setMenuOpen] = useState(false);
-		const copyUrls = usePageCopyUrls();
-		const savedImage = useSavedImages().get(bookmark.url);
 		const sendState = useSendToPrivate();
 		const act = (action: BookmarkAction) => () => {
 			void onAction(action, bookmark);
@@ -4340,27 +4329,6 @@ const BookmarkCard = memo(
 			icon: ACTION_ICONS.archiveCopy,
 			onSelect: () => void openArchivedCopy(bookmark.url, urlSettings),
 		};
-		const pageCopy: MenuAction = {
-			id: 'page-copy',
-			label: 'Open copy',
-			icon: ACTION_ICONS.pageCopy,
-			hidden: !copyUrls.has(bookmark.url),
-			onSelect: () => void openPageCopy(bookmark.url),
-		};
-		const openImage: MenuAction = {
-			id: 'open-image',
-			label: 'Open image',
-			icon: ACTION_ICONS.savedImage,
-			hidden: !savedImage,
-			onSelect: () => void openSavedImage(bookmark.url),
-		};
-		const imageRemoval: MenuAction = {
-			id: 'delete-image',
-			label: 'Delete image',
-			icon: ACTION_ICONS.deleteImage,
-			hidden: !savedImage,
-			onSelect: act('delete-image'),
-		};
 		const remove: MenuAction = {
 			id: 'delete',
 			label: 'Delete',
@@ -4375,9 +4343,6 @@ const BookmarkCard = memo(
 			{type: 'separator'},
 			copy,
 			archiveCopy,
-			pageCopy,
-			openImage,
-			imageRemoval,
 			{type: 'separator'},
 			{
 				id: 'select',
@@ -4539,26 +4504,11 @@ const BookmarkCard = memo(
 										void onAction('click', bookmark);
 									}}
 								>
-									{savedImage ? (
-										<img
-											src={savedImage.thumb}
-											alt=""
-											data-saved-image=""
-											loading="lazy"
-											decoding="async"
-											className={cn(
-												roomy ? '-m-1 h-8 w-8' : iconSize,
-												'shrink-0 rounded-sm bg-muted object-cover ring-1 ring-border',
-												iconHidden,
-											)}
-										/>
-									) : (
-										<BookmarkIcon
-											url={bookmark.url}
-											label={siteName(bookmark.url)}
-											className={cn(iconSize, 'rounded-sm', iconHidden)}
-										/>
-									)}
+									<BookmarkIcon
+										url={bookmark.url}
+										label={siteName(bookmark.url)}
+										className={cn(iconSize, 'rounded-sm', iconHidden)}
+									/>
 									<span className="min-w-0 flex-1">
 										<strong className="block truncate text-[0.8125rem] font-semibold group-hover:text-primary">
 											{(urlOnly || !showUrl) && (

@@ -264,7 +264,7 @@ diff --git a/apps/mobile/src/screens/bookmarks/bookmarks.tsx b/apps/mobile/src/s
 index be18f66f..0e2376b2 100644
 --- a/apps/mobile/src/screens/bookmarks/bookmarks.tsx
 +++ b/apps/mobile/src/screens/bookmarks/bookmarks.tsx
-@@ -71,6 +71,7 @@ import {useCopyUrls} from '../../library/page-copies';
+@@ -71,6 +71,7 @@ import {openIn} from '../open-in';
  import {TagFilterSheet} from './tags';
  import {useDragSelect} from './use-drag-select';
  import {confirmDeleteColumn, ColumnSheet} from './column-sheet';

@@ -29,11 +29,10 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Gzip is an option.** `ApiOptions.compress` is on in the Docker server, where pull pages compress to a fraction of their size. Cloudflare compresses at its edge already.
 * **CORS is open.** `createApi` sends `Access-Control-Allow-Origin: *`. The extension calls the server from its own origin and CORS lets it do that without a host permission; the token, not the origin, protects the library.
 * **Limits are fixed windows per server,** which serves one library. The library window (`rateWindow`, `limits.requestsPerMinute`) counts after the token check, so only the owner's devices can use it up. It stops a runaway client from running up the server's cost.
-* **Icons and previews have their own window** (`previewWindow`; `/v1/icon`, `/v1/preview`, `/v1/page-source` skip the library window), because a screen of links asks for a dozen at once and must not use up the library's allowance.
+* **Icons and previews have their own window** (`previewWindow`; `/v1/icon`, `/v1/preview` skip the library window), because a screen of links asks for a dozen at once and must not use up the library's allowance.
 * **A page view is the one route that hands out library data without the token.** Its window (`viewWindow`, and `passwordAttempts` per page id) counts before the lookup, so a crawler gets 429 while the library's devices keep syncing.
 * **A full library still takes deletes.** `POST /v1/changes` checks `log.size >= limits.maxRecords` before applying, so one push can go over the limit by its own size at most. Deletes free space once their tombstones are purged.
 * **A page upload's body limit is six times the page.** `POST /v1/pages` uses `maxPageBytes * 6 + 4096` because JSON escaping can make the body several times the page's size.
-* **`/v1/page-source` is `no-store`.** A copy is kept once, and the page is too large to hold for other requests. Icons and previews are cached for `PREVIEW_TTL_MS`.
 * **`/v1/status` reports `SERVER_VERSION`.** A release image stamps it; other builds report `0.0.0`.
 
 ### Link previews and icons

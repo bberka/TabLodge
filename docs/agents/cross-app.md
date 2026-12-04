@@ -12,7 +12,7 @@ Apps share one library format and one sync protocol, so feature in one app can n
 
 ## Feature triage
 
-Every feature ships complete in both extension and Android app. Each app works alone, without sync server and without other app. Only feature that depends on server by nature, such as site icons or page copies fetched through it, or publishing, may need connected server, and without one it fails quietly. Feature only one platform can do, such as Android Quick Settings tiles or reading saved lists from site pages in browser, answers "not applicable" for other app and says why. Other apps get its results through ordinary sync.
+Every feature ships complete in both extension and Android app. Each app works alone, without sync server and without other app. Only feature that depends on server by nature, such as site icons fetched through it, or publishing, may need connected server, and without one it fails quietly. Feature only one platform can do, such as Android Quick Settings tiles or reading saved lists from site pages in browser, answers "not applicable" for other app and says why. Other apps get its results through ordinary sync.
 
 **Behavior parity.** One action or setting behaves same in both apps: duplicates on save, click and open targets, sort orders, tracking parameter cleanup, Undo and confirm, names, messages, defaults. Differ only where platform cannot, and say why in spec and pull request. Change both apps in one pull request, or file linked issue there when other needs separate work. Put shared logic in `src/shared`.
 
