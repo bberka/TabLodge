@@ -1,6 +1,6 @@
 # Privacy
 
-TabLodge keeps your sessions, bookmarks, and settings in your browser profile. It has no accounts or backend, and does not collect your data. It uploads your library only to a sync server you run yourself, and only after you connect one.
+TabLodge keeps your sessions, bookmarks, and settings in your browser profile. It has no accounts or backend, and does not collect your data. It uploads your library only to a sync server you run yourself, and only after you connect one. It keeps links and their metadata: no page content, pictures, videos, PDFs, or screenshots are stored, on your device or on the server ([ADR 38](adr/0038-links-only-scope.md)).
 
 ## What it doesn't do
 
