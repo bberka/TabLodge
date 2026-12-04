@@ -1,6 +1,6 @@
 # Self hosting the sync server
 
-TabLodge can keep your library the same on several browsers through a sync server that you run yourself. There is no TabLodge cloud. The server belongs to you, holds one library, and is protected by one token.
+TabLodge can keep your library the same on several browsers through a sync server that you run yourself. There is no TabLodge cloud. The server belongs to you, holds one library, and is protected by one token. It stores links and their metadata only; page content and pictures stay out of it.
 
 This guide covers setting the server up, connecting your browsers, and looking after it. To have an AI agent do the setup, use the [copy and paste prompts](README.md#set-up-sync-with-an-ai-agent). For how sync decides between two edits, see [ADR 1](adr/0001-record-level-sync-protocol.md). For what is sent, see [Privacy](PRIVACY.md#sync-with-your-own-server).
 

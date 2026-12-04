@@ -17,6 +17,10 @@
 
 TabLodge is a browser extension for Chromium browsers and desktop Firefox. Save a window as a named session, close it, and bring it back later. Your new tab page becomes a board of bookmark columns. There are no accounts and no analytics, and your data stays in your browser profile.
 
+## Scope
+
+TabLodge saves and tracks links: sessions, bookmarks, and their columns. It does not keep page content, pictures, videos, PDFs, or screenshots, on your device or on the server. A link that stops working stays a dead link, and **Open in Internet Archive** opens the archive's copy of it. The sync server is a relay for your library and holds nothing else. [ADR 38](adr/0038-links-only-scope.md) records why.
+
 ## Features
 
 - **Sessions:** save tabs, a tab group, or a window, and restore them with groups and pinned tabs.
