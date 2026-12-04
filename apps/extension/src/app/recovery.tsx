@@ -17,7 +17,6 @@ import {
 	Trash2,
 	Undo2,
 } from 'lucide-react';
-import {imageUsageText} from '../shared/image-store';
 import {
 	Badge,
 	Button,
@@ -795,7 +794,6 @@ type UsageText = {
 	snapshots: string;
 	backups: string;
 	trash: string;
-	images: string;
 };
 
 function BackupsHelpButton() {
@@ -937,10 +935,6 @@ export function RecoveryTools({
 				snapshots: bytesText(usageResult.usage.snapshots),
 				backups: bytesText(usageResult.usage.backups),
 				trash: bytesText(usageResult.usage.trash),
-				images: imageUsageText(
-					usageResult.usage.images,
-					usageResult.usage.imageBudget,
-				),
 			});
 		}
 
@@ -1094,8 +1088,7 @@ export function RecoveryTools({
 		<div className="space-y-3 border-t border-border/70 pt-4">
 			<p className="text-xs text-muted-foreground tabular-nums">
 				Backups {usage?.backups ?? '…'} · Trash {usage?.trash ?? '…'} ·
-				Snapshots {usage?.snapshots ?? '…'} · Saved images{' '}
-				{usage?.images ?? '…'}
+				Snapshots {usage?.snapshots ?? '…'}
 			</p>
 			{backups?.downloadError && (
 				<p role="status" className="text-xs font-medium text-destructive">

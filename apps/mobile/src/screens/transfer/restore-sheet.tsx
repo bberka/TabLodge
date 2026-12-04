@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {restoreImageThumbs} from '../../library/saved-images';
 import {BottomSheet} from '../../ui/bottom-sheet';
 import {type BackupRead, readBackup} from '../../transfer/backup';
 import {confirm, notify} from '../../ui/dialog';
@@ -20,7 +19,6 @@ import {showSnack} from '../../ui/snackbar';
 import {useColors} from '../../ui/theme';
 import {Button, Field} from '../../ui/widgets';
 import {useView} from '../../library/view';
-import {restoreCopies} from '../../library/page-copies';
 
 export type RestoreSource = {name: string; bytes: Uint8Array};
 
@@ -111,12 +109,6 @@ function RestoreForm({
 							),
 						async afterReplace() {
 							restorePreferences(read.phoneSettings);
-							if (view !== 'regular') {
-								return;
-							}
-
-							await restoreCopies(read.copies);
-							await restoreImageThumbs(read.images);
 						},
 					});
 					if (outcome.status === 'failed') {
@@ -126,7 +118,7 @@ function RestoreForm({
 
 					const message =
 						outcome.status === 'partial'
-							? `Backup partly restored; some offline copies or images could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
+							? `Backup partly restored; some phone settings could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
 							: 'Backup restored';
 					showSnack(message, {
 						label: 'Undo',
@@ -206,9 +198,6 @@ function RestoreForm({
 						{plural(result.counts.folders, 'folder')}. This phone holds{' '}
 						{plural(store.groups.length, 'session')} and{' '}
 						{plural(store.bookmarks.length, 'bookmark')} now.
-						{view === 'regular' && result.counts.copies > 0
-							? ` Its page copies (${result.counts.copies}) come back with it.`
-							: ''}
 					</Text>
 					{result.skipped > 0 && (
 						<Text style={{color: colors.warn}}>

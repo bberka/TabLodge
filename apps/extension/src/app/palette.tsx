@@ -3,7 +3,6 @@ import {createRoot} from 'react-dom/client';
 import {TooltipProvider} from '../shared/ui';
 import '../../styles/extension-app.css';
 import {ThemeProvider, useTheme} from '../shared/theme';
-import {webUrl} from '../shared/web-url';
 import {PrivateLockGate} from './private-lock-ui';
 import {LoadingLine, send, useTabLodgeState} from './common';
 import {FinderPaletteWindow} from './finder';
@@ -13,7 +12,6 @@ import {
 	type PageCommandId,
 } from './finder-commands';
 import {syncNowOutcome} from './sync-now';
-import {keptCopyMessage} from './page-copies';
 import {inPrivateWindow} from './private-config';
 import {paletteOverlay, paletteTabId, paletteWindowId} from './page-params';
 
@@ -40,22 +38,6 @@ function PalettePage() {
 					throw new Error(result?.error || 'Could not save this window.');
 				}
 			},
-			'keep-copy': inPrivateWindow()
-				? undefined
-				: async () => {
-						const [tab] =
-							windowId === undefined
-								? []
-								: await chrome.tabs.query({active: true, windowId});
-						if (tab?.id === undefined || !webUrl(tab.url)) {
-							throw new Error('Open a regular web page to keep a copy of it.');
-						}
-
-						const result = await send('KEEP_PAGE_COPY', {tabId: tab.id});
-						if (!result.ok) {
-							throw new Error(keptCopyMessage(result));
-						}
-					},
 			'new-bookmark': onDashboard('new-bookmark'),
 			'new-column': onDashboard('new-column'),
 			'new-folder': onDashboard('new-folder'),

@@ -53,7 +53,6 @@ import {
 	type ItemActionContext,
 	type ItemActionId,
 } from './finder-menu';
-import {openPageCopy, usePageCopyUrls} from './page-copies';
 import {PROJECT} from './project';
 import {finderSettings} from './settings-finder';
 import {writeClipboard} from './interaction-actions';
@@ -219,14 +218,12 @@ function useFinder({state, actions, onDone, active, standalone}: FinderProps) {
 		() => openTabs.filter((tab) => !closedTabs.includes(tab.id)),
 		[openTabs, closedTabs],
 	);
-	const copies = usePageCopyUrls();
 	const actionContext = useMemo<ItemActionContext>(
 		() => ({
 			standalone: Boolean(standalone),
-			copies,
 			privateWindow: canOpenPrivateWindow,
 		}),
-		[standalone, copies],
+		[standalone],
 	);
 	const menuActions = useMemo(
 		() =>
@@ -501,12 +498,6 @@ function useFinder({state, actions, onDone, active, standalone}: FinderProps) {
 					});
 					setMenu(undefined);
 					setMessage('Link copied.');
-					return;
-				}
-
-				case 'open-copy': {
-					await openPageCopy(item.url!, standalone?.windowId);
-					onDone?.();
 					return;
 				}
 

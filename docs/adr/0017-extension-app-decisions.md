@@ -152,7 +152,6 @@ Status: accepted, 2026-11-23. Issue #442.
 
 ### Menus and palette
 
-* **Private windows list no copies.** `copies` is empty in a private window (`finder-menu.ts:ItemActionContext`).
 * **Firefox cannot open a private window.** `privateWindow` is false there (`finder-menu.ts:ItemActionContext`).
 * **Back keeps the caret.** In the actions filter a key goes back to the results only with the caret at the start and nothing selected, so the caret still moves through typed text. Backspace goes back only on an empty filter (`finder-menu.ts:leavesActionMenu`).
 
@@ -256,7 +255,6 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Sorted columns keep stored positions.** Bookmarks already there keep their stored position (`newtab.tsx:dropOnColumn`).
 * **Large batches get an Undo that closes them.** More than ten tabs at once (`newtab.tsx:NewTab`).
 * **Command handlers read the latest settings.** The finder's command list stays stable between renders (`newtab.tsx:NewTab`).
-* **This tab is no web page.** Its other tabs offer Keep a copy, so this one does not (`newtab.tsx:NewTab`).
 * **Private windows have no Sync now command.** The finder's Sync now is disabled there (`newtab.tsx:NewTab`); private sync is managed in Settings.
 * **Private windows keep no snapshots.** Recent snapshots are not offered there (`newtab.tsx:NewTab`).
 * **Only a private window has a private library to lock.** (`newtab.tsx:NewTab`).
@@ -294,12 +292,9 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Shortcuts refresh on return.** They change on another page, so the card reads again when the user comes back (`options.tsx:ShortcutsCard`).
 * **The control keeps its place in the tree.** Remounting would close an open popover when a change makes the reset button appear (`options.tsx:SettingRow`).
 
-### Page copies
+### Page note
 
-* **Copies live in the worker.** This module reads and opens them; the worker keeps them (`page-copies.ts:readerUrl`).
-* **One storage listener for every row.** Always empty in a private window, which keeps no copies (`page-copies.ts:usePageCopyUrls`).
-* **Injected functions are source text.** Each is a plain function declaration, since a method shorthand does not survive `chrome.scripting.executeScript` (`page-copy-inject.ts:takeCapturedCopy`).
-* **The note's elements are built in a closed shadow root.** Page styles and scripts cannot reach those elements directly, but the page can still hide the `#tablodge-page-note` host with CSS or remove it with script (`page-copy-inject.ts:showPageNote`).
+* **The note's elements are built in a closed shadow root.** Page styles and scripts cannot reach those elements directly, but the page can still hide the `#tablodge-page-note` host with CSS or remove it with script (`page-note-inject.ts:showPageNote`).
 
 ### Address bar
 
@@ -316,7 +311,6 @@ Status: accepted, 2026-11-23. Issue #442.
 
 * **The palette window works on restricted pages.** It is a window of its own, not part of the page, so `window` in the address is the browser window that was in front (`palette.tsx:PalettePage`).
 * **Dashboard commands run on the dashboard.** They open it and run there (`palette.tsx:PalettePage`).
-* **Private windows keep no page copies.** (`palette.tsx:PalettePage`).
 * **A private library syncs from its own Settings.** (`palette.tsx:PalettePage`).
 * **Private windows keep no snapshots.** (`palette.tsx:PalettePage`).
 * **Only a private window has a private library to lock.** (`palette.tsx:PalettePage`).
@@ -397,12 +391,6 @@ Status: accepted, 2026-11-23. Issue #442.
 * **Edges and timing are sent as values.** `chrome.scripting` drops null and undefined arguments, so an absent duration means never (`quote-toast.ts:showQuoteToast`).
 * **Messages stay until dismissed.** A toast with no timeout has a button that closes it (`quote-toast.ts:showQuoteToast`).
 * **Live regions announce late.** Text that changes after it is on the page is announced when it is set a moment later (`quote-toast.ts:showQuoteToast`).
-
-### Reader
-
-* **The reader renders text only.** Blocks are React text nodes, so nothing from the page can run (`reader.tsx:Reader`).
-* **A kept copy has stable keys.** It never changes, so its position is a stable key (`reader.tsx:renderBlocks`).
-* **One copy per page.** It is named in its own address (`reader.tsx:Reader`).
 
 ### Recovery
 

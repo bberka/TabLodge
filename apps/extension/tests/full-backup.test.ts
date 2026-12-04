@@ -10,19 +10,9 @@ import {
 	protectedFullBackupFilename,
 	readFullBackup,
 	readProtectedFullBackup,
-	backupImageFile,
-	backupImages,
-	importFileLimit,
 	type FullBackupParts,
 } from '../src/shared/full-backup';
-import {
-	IMAGE_MAX_BYTES,
-	base64ToBytes,
-	imageId,
-	parseSavedImage,
-} from '../src/shared/image-store';
 import {looksEncrypted} from '../src/shared/crypto-envelope';
-import {PNG, picture} from './image-fixtures';
 
 const parts: FullBackupParts = {
 	state: {
@@ -40,7 +30,6 @@ const parts: FullBackupParts = {
 	preferences: {uiTheme: 'dark'},
 	snapshots: {version: 1, history: [{id: 's1'}, {id: 's2'}]},
 	trash: {version: 1, items: [{id: 't1'}]},
-	copies: [{v: 1, url: 'https://a.example/', blocks: []}],
 };
 
 test('a full backup round-trips through the ZIP', () => {
@@ -60,8 +49,6 @@ test('a full backup round-trips through the ZIP', () => {
 		bookmarks: 1,
 		snapshots: 2,
 		trash: 1,
-		copies: 1,
-		images: 0,
 	});
 	const read = readFullBackup(bytes);
 	assert.ok(read);
@@ -70,16 +57,13 @@ test('a full backup round-trips through the ZIP', () => {
 	assert.deepEqual(read.preferences, parts.preferences);
 	assert.deepEqual(read.snapshots, parts.snapshots);
 	assert.deepEqual(read.trash, parts.trash);
-	assert.deepEqual(read.copies, parts.copies);
 });
 
-test('the ZIP holds exactly the seven files and the file name is dated', () => {
+test('the ZIP holds exactly the five files and the file name is dated', () => {
 	const {bytes} = buildFullBackup(parts, {appVersion: '1'});
 	const names = Object.keys(unzipSync(bytes)).toSorted();
 	assert.deepEqual(names, [
-		'copies.json',
 		'data.json',
-		'images.json',
 		'manifest.json',
 		'preferences.json',
 		'snapshots.json',
@@ -89,6 +73,20 @@ test('the ZIP holds exactly the seven files and the file name is dated', () => {
 		fullBackupFilename('TabLodge', new Date(2026, 2, 4)),
 		'tablodge-full-2026-03-04.zip',
 	);
+});
+
+test('a copies.json left in an older ZIP is ignored on read', () => {
+	const bytes = zipSync({
+		'manifest.json': strToU8(
+			JSON.stringify({format: 'tablodge-full-backup', version: 1}),
+		),
+		'data.json': strToU8('{"groups":[]}'),
+		'copies.json': strToU8('[{"v":1,"url":"https://a.example/","blocks":[]}]'),
+	});
+	const read = readFullBackup(bytes);
+	assert.ok(read);
+	assert.equal('copies' in read, false);
+	assert.equal('copies' in read.counts, false);
 });
 
 test('files that are not a TabLodge full backup are not claimed', () => {
@@ -137,10 +135,6 @@ test('optional files may be missing', () => {
 	assert.ok(read);
 	assert.equal(read.preferences, undefined);
 	assert.equal(read.counts.snapshots, 0);
-	assert.deepEqual(read.copies, [], 'a backup from before copies has none');
-	assert.deepEqual(read.images, [], 'a backup from before images has none');
-	assert.deepEqual(read.imageFiles, {});
-	assert.equal(read.counts.images, 0);
 });
 
 test('a protected full backup is not a ZIP and reads back with the credential', async () => {
@@ -203,92 +197,21 @@ test('a backup made while the locked area existed restores without it, even when
 	}
 });
 
-const pictured = () => {
-	const {data, ...thumb} = picture();
-	const {data: _other, ...elsewhere} = picture('https://cdn.example/far.png');
-	return {
-		images: [thumb, elsewhere],
-		imageFiles: {
-			[backupImageFile({url: thumb.url, type: 'image/png'})]:
-				base64ToBytes(data),
-		},
-	};
-};
-
-test('each original is a real picture file in the ZIP, and comes back joined to its thumbnail', () => {
-	const {bytes, manifest} = buildFullBackup(
-		{...parts, ...pictured()},
-		{appVersion: '1'},
-	);
-	assert.equal(manifest.counts.images, 2);
-	const name = `images/${imageId('https://cdn.example/cat.png')}.png`;
+test('a backup has no image entries, and image files in an older build’s backup are not read', () => {
+	const {bytes} = buildFullBackup(parts, {appVersion: '1'});
 	const files = unzipSync(bytes);
 	assert.deepEqual(
-		Object.keys(files).filter((file) => file.startsWith('images/')),
-		[name],
+		Object.keys(files).filter((name) => name.startsWith('images')),
+		[],
 	);
-	assert.deepEqual(files[name], base64ToBytes(PNG), 'the file opens as it is');
-
-	const read = readFullBackup(bytes);
-	assert.ok(read);
-	assert.equal(read.counts.images, 2);
-	const [held, elsewhere] = backupImages(read);
-	const image = parseSavedImage(held);
-	assert.equal(typeof image === 'object' && image.data, PNG);
-	assert.equal(
-		(elsewhere as {data?: string}).data,
-		undefined,
-		'a thumbnail whose original is on another device stays a thumbnail',
-	);
-});
-
-test('a reader that keeps no originals skips the picture files', () => {
-	const {bytes} = buildFullBackup({...parts, ...pictured()}, {appVersion: '1'});
-	const read = readFullBackup(bytes, {imageFiles: false});
-	assert.ok(read);
-	assert.deepEqual(read.imageFiles, {});
-	assert.equal(read.counts.images, 2);
-	assert.equal((backupImages(read)[0] as {data?: string}).data, undefined);
-});
-
-test('files under images/ that are not pictures by name, or are over the image cap, are left out', () => {
-	const base = {
-		'manifest.json': strToU8(
-			JSON.stringify({format: 'tablodge-full-backup', version: 1}),
-		),
-		'data.json': strToU8('{"groups":[]}'),
-	};
 	const read = readFullBackup(
 		zipSync({
-			...base,
-			'images/evil.html': strToU8('<script>'),
-			'images/../escape.png': base64ToBytes(PNG),
-			'images/huge.png': [new Uint8Array(IMAGE_MAX_BYTES + 1), {level: 0}],
-			'images/ok.png': base64ToBytes(PNG),
+			...files,
+			'images.json': strToU8('{oops'),
+			'images/cat.png': new Uint8Array([1, 2, 3]),
 		}),
 	);
-	assert.deepEqual(Object.keys(read?.imageFiles ?? {}), ['images/ok.png']);
-});
-
-test('a backup file may be larger than a text import by the image budget', () => {
-	const text = 45 * 1024 * 1024;
-	assert.equal(importFileLimit('links.json', text), text);
-	assert.ok(
-		importFileLimit('tablodge-full-2026-03-04.zip', text) > 145_000_000,
-	);
-	assert.ok(importFileLimit('tablodge-full-2026-03-04.zip.enc', text) > text);
-});
-
-test('backupImages encodes each distinct original file once across repeated metadata records', () => {
-	const saved = picture();
-	const {data: _data, ...thumb} = saved;
-	const fileName = backupImageFile({url: saved.url, type: 'image/png'});
-	const restored = backupImages({
-		images: [thumb, {...thumb}, {...thumb}],
-		imageFiles: {[fileName]: base64ToBytes(PNG)},
-	}) as Array<{data?: string}>;
-	assert.equal(restored.length, 3);
-	assert.equal(restored[0].data, PNG);
-	assert.equal(Object.is(restored[0].data, restored[1].data), true);
-	assert.equal(Object.is(restored[1].data, restored[2].data), true);
+	assert.ok(read);
+	assert.deepEqual(read.state, parts.state);
+	assert.equal('images' in read, false);
 });

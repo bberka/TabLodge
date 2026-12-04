@@ -188,7 +188,6 @@ test('a library stored in layout 10 loads, upgrades, and keeps every session and
 				preferences: {},
 				snapshots: undefined,
 				trash: undefined,
-				copies: [],
 			},
 			{appVersion: '1.0.0', now: new Date('2026-11-24T00:00:00Z')},
 		).bytes,

@@ -2,7 +2,6 @@ import {
 	ArchiveRestore,
 	BookmarkPlus,
 	Download,
-	FileText,
 	FolderPlus,
 	HardDriveDownload,
 	HelpCircle,
@@ -40,19 +39,6 @@ const COMMANDS = [
 		title: 'Save this window',
 		keywords: ['session', 'tabs', 'store'],
 		icon: Save,
-	},
-	{
-		id: 'keep-copy',
-		title: 'Save offline copy of this page',
-		keywords: [
-			'keep a copy',
-			'page copy',
-			'offline',
-			'reader',
-			'archive',
-			'read later',
-		],
-		icon: FileText,
 	},
 	{
 		id: 'new-bookmark',

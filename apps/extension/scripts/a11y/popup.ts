@@ -64,11 +64,7 @@ export async function popupUnsavablePageCheck(env: Env) {
 				extensionId,
 				'chrome://newtab/',
 			);
-			for (const name of [
-				'Bookmark this page',
-				'Add this page to a session',
-				'Save offline copy',
-			]) {
+			for (const name of ['Bookmark this page', 'Add this page to a session']) {
 				const button = popup.getByRole('button', {name, exact: true});
 				assert.equal(await button.isDisabled(), true, `${name} is disabled`);
 				assert.equal(

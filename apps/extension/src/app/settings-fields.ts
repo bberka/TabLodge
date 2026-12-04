@@ -439,7 +439,7 @@ export const settingsFieldGroups = ({
 				name: 'contextMenuPageEnabled',
 				requires: 'contextMenusEnabled',
 				label: 'Page',
-				help: 'Bookmark the page to a column, send this tab to a recent session, keep a copy of the page, or save the selected tabs, this window, or all windows.',
+				help: 'Bookmark the page to a column, send this tab to a recent session, or save the selected tabs, this window, or all windows.',
 				type: 'switch',
 			},
 			{

@@ -52,7 +52,7 @@ function server(limits?: Partial<Limits>) {
 
 	const push = (changes: unknown[]) =>
 		call('/v1/changes', {method: 'POST', body: JSON.stringify({changes})});
-	return {app, applied, call, push};
+	return {app, applied, call, log, push};
 }
 
 const folder = (id: string, offset = 0, value: unknown = id): SyncChange => ({
@@ -104,10 +104,8 @@ test('a pushed change comes back from a pull, and only real changes notify devic
 			'trash',
 			'notes',
 			'tags',
-			'page-source',
 			'sources',
 			'settings',
-			'thumbs',
 		],
 	});
 });
@@ -137,6 +135,33 @@ test('a trash entry is kept and handed back like any record, and its delete is a
 		deleted?: boolean;
 	}>;
 	assert.equal(after[0].deleted, true);
+});
+
+test('a leftover thumb change is answered without being stored, and does not refuse its batch', async () => {
+	const {call, push} = server();
+	const thumb = {...folder('old'), kind: 'thumb'};
+	const response = await push([thumb, folder('kept')]);
+	assert.equal(response.status, 200);
+	assert.deepEqual(response.body.results, ['superseded', 'applied']);
+	const pulled = (await call('/v1/changes?cursor=0')).body.changes as Array<{
+		id: string;
+	}>;
+	assert.deepEqual(
+		pulled.map((change) => change.id),
+		['kept'],
+	);
+});
+
+test('a stored thumb record is left out of a pull and the cursor moves past it', async () => {
+	const {call, log, push} = server();
+	log.push([{...folder('old'), kind: 'thumb'} as unknown as SyncChange], T0);
+	await push([folder('kept', 1)]);
+	const first = (await call('/v1/changes?cursor=0&limit=1')).body;
+	assert.deepEqual(first.changes, []);
+	assert.deepEqual([first.cursor, first.more], [1, true]);
+	const rest = (await call('/v1/changes?cursor=1&limit=1')).body;
+	assert.equal((rest.changes as unknown[]).length, 1);
+	assert.deepEqual([rest.cursor, rest.more], [2, false]);
 });
 
 test('a push with a malformed change is refused whole', async () => {

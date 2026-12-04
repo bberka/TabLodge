@@ -96,7 +96,6 @@ import {
 	looksLikeZip,
 	protectFullBackup,
 	protectedFullBackupFilename,
-	importFileLimit,
 	readFullBackup,
 	readProtectedFullBackup,
 	type FullBackupContents,
@@ -113,8 +112,7 @@ import {
 } from '../shared/import-link';
 import {validateCredential, weakPasswordHint} from '../shared/passcode';
 import {siteName} from '../shared/web-url';
-import {backupImageParts, restoreBackupImages} from './saved-images';
-import {offerUndo, reportBackupImport} from './recovery-core';
+import {offerUndo} from './recovery-core';
 import {messageOf, send, type ShowStatus} from './common';
 import {mergeSummary} from './merge-summary';
 import {writeClipboard} from './interaction-actions';
@@ -776,11 +774,9 @@ export function ShareDialog({
 				throw new Error(result?.error || 'Could not read your data.');
 			}
 
-			const {images: thumbs, ...parts} = result;
-			const {bytes, manifest} = buildFullBackup(
-				{...parts, ...(await backupImageParts(thumbs))},
-				{appVersion: PROJECT.version},
-			);
+			const {bytes, manifest} = buildFullBackup(result, {
+				appVersion: PROJECT.version,
+			});
 			const protectedBytes = protect
 				? await protectFullBackup(bytes, {value: passcode.value})
 				: undefined;
@@ -1415,7 +1411,7 @@ export function ImportDialog({
 
 		const generation = ++readGenerationRef.current;
 		setError('');
-		const limit = importFileLimit(file.name, MAX_IMPORT_BYTES);
+		const limit = MAX_IMPORT_BYTES;
 		if (file.size > limit) {
 			setReading(false);
 			setError(
@@ -1688,18 +1684,10 @@ export function ImportDialog({
 					throw new Error(merged?.error || 'Could not add this backup.');
 				}
 
-				await send('ADD_PAGE_COPIES', {copies: full.copies});
-				const restoredImages = await restoreBackupImages(full);
-
 				onOpenChange(false);
 				await onImported?.();
-				reportBackupImport(
-					'merge',
-					mergeSummary(merged),
-					merged.undoId,
-					restoredImages,
-					showStatus,
-					async () => onImported?.(),
+				offerUndo(mergeSummary(merged), merged.undoId, showStatus, async () =>
+					onImported?.(),
 				);
 				return;
 			}
@@ -1711,21 +1699,16 @@ export function ImportDialog({
 				preferences: full.preferences,
 				snapshots: full.snapshots,
 				trash: full.trash,
-				copies: full.copies,
 			});
 			if (!result?.ok) {
 				throw new Error(result?.error || 'Could not import this backup.');
 			}
 
-			const restoredImages = await restoreBackupImages(full);
-
 			onOpenChange(false);
 			await onImported?.();
-			reportBackupImport(
-				'replace',
+			offerUndo(
 				`Imported the full backup: ${plural(result.sessions, 'session')} and ${plural(result.bookmarks, 'bookmark')}, with settings.`,
 				result.undoId,
-				restoredImages,
 				showStatus,
 				async () => onImported?.(),
 			);
@@ -2203,8 +2186,6 @@ export function ImportDialog({
 								<Stat label="Folders" value={full.counts.folders} />
 								<Stat label="Snapshots" value={full.counts.snapshots} />
 								<Stat label="Trash bin items" value={full.counts.trash} />
-								<Stat label="Page copies" value={full.counts.copies} />
-								<Stat label="Saved images" value={full.counts.images} />
 							</dl>
 							<div className="rounded-lg bg-muted/40 p-3">
 								<OptionRow id="full-import-mode" label="How to bring it in">

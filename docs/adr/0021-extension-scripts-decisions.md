@@ -12,7 +12,6 @@ Status: accepted, 2026-11-23. Issue #442.
 
 * **One package, several builds.** `build.ts`: the HTML pages (`vite.pages.config.ts`, which also writes `manifest.json` and copies icons) and self-contained classic scripts (service worker, boot script) write into one folder.
 * **Every bundled package is listed.** `build.ts:recordBundledFiles` and the notice step: `THIRD_PARTY_NOTICES.txt` lists the licence of every npm package the bundles include, and Help links to it. A package without a licence text fails the build.
-* **Readability keeps its notice.** `build.ts` (`banner` of the Readability bundle): it is Apache-2.0, and the minifier drops source comments, so the notice is added as a banner.
 * **The service worker is a classic script.** `build.ts` (`background`): a service worker for Chromium, an event page for Firefox.
 * **Boot and head scripts are classic.** `build.ts` (`boot`): they load synchronously in every page's `<head>` before first paint.
 * **Reads start while the bundle loads.** `build.ts` (`newtab`, `add-bookmark`): the new-tab state and the add-bookmark read start while the React page bundle is loading.
@@ -104,7 +103,7 @@ No decisions were held by comments in this file beyond its usage notes, which ar
 * **`openExtensionPage` opens and waits for its own page.** `firefox-driver.ts:openExtensionPage`: it adds a tab, selects it, and waits for the `moz-extension:` protocol and `readyState` `complete` there. It does not wait for navigation in an existing tab. Such a caller needs its own readiness wait before it evaluates. `firefox-driver.ts:EVALUATE_WRAPPER` runs its body without waiting for navigation, so the tab it runs in is the one it was given.
 * **Icons come from the site.** `firefox-smoke-check.ts:iconed`: the tabs showed the site's icon, so a link to a page of the same site that was never opened shows it too.
 * **Firefox has no side panel for the toolbar button.** `firefox-smoke-check.ts:popup`: the button keeps its popup.
-* **Help and the copy reader never read the library.** `page-startup-check.ts:content`: the startup check skips them when it reads the library.
+* **Help never reads the library.** `page-startup-check.ts:content`: the startup check skips them when it reads the library.
 
 ### Private library checks (`private-storage-check.ts`)
 

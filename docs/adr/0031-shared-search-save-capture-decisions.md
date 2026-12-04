@@ -4,7 +4,7 @@ Status: accepted, 2026-11-25. Issue #442.
 
 ## Context
 
-This record covers the search operators and the finder (`search-query.ts`, `fuzzy.ts`, `global-search.ts`), the save rules and feedback (`save-rules.ts`, `save-feedback.ts`, `save-media.ts`), readable page copies (`page-extract.ts`, `page-copy.ts`), saved quotes and passage links (`quotes.ts`, `note-links.ts`), and address helpers (`web-url.ts`, `url-display.ts`, `tracking-parameters.ts`). Their non-obvious decisions were comments. Comments are banned ([Code comments](../agents/comments.md)), so each decision lives here with the symbol that carries it. Duplicate handling for the save paths is part of [ADR 27](0027-shared-sync-decisions.md)'s record model only where sync is involved; the rest is here.
+This record covers the search operators and the finder (`search-query.ts`, `fuzzy.ts`, `global-search.ts`), the save rules and feedback (`save-rules.ts`, `save-feedback.ts`, `save-media.ts`), saved quotes and passage links (`quotes.ts`, `note-links.ts`), and address helpers (`web-url.ts`, `url-display.ts`, `tracking-parameters.ts`). Their non-obvious decisions were comments. Comments are banned ([Code comments](../agents/comments.md)), so each decision lives here with the symbol that carries it. Duplicate handling for the save paths is part of [ADR 27](0027-shared-sync-decisions.md)'s record model only where sync is involved; the rest is here.
 
 ## Decisions
 
@@ -73,23 +73,6 @@ This record covers the search operators and the finder (`search-query.ts`, `fuzz
 * **Until bookmarks have notes (#276),** a media file's title names the page's site (`save-media.ts:mediaBookmark`).
 * **Addresses in the trash count as held** for duplicate checks. These are deleted bookmarks and the bookmarks of deleted columns. Entries come from storage or sync, so each field is checked (`save-media.ts:trashedBookmarkUrls`).
 * **The media duplicate check uses the save rule** for the column the media goes to (`save-media.ts:mediaSave`, `save-rules.ts:isDuplicateAt`).
-
-### Readable page copies (`page-extract.ts`, `page-copy.ts`)
-
-* **A copy is text blocks, never HTML.** Showing one cannot run anything the page carried. Mozilla's Readability finds the article, and this module walks what it kept (`page-extract.ts:extractPageCopy`, `page-copy.ts` module).
-* **Both apps run the same extraction.** The extension passes a clone of the open page, and the Android app parses fetched HTML with linkedom. Only standard DOM calls are used, so the same code runs in both (`page-extract.ts:walk`).
-* **Scripts, styles, and similar elements are never text a reader wants.** Readability drops most of them, and the fallback walks the raw body and skips them (`page-extract.ts:SKIPPED`).
-* **Page furniture is skipped only when Readability found no article.** Then the whole body is read (`page-extract.ts:CHROME`).
-* **A page with no article still has its body as the fallback** (`page-extract.ts:extractPageCopy`).
-* **A heading that repeats the title is dropped,** since the reader shows the title above the text (`page-extract.ts:extractPageCopy`).
-* **A list item's own words come first,** then any list nested in it as items of their own (`page-extract.ts:walk`).
-* **A copy belongs to an address, not a link id.** Undo puts links back under new ids, and a saved tab and a bookmark of one page share one copy (`page-copy.ts` module).
-* **A copy lives while any link in the library or the trash has its address,** so it goes to the trash with its link and comes back with it. `sweep` drops the rest. Editing a link's address drops its copy (`page-copy.ts:sweep`, `page-copy.ts:copyLinkUrls`).
-* **Copies stay on the device and never sync.** The extension keeps them in `chrome.storage.local` and the Android app in its store. Both use the same three calls (`page-copy.ts:CopyStorage`, `page-copy.ts:createCopyStore`).
-* **Copies are budgeted by stored size.** A full backup carries every copy in one message and one ZIP entry, which the extension caps near 60 MB, so the budget leaves room for the library (`page-copy.ts:COPY_BUDGET`, [ADR 27](0027-shared-sync-decisions.md)).
-* **Copies read from storage, a backup, a page, or the network are checked field by field.** Unknown block types or blocks with no text are dropped, and a copy with no address is refused. The size caps are enforced by `keep`, so it can say which one failed (`page-copy.ts:parsePageCopy`, `page-copy.ts:COPY_ERRORS`).
-* **Calls run one at a time,** so the index and the stored copies never disagree (`page-copy.ts:createCopyStore`).
-* **The capture script leaves a copy for the worker to collect** in the tab, under a global key (`page-copy.ts:CAPTURE_GLOBAL`).
 
 ### Quotes and passage links (`quotes.ts`, `note-links.ts`)
 

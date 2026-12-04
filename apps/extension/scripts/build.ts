@@ -69,17 +69,6 @@ function stepsFor(target: Target): BuildStep[] {
 			}),
 		},
 		{
-			label: 'page-copy-capture.js',
-			config: scriptConfig({
-				entry: resolve(SOURCE_DIR, 'page-copy-capture.ts'),
-				outDir,
-				fileName: 'page-copy-capture.js',
-				target,
-				banner:
-					'/* Includes @mozilla/readability, Copyright (c) 2010 Arc90 Inc, licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0 */',
-			}),
-		},
-		{
 			label: 'site-source.js',
 			config: scriptConfig({
 				entry: resolve(SOURCE_DIR, 'site-source.ts'),
