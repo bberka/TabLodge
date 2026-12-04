@@ -9,7 +9,7 @@ import {
 	until,
 	watchConsole,
 } from './harness.ts';
-import {openPage, setTheme} from './pages.ts';
+import {openMenuItemByKeyboard, openPage, setTheme} from './pages.ts';
 
 async function openPopupOver(
 	context: BrowserContext,
@@ -294,11 +294,11 @@ export async function addBookmarkNewColumnCheck(env: Env, theme: Theme) {
 
 				await setTheme(page, theme);
 				if (entry === 'dashboard') {
-					await page
-						.getByRole('button', {name: 'Add bookmark', exact: true})
-						.first()
-						.focus();
-					await page.keyboard.press('Enter');
+					await openMenuItemByKeyboard(
+						page,
+						page.getByRole('button', {name: 'Add', exact: true}),
+						'Add bookmark',
+					);
 					await page.getByRole('dialog').waitFor({timeout: 5000});
 					await page
 						.getByRole('textbox', {name: 'Title', exact: true})

@@ -493,7 +493,9 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 			await setTheme(page, theme);
 			await page.setViewportSize({width: 1440, height: 900});
 
-			const viewMenu = page.getByRole('button', {name: 'View', exact: true});
+			const viewMenu = page
+				.locator('#bookmark-library')
+				.getByRole('button', {name: 'View', exact: true});
 			await viewMenu.focus();
 			await page.keyboard.press('Enter');
 			await page
@@ -504,7 +506,7 @@ export async function focusViewCheck(env: Env, theme: Theme) {
 				name: 'Bookmark columns',
 			});
 			await rail.waitFor({timeout: 5000});
-			await page.getByRole('button', {name: 'View', exact: true}).click();
+			await viewMenu.click();
 			await page.waitForTimeout(150);
 			assert.equal(
 				await page

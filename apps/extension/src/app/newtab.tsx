@@ -2505,15 +2505,6 @@ function NewTab() {
 						}
 						onChange={setBookmarkSearch}
 					/>
-					<BookmarkViewMenu
-						bookmarks={bookmarks}
-						search={bookmarkSearch}
-						sort={bookmarkSort}
-						view={bookmarkView}
-						onSearch={setBookmarkSearch}
-						onSort={(value) => void changeBookmarkSort(value)}
-						onView={(value) => void changeBookmarkView(value)}
-					/>
 					<IconTooltip
 						label={
 							bookmarkSelectionEnabled
@@ -2539,24 +2530,33 @@ function NewTab() {
 							<SquareCheck />
 						</Button>
 					</IconTooltip>
-					<Button
-						variant="ghost"
-						size="sm"
-						className="h-8 gap-1.5 px-2"
-						onClick={() => openBookmarkEditor()}
-					>
-						<BookmarkPlus aria-hidden="true" />
-						Add bookmark
-					</Button>
-					<Button
-						variant="ghost"
-						size="sm"
-						className="h-8 gap-1.5 px-2"
-						onClick={() => openColumnEditor()}
-					>
-						<Plus aria-hidden="true" />
-						New column
-					</Button>
+					<BookmarkViewMenu
+						bookmarks={bookmarks}
+						search={bookmarkSearch}
+						sort={bookmarkSort}
+						view={bookmarkView}
+						onSearch={setBookmarkSearch}
+						onSort={(value) => void changeBookmarkSort(value)}
+						onView={(value) => void changeBookmarkView(value)}
+					/>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2">
+								<Plus aria-hidden="true" />
+								Add
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onSelect={() => openBookmarkEditor()}>
+								<BookmarkPlus aria-hidden="true" />
+								Add bookmark
+							</DropdownMenuItem>
+							<DropdownMenuItem onSelect={() => openColumnEditor()}>
+								<Plus aria-hidden="true" />
+								New column
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
 				</div>
 			</div>
 			{selectedBookmarkIds.length > 0 && (
@@ -3978,6 +3978,17 @@ const BookmarkColumn = memo(
 			dropIndicator && dropIndicator.kind !== 'column' ? dropIndicator : null;
 		const showEndInsertion =
 			manualOrder && bookmarkDrop && !bookmarkDrop.targetBookmarkId;
+		const simpleMenu =
+			headerMenu ??
+			(() => [
+				{
+					id: 'share',
+					label: 'Share',
+					icon: Share2,
+					disabled: siblings.length === 0,
+					onSelect: () => actions.share(column),
+				},
+			]);
 		const header = simpleHeader ? (
 			<header
 				className={cn(
@@ -3992,32 +4003,19 @@ const BookmarkColumn = memo(
 					{column.name}
 				</h3>
 				<Badge>{siblings.length}</Badge>
-				<Button
-					variant="ghost"
-					size="sm"
-					className="h-7 shrink-0 gap-1 px-1.5 text-xs"
-					disabled={siblings.length === 0}
-					aria-label={`Share ${column.name || 'bookmarks'}`}
-					onClick={() => actions.share(column)}
-				>
-					<Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-					Share
-				</Button>
-				{headerMenu && (
-					<ActionDropdownMenu
-						trigger={
-							<Button
-								data-move-focus
-								variant="ghost"
-								size="icon"
-								aria-label={`Options for ${column.name}`}
-							>
-								<MoreHorizontal className="h-4 w-4" />
-							</Button>
-						}
-						actions={headerMenu}
-					/>
-				)}
+				<ActionDropdownMenu
+					trigger={
+						<Button
+							data-move-focus
+							variant="ghost"
+							size="icon"
+							aria-label={`Options for ${column.name}`}
+						>
+							<MoreHorizontal className="h-4 w-4" />
+						</Button>
+					}
+					actions={simpleMenu}
+				/>
 			</header>
 		) : (
 			<header
@@ -4049,17 +4047,6 @@ const BookmarkColumn = memo(
 					{column.name}
 				</h3>
 				<Badge>{siblings.length}</Badge>
-				<Button
-					variant="ghost"
-					size="sm"
-					className="h-7 shrink-0 gap-1 px-1.5 text-xs"
-					disabled={siblings.length === 0}
-					aria-label={`Share ${column.name || 'bookmarks'}`}
-					onClick={() => actions.share(column)}
-				>
-					<Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-					Share
-				</Button>
 				<ActionDropdownMenu
 					trigger={
 						<Button

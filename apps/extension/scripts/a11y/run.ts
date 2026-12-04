@@ -120,6 +120,7 @@ import {
 	popupSwitchTargetSizeCheck,
 	switchTargetSizeCheck,
 } from './switch-target.ts';
+import {columnShareMenuCheck, toolbarMenusCheck} from './toolbar.ts';
 
 async function main() {
 	const profile = await mkdtemp(join(tmpdir(), 'tablodge-a11y-'));
@@ -175,6 +176,8 @@ async function main() {
 			sessionLinksWindowCheck,
 			focusViewCheck,
 			boardLayoutCheck,
+			toolbarMenusCheck,
+			columnShareMenuCheck,
 			statisticsCheck,
 			importScopeCheck,
 			importLinkEditCheck,
