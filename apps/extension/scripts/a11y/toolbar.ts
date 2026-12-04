@@ -110,6 +110,17 @@ export async function toolbarMenusCheck(env: Env, theme: Theme) {
 					);
 					await page.keyboard.press('Enter');
 					assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+					if (section === sessions) {
+						assert.match(
+							(await section
+								.locator('[data-session-select]')
+								.first()
+								.getAttribute('class')) ?? '',
+							/(^| )opacity-100( |$)/,
+							'selection mode keeps session checkboxes on screen',
+						);
+					}
+
 					await page.keyboard.press('Escape');
 					await until(
 						async () => (await toggle.getAttribute('aria-pressed')) === 'false',
