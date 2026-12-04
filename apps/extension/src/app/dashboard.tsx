@@ -28,7 +28,6 @@ import {
 	LayoutGrid,
 	ListPlus,
 	MoreVertical,
-	PanelLeft,
 	PanelTop,
 	Pencil,
 	RefreshCw,
@@ -41,6 +40,7 @@ import {
 	Share2,
 	Smartphone,
 	Split,
+	SquareCheck,
 	Trash2,
 	Upload,
 	X,
@@ -124,7 +124,7 @@ import {
 	pruneSelectedTabKeys,
 	selectedSessions,
 } from './session-selection';
-import {SortMenu} from './sort-menu';
+import {SessionViewMenu} from './session-view-menu';
 import {inPrivateWindow} from './private-config';
 import {
 	EmptyState,
@@ -334,6 +334,7 @@ export function SessionManager({
 	const [collapsed, setCollapsed] = useState(() => new Set<string>());
 	const [selected, setSelected] = useState(() => new Set<string>());
 	const [anchor, setAnchor] = useState<string | null>(null);
+	const [selectionMode, setSelectionMode] = useState(false);
 	const [dialog, setDialog] = useState<DialogState>(null);
 	const [targetPicker, setTargetPicker] = useState<TargetPickerRequest | null>(
 		null,
@@ -718,7 +719,7 @@ export function SessionManager({
 	}, [revealFolderTick, folderEntries]);
 
 	useEffect(() => {
-		if (selected.size === 0) {
+		if (selected.size === 0 && !selectionMode) {
 			return;
 		}
 
@@ -735,11 +736,12 @@ export function SessionManager({
 
 			setSelected(new Set());
 			setAnchor(null);
+			setSelectionMode(false);
 		};
 
 		document.addEventListener('keydown', onKeyDown);
 		return () => document.removeEventListener('keydown', onKeyDown);
-	}, [selected.size]);
+	}, [selected.size, selectionMode]);
 
 	function setGroupOpen(id: string, value: boolean) {
 		const toggled = (old: Set<string>, include: boolean) => {
@@ -1886,30 +1888,34 @@ export function SessionManager({
 						/>
 						<IconTooltip
 							label={
-								folderList ? 'Switch to folder chips' : 'Switch to folder list'
+								selectionMode ? 'Exit session selection' : 'Select sessions'
 							}
 						>
 							<Button
-								variant="ghost"
+								variant={selectionMode ? 'secondary' : 'ghost'}
 								size="icon"
-								className="h-8 w-8 max-lg:hidden"
-								aria-label={
-									folderList
-										? 'Switch to folder chips'
-										: 'Switch to folder list'
-								}
-								onClick={() =>
-									void changeFolderView(folderList ? 'chips' : 'list')
-								}
+								className="h-8 w-8"
+								aria-label="Select sessions"
+								aria-pressed={selectionMode}
+								onClick={() => {
+									setSelectionMode(!selectionMode);
+									if (!selectionMode) {
+										return;
+									}
+
+									setSelected(new Set());
+									setAnchor(null);
+								}}
 							>
-								{folderList ? <LayoutGrid /> : <PanelLeft />}
+								<SquareCheck />
 							</Button>
 						</IconTooltip>
-						<SortMenu
-							label="Sort sessions"
-							value={sort}
-							options={SESSION_SORT_OPTIONS}
-							onChange={(value) => void changeSort(value)}
+						<SessionViewMenu
+							folderList={folderList}
+							sort={sort}
+							sortOptions={SESSION_SORT_OPTIONS}
+							onFolderView={(value) => void changeFolderView(value)}
+							onSort={(value) => void changeSort(value)}
 						/>
 						{!inPrivateWindow() && (
 							<IconTooltip label="Recent snapshots">
@@ -2103,7 +2109,7 @@ export function SessionManager({
 												selectedByGroup.get(group.id) ?? NO_SELECTION
 											}
 											selectedTabsForDrag={selectedTabsForDrag}
-											selectionActive={selected.size > 0}
+											selectionActive={selectionMode || selected.size > 0}
 											canSwitch={canSwitch}
 											restoring={restoringCounts.has(group.id)}
 											actions={cardActions}
@@ -3142,7 +3148,12 @@ const GroupCard = memo(
 						<div className="flex items-center gap-2 px-2 py-2 max-sm:flex-wrap sm:px-3">
 							<span
 								data-session-select
-								className="flex shrink-0 items-center opacity-0 transition-opacity group-hover/session:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+								className={cn(
+									'flex shrink-0 items-center transition-opacity',
+									selectionActive
+										? 'opacity-100'
+										: 'opacity-0 group-hover/session:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100',
+								)}
 							>
 								<Checkbox
 									checked={

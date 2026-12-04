@@ -129,6 +129,12 @@ async function seedBulkOpenLinks(page: Page) {
 			: group,
 	);
 	await writeDevStore(page, fixture);
+	await page.evaluate(async (key) => {
+		const {chrome} = globalThis as typeof globalThis & {
+			chrome: {storage: {local: {remove(key: string): Promise<void>}}};
+		};
+		await chrome.storage.local.remove(key);
+	}, 'tablodge.lastBookmarkColumn');
 }
 
 async function selectBookmarks(page: Page, names: string[]) {

@@ -394,14 +394,16 @@ export async function dialogFocusReturnCheck(env: Env) {
 	const {context, extensionId} = env;
 	await check('dialogs hand focus back to what opened them', async () => {
 		const page = await openPage(context, extensionId, 'newtab');
-		const add = page.getByRole('button', {name: 'Add bookmark'}).first();
+		const add = page.getByRole('button', {name: 'Add', exact: true});
 		await add.focus();
+		await page.keyboard.press('Enter');
+		await page.getByRole('menuitem', {name: 'Add bookmark'}).focus();
 		await page.keyboard.press('Enter');
 		await page.getByRole('dialog').waitFor();
 		await page.keyboard.press('Escape');
 		await until(
-			async () => (await focusedLabel(page)) === 'Add bookmark',
-			'focus to return to the Add bookmark button',
+			async () => (await page.locator(':focus').innerText()).trim() === 'Add',
+			'focus to return to the Add button',
 		);
 		const trigger = page
 			.locator('[data-bookmark-id] [data-move-focus]')

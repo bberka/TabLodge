@@ -228,9 +228,9 @@ if (library.groups.length > 0) {
 
 row.folderListShown = await page.evaluate(() =>
 	Boolean(
-		[...document.querySelectorAll('button')].find(
-			(b) => b.getAttribute('aria-label') === 'Switch to folder chips',
-		),
+		document
+			.querySelector('[data-session-folder-chip]')
+			?.classList.contains('lg:flex'),
 	),
 );
 
