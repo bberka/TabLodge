@@ -195,14 +195,6 @@ A bookmark's note is a sync record of kind `note`, keyed by the bookmark id, wit
 * **Old servers.** Clients sync `note` records only when the server lists `notes` among its `features`, which is checked together with `trash`. Without it, notes stay on the device: they are left out of capture and out of the outbox, a resync does not count them as deleted (the same holds for the trash), and nothing else changes. `PROTOCOL_VERSION` stays 1.
 * **Order.** A note that arrives before its bookmark waits in `held`. Deleting a bookmark, or clearing its note, sends a delete for the `note` record.
 
-### Saved image thumbnails
-
-A saved image syncs as one record of kind `thumb` ([ADR 37](adr/0037-image-store.md)): the id is `hashText` of the image's address, and the value is the address, type, dimensions, size, save time, the saving device's name, and the WebP thumbnail as base64, about 14 KB in all. The original never syncs. The records live outside the library, like the trash and Sources: the host gives the client `thumbs.read` and `thumbs.apply` (`image-store.ts` `synced` and `applySynced`), and the private library has no such hook.
-
-* **Old servers and clients.** Clients sync `thumb` records only when the server lists `thumbs`. Without it they stay out of capture and out of the outbox. A client from before the kind skips it. `PROTOCOL_VERSION` stays 1.
-* **Two holders.** A device that holds the original for an address takes a pulled `thumb` record as sent and keeps its own bytes, so the record it would send back is the one it was given.
-* **Delete.** Deleting the image, or the sweep that drops it once no link has its address, deletes the record, and a device that applies the delete drops its thumbnail and its original.
-* **Request size.** `withinRequest` in `sync/client.ts` cuts a push at 5 MB of JSON as well as at 500 changes, so a batch of long records stays under the server's 8 MB request limit sealed or not.
 
 ### Bookmark tags
 
@@ -228,7 +220,7 @@ The extension's **Settings › Sources** choices are records of kind `source`, o
 
 * **Who carries them.** Only the extension's regular sync client has the hook. The private library's client and the Android app's have none, so they skip `source` on pull and leave it out of capture, the same as the trash for a host without one: they never see a choice and never delete one. Extensions from 0.3.0 refuse the kind in `parseChange` and skip it.
 * **Old servers.** Clients sync `source` records only when the server lists `sources` among its `features`. Without it the choices stay in each browser, and Settings › Sync lists what is missing.
-* **Catching up.** A pull skips the optional kinds (`trash`, `note`, `tag`, `source`, `setting`, `thumb`) the round does not take, and the cursor moves past them. `SyncState.pulled` remembers which kinds the last pull took. A round that takes one it lacks pulls from cursor 0 as a resync (the server checks for purged deletes only past cursor 0, so records not seen again are removed unless they wait to be sent), so a browser that ran 0.3.0, or synced with a server without the feature, gets the records it skipped. Stamps decide record by record, and its waiting edits still go out. Only the last page of a pull is compared with the highest cursor seen, so a pull from the start is not mistaken for a server that was reset.
+* **Catching up.** A pull skips the optional kinds (`trash`, `note`, `tag`, `source`, `setting`) the round does not take, and the cursor moves past them. `SyncState.pulled` remembers which kinds the last pull took. A round that takes one it lacks pulls from cursor 0 as a resync (the server checks for purged deletes only past cursor 0, so records not seen again are removed unless they wait to be sent), so a browser that ran 0.3.0, or synced with a server without the feature, gets the records it skipped. Stamps decide record by record, and its waiting edits still go out. Only the last page of a pull is compared with the highest cursor seen, so a pull from the start is not mistaken for a server that was reset.
 * **Edits during a round.** Settings writes run in the Sources queue, not the library's, so the client passes `apply` each site's value as it read it (`was`). `applySyncedChoices` applies a change only while the stored value still equals it; otherwise it keeps this browser's edit, which the same round's push sends.
 * **Kept as they came.** `apply` stores each value whole, under `choices`, and `read` hands it back unchanged, so a site or field this version does not know (a later site, a save mode #391 adds to another site) is never dropped and pushed back. Settings reads the fields it knows through `sourceChoice`.
 * **Not covered.** The per device **Sync settings** switch does not apply: a browser that kept its choices back would push deletes for every site it never applied when the switch came back on.
@@ -331,22 +323,6 @@ Every library edit goes through this path. `UNDOABLE_EDITS` in `src/shared/undo-
 Undo runs through the mutation queue and relevant recovery queues. It resynchronizes alarms, toolbar behavior, and menus after restoring state. At most three of these records are kept ([background catch-ups](#sources) keep their own), with expired copies removed by an alarm and on worker startup. Undoing snapshot deletion restores history, not the live capture or crash banner, and is refused if another snapshot was captured in the meantime.
 
 Opening more than 10 saved links or bookmarks, or restoring a snapshot, also offers Undo. That action closes the newly opened tabs that still exist.
-
-## Saved images
-
-**Save image to** keeps a picture with its bookmark ([ADR 37](adr/0037-image-store.md)). `src/shared/image-store.ts` holds the record shapes, the checks, the caps (10 MB per image, 100 MB of originals per device), the index, and the sweep, behind a three-call storage interface.
-
-* **Menu.** `contextMenuPlan` adds **Save image to** under the image root, below **Bookmark image to**, with one item per column (`tablodge-image-save:<column id>`), or as a single item (`tablodge-image-save`) when there are no columns. The private worker passes `keepsImages: false`, so a private window has no such item.
-* **Save.** The worker runs `mediaSave` as **Bookmark image to** does, adds the bookmark, then injects `captureImage` (`src/app/image-capture-inject.ts`) into the clicked frame under `activeTab`. It fetches the image in the page, so a same-origin image or one served with CORS headers can be read, draws a WebP thumbnail on a canvas, and returns both as base64. The worker trusts none of it: `parseSavedImage` works out the type from the first bytes and checks the sizes again. An image that is already bookmarked is kept without a second bookmark. An address in the trash is left there. The answer is a note in the page (`imageSaveNote` in `save-media.ts`), which says so when the bookmark was added and the picture was not.
-* **Lifecycle.** An image belongs to an address. The worker sweeps after an edit and shortly after start, drops images that no link holds, and waits while an Undo could still bring links back. `DELETE_SAVED_IMAGE` removes the picture and keeps the bookmark. `ADD_SAVED_IMAGES` puts pictures back, only for an address a link in the library or the trash has.
-* **Android.** `src/library/image-thumbs.ts` runs the same store over the key-value store and holds thumbnails only, which sync brings. The bookmark row draws the thumbnail in place of the site icon in the regular library, and **Open image** opens `src/screens/image/viewer.tsx`, which shows it with the name of the device that holds the original. The phone sweeps like the extension, two minutes after the library or trash last changed.
-* **Board and viewer.** `src/app/saved-images.ts` gives pages one shared map of address to thumbnail, read with `GET_SAVED_IMAGES` and `GET_IMAGE_THUMBS` and refreshed when `tablodge.images` changes; it asks for a thumbnail again only when its save time changed. `BookmarkCard` draws the thumbnail in place of the site icon and adds **Open image** and **Delete image** to the menu. `image.html?url=…` (`src/app/image-viewer.tsx`) shows the original through `<img>` with its details, **Open address**, **Download**, and **Delete image**. Undo for a deleted image is the page's: it read the picture before deleting and sends it back with `ADD_SAVED_IMAGES`, so no copy of the bytes goes into the Undo records. `GET_STORAGE_USAGE` reports the bytes of originals for **Settings › Recovery & backups**.
-
-| Key | Contents |
-| --- | --- |
-| `tablodge.images` | `{v: 1, items}`: address, type, width, height, size, time saved, device, and how many bytes of the original this device holds |
-| `tablodge.image.<hash>` | One original: `{v: 1, url, type, data}`, the bytes as base64 |
-| `tablodge.thumb.<hash>` | One thumbnail: the index fields and `thumb`, a WebP of at most 256 px and 10 KB as base64 |
 
 ## Pages and shared UI
 
@@ -480,8 +456,6 @@ A session has one description, capped at 10,502 characters. Older separate `note
 | `preferences.json` | Theme and accent color choice |
 | `snapshots.json` | Snapshot history |
 | `trash.json` | Trash entries |
-| `images.json` | Saved images (see [Saved images](#saved-images)): each one's address, details, and thumbnail; a backup made before images existed has none |
-| `images/<hash>.<ext>` | One file per original this device holds, stored without compression, so it opens as a picture. The page asks the worker for one original per message when it builds the ZIP and sends one per message when it restores (`backupImageParts`, `restoreBackupImages` in `src/app/saved-images.ts`). A file over 10 MB, or more than 100 MB of them, is not read. The Android app reads `images.json` and skips these files |
 
 Automatic backup history and Undo records are not included. A backup made while the removed locked area existed may also hold a `locked.json`; import skips that file and restores the rest. Import recognizes the ZIP header and format identifier, shows counts, and sends `RESTORE_FULL_BACKUP`. The worker rejects newer versions, normalizes entries, takes a safety backup, and replaces the affected data inside one undoable action. It then resynchronizes alarms, toolbar behavior, and menus.
 

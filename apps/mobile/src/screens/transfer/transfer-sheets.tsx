@@ -1,6 +1,5 @@
 import {useEffect, useMemo, useState, useSyncExternalStore} from 'react';
 import {Share, StyleSheet, Text, View} from 'react-native';
-import {allImageThumbs} from '../../library/image-thumbs';
 import {
 	buildExport,
 	type ExportData,
@@ -211,13 +210,7 @@ export function ShareSheet({
 				await new Promise((resolve) => {
 					setTimeout(resolve, 50);
 				});
-				const file = await buildBackup(
-					store,
-					APP_NAME,
-					password,
-					view,
-					view === 'regular' ? await allImageThumbs() : [],
-				);
+				const file = await buildBackup(store, APP_NAME, password, view);
 				await shareBinaryFile(file.filename, file.mime, file.bytes);
 			} else {
 				switch (way) {

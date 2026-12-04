@@ -2502,8 +2502,7 @@ var TOMBSTONE_KINDS = /* @__PURE__ */ new Set([
   "trash",
   "note",
   "tag",
-  "source",
-  "thumb"
+  "source"
 ]);
 
 // ../extension/src/shared/sync/order-key.ts
@@ -2534,6 +2533,9 @@ var isOrderKey = /* @__PURE__ */ __name((value) => typeof value === "string" && 
 var ID_MAX = 100;
 var DEVICE_MAX = 64;
 var isId = /* @__PURE__ */ __name((value, max) => typeof value === "string" && value !== "" && value.length <= max, "isId");
+var RETIRED_KEY_PREFIX = "thumb:";
+var isRetiredKey = /* @__PURE__ */ __name((key) => key.startsWith(RETIRED_KEY_PREFIX), "isRetiredKey");
+var isRetiredChange = /* @__PURE__ */ __name((value) => isRecord(value) && typeof value.kind === "string" && isRetiredKey(`${value.kind}:`), "isRetiredChange");
 var recordKey = /* @__PURE__ */ __name((change) => change.kind === "tab" ? `tab:${change.parentId ?? ""}:${change.id}` : `${change.kind}:${change.id}`, "recordKey");
 function parseChange(value) {
   if (!isRecord(value) || typeof value.kind !== "string" || !TOMBSTONE_KINDS.has(value.kind) || !isId(value.id, ID_MAX) || typeof value.h !== "string" || !parseStamp(value.h) || !isId(value.d, DEVICE_MAX)) {
@@ -3179,8 +3181,7 @@ var FEATURES = [
   "notes",
   "tags",
   "sources",
-  "settings",
-  "thumbs"
+  "settings"
 ];
 var PREVIEWS_PER_MINUTE = 600;
 var PREVIEW_CACHE_SIZE = 500;
@@ -3374,7 +3375,12 @@ function createApi(options) {
         return c.json(problem("bad_changes", { max: MAX_PUSH_CHANGES }), 400);
       }
       const changes = [];
+      const retired = /* @__PURE__ */ new Set();
       for (const [index, entry] of raw2.entries()) {
+        if (isRetiredChange(entry)) {
+          retired.add(index);
+          continue;
+        }
         const change = parseChange(entry);
         if (!change) {
           return c.json(problem("bad_change", { index }), 400);
@@ -3397,7 +3403,10 @@ function createApi(options) {
         return c.json(problem("quota", { maxRecords: limits.maxRecords }), 507);
       }
       const before = log.cursor;
-      const results = log.push(changes, time);
+      const applied = log.push(changes, time).values();
+      const results = raw2.map(
+        (_, index) => retired.has(index) ? "superseded" : applied.next().value
+      );
       const { cursor } = log;
       if (cursor !== before) {
         options.onApplied?.(cursor);

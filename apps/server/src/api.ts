@@ -10,6 +10,7 @@ import {
 	type SyncLog,
 } from '../../extension/src/shared/sync/change-log';
 import {
+	isRetiredChange,
 	parseChange,
 	type SyncChange,
 } from '../../extension/src/shared/sync/changes';
@@ -87,7 +88,6 @@ const FEATURES = [
 	'tags',
 	'sources',
 	'settings',
-	'thumbs',
 ];
 const PREVIEWS_PER_MINUTE = 600;
 const PREVIEW_CACHE_SIZE = 500;
@@ -347,7 +347,13 @@ export function createApi(options: ApiOptions) {
 			}
 
 			const changes: SyncChange[] = [];
+			const retired = new Set<number>();
 			for (const [index, entry] of raw.entries()) {
+				if (isRetiredChange(entry)) {
+					retired.add(index);
+					continue;
+				}
+
 				const change = parseChange(entry);
 				if (!change) {
 					return c.json(problem('bad_change', {index}), 400);
@@ -378,7 +384,10 @@ export function createApi(options: ApiOptions) {
 			}
 
 			const before = log.cursor;
-			const results = log.push(changes, time);
+			const applied = log.push(changes, time).values();
+			const results = raw.map((_, index) =>
+				retired.has(index) ? 'superseded' : applied.next().value,
+			);
 			const {cursor} = log;
 			if (cursor !== before) {
 				options.onApplied?.(cursor);

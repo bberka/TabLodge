@@ -23,7 +23,6 @@ const PAGES = [
 	'name-session.html',
 	'add-bookmark.html',
 	'palette.html',
-	'image.html',
 ];
 
 type Reply = {ok: boolean; error?: string};

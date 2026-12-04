@@ -1,6 +1,6 @@
 # 37. Saved images: originals on the device, thumbnails in sync
 
-Status: accepted, 2026-11-27. Issue #511.
+Status: superseded by [ADR 40](0040-no-image-store.md), 2026-12-04. Issue #511.
 
 ## Context
 

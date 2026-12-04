@@ -1,7 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, FlatList, StyleSheet, View} from 'react-native';
-import {useImageThumbs} from '../../library/image-thumbs';
-import {openImageViewer} from '../image/viewer';
 import {SyncProblemBanner} from '../../ui/sync-problem-banner';
 import type {Bookmark} from '../../../../extension/src/shared/types';
 import {ActionSheet, type SheetAction} from '../../ui/action-sheet';
@@ -124,7 +122,6 @@ export function BookmarksScreen({
 	const selection = useSelection();
 	const view = useView();
 	const sendable = canSendToPrivate(view, usePrivateState());
-	const imageThumbs = useImageThumbs();
 	const {connected} = useSyncStatus();
 	const links = useLinkSettings();
 	const [startColumn] = useState(takeStartColumn);
@@ -316,18 +313,6 @@ export function BookmarksScreen({
 						});
 					},
 				},
-				...(view === 'regular' && imageThumbs.has(rowMenuBookmark.url)
-					? [
-							{
-								icon: 'image-outline' as const,
-								label: 'Open image',
-								color: colors.info,
-								onPress() {
-									openImageViewer(rowMenuBookmark.url);
-								},
-							},
-						]
-					: []),
 				...(sendable
 					? [
 							{
@@ -890,11 +875,6 @@ export function BookmarksScreen({
 							) : (
 								<BookmarkRow
 									bookmark={item}
-									thumbnail={
-										view === 'regular'
-											? imageThumbs.get(item.url)?.uri
-											: undefined
-									}
 									selecting={selection.active}
 									checked={selection.ids.has(item.id)}
 									onToggle={toggleRow}

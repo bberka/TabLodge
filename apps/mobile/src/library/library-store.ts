@@ -18,7 +18,6 @@ import {
 } from '../private/private-library';
 import {getPreferences} from '../settings/preferences';
 import {readJson, readRaw, removeKeys, writeJson} from '../platform/storage';
-import {thumbSync} from './image-thumbs';
 import {syncLiveSharedPages} from './shared-pages';
 import {emptyStore, isStore} from './store-shape';
 import {DEFAULTS as LINK_DEFAULTS, type LinkSettings} from './links';
@@ -38,7 +37,6 @@ const SEED_KEY = 'tablodge.dev.seed';
 
 const core = createLibraryCore(LIBRARY_KEY);
 const {mutate, write, notify: notifyStore} = core;
-export const mutateRegular = mutate;
 const regularRetention = () => core.store.settings.trashRetentionDays;
 let loaded = false;
 const {promise: libraryLoaded, resolve: finishLoading} =
@@ -63,7 +61,6 @@ export const syncClient = createSyncClient({
 	mutate,
 	readLibrary: async () => core.store,
 	trash: syncedTrash('regular', regularRetention),
-	thumbs: thumbSync,
 	writeLibrary: write,
 	async backup() {},
 	async onSynced(target, server) {

@@ -9,7 +9,6 @@ export const PAGES = [
 	'popup',
 	'sidepanel',
 	'palette',
-	'image',
 ] as const;
 
 export const THEMES = ['light', 'dark'] as const;

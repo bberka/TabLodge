@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {restoreImageThumbs} from '../../library/saved-images';
 import {BottomSheet} from '../../ui/bottom-sheet';
 import {type BackupRead, readBackup} from '../../transfer/backup';
 import {confirm, notify} from '../../ui/dialog';
@@ -110,11 +109,6 @@ function RestoreForm({
 							),
 						async afterReplace() {
 							restorePreferences(read.phoneSettings);
-							if (view !== 'regular') {
-								return;
-							}
-
-							await restoreImageThumbs(read.images);
 						},
 					});
 					if (outcome.status === 'failed') {
@@ -124,7 +118,7 @@ function RestoreForm({
 
 					const message =
 						outcome.status === 'partial'
-							? `Backup partly restored; some images could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
+							? `Backup partly restored; some phone settings could not be restored${outcome.detail ? ` (${outcome.detail})` : ''}.`
 							: 'Backup restored';
 					showSnack(message, {
 						label: 'Undo',

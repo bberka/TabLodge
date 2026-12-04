@@ -68,7 +68,6 @@ import {
 } from '../src/shared/site-icons';
 import {
 	IMAGE_COLUMN_PREFIX,
-	IMAGE_SAVE_PREFIX,
 	LINK_COLUMN_PREFIX,
 	MEDIA_COLUMN_PREFIX,
 	MENU,
@@ -154,25 +153,11 @@ import {showQuoteToast} from '../src/app/quote-toast';
 import {toastEdges, toastMs, toastPlace} from '../src/shared/toast-prefs';
 import {appendQuote, pageAddress, quoteTarget} from '../src/shared/quotes';
 import {
-	captureImage,
-	type CapturedImage,
-} from '../src/app/image-capture-inject';
-import {showPageNote} from '../src/app/page-note-inject';
-import {
 	defaultBookmarkColumnId,
 	LAST_BOOKMARK_COLUMN_KEY,
 } from '../src/app/default-column';
 import {isSourceColumnId} from '../src/shared/source-columns';
-import {
-	IMAGE_BUDGET,
-	IMAGE_INDEX_KEY,
-	IMAGE_MAX_BYTES,
-	THUMB_MAX_BYTES,
-	THUMB_MAX_SIDE,
-	createImageStore,
-	savedLinkUrls,
-} from '../src/shared/image-store';
-import {imageSaveNote, mediaSave} from '../src/shared/save-media';
+import {mediaSave} from '../src/shared/save-media';
 import {
 	bookmarkDuplicates,
 	defaultTargetSession,
@@ -220,12 +205,6 @@ import {
 	STATE_KEY,
 	type UndoDelta,
 } from '../src/shared/library-state';
-import {
-	BOOKMARK_CHUNK_KEY_PREFIX,
-	BOOKMARKS_KEY_PREFIX,
-	SESSION_KEY_PREFIX,
-	SESSION_PAGE_KEY_PREFIX,
-} from '../src/shared/library-index';
 import {
 	cleanDeviceName,
 	defaultBrowserDeviceName,
@@ -1253,10 +1232,6 @@ const syncClient = privateContext
 			readLibrary: getStore,
 			trash: {read: readSyncTrash, apply: applySyncTrash},
 			sources: {read: readSyncSources, apply: applySyncSources},
-			thumbs: {
-				read: async () => savedImages.synced(),
-				apply: async (put, remove) => savedImages.applySynced(put, remove),
-			},
 			outsideSettings: {
 				defaults: OUTSIDE_SETTING_DEFAULTS,
 				read: readOutsideSettings,
@@ -1292,13 +1267,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
 	}
 
 	if (
-		[
-			SYNC_NUDGE_KEY,
-			UI_THEME_KEY,
-			UI_ACCENT_KEY,
-			PRIVATE_CONFIG_KEY,
-			IMAGE_INDEX_KEY,
-		].some((key) => Object.hasOwn(changes, key))
+		[SYNC_NUDGE_KEY, UI_THEME_KEY, UI_ACCENT_KEY, PRIVATE_CONFIG_KEY].some(
+			(key) => Object.hasOwn(changes, key),
+		)
 	) {
 		syncClient?.localChanged();
 	}
@@ -7671,238 +7642,6 @@ async function getBackupData(
 		: {ok: false, error: 'That backup no longer exists.'};
 }
 
-const savedImages = createImageStore({
-	get: async (keys) => chrome.storage.local.get(keys),
-	set: async (items) => chrome.storage.local.set(items),
-	remove: async (keys) => chrome.storage.local.remove(keys),
-});
-let imageSweep: Promise<void> | undefined;
-let sweepAgain = false;
-
-async function sweepSavedImages() {
-	if (
-		privateContext ||
-		(await savedImages.list()).length === 0 ||
-		(await readUndo()).some((record) => !record.catchUp)
-	) {
-		return;
-	}
-
-	const saved = await library.get<Raw>([STORAGE_KEY]);
-	if (!isRecord(saved[STORAGE_KEY])) {
-		return;
-	}
-
-	const store = await getStore();
-	const live = savedLinkUrls(store, await readTrash());
-	await savedImages.sweep(live);
-}
-
-async function notePage(tabId: number, text: string, failed: boolean) {
-	try {
-		await chrome.scripting.executeScript({
-			target: {tabId},
-			func: showPageNote,
-			args: [text, failed],
-		});
-		return true;
-	} catch {
-		return false;
-	}
-}
-
-function scheduleImageSweep() {
-	if (imageSweep) {
-		sweepAgain = true;
-		return;
-	}
-
-	imageSweep = (async () => {
-		do {
-			sweepAgain = false;
-			await mutate(() => trashMutate(sweepSavedImages)).catch(() => undefined);
-		} while (sweepAgain);
-	})().finally(() => {
-		imageSweep = undefined;
-	});
-}
-
-if (!privateContext) {
-	onLibraryChanged((changes) => {
-		if (
-			Object.keys(changes).some(
-				(key) =>
-					key === STORAGE_KEY ||
-					key === TRASH_KEY ||
-					key === UNDO_KEY ||
-					key.startsWith(SESSION_KEY_PREFIX) ||
-					key.startsWith(SESSION_PAGE_KEY_PREFIX) ||
-					key.startsWith(BOOKMARK_CHUNK_KEY_PREFIX) ||
-					key.startsWith(BOOKMARKS_KEY_PREFIX),
-			)
-		) {
-			scheduleImageSweep();
-		}
-	});
-	scheduleImageSweep();
-}
-
-async function captureTabImage(
-	tabId: number,
-	frameId: number | undefined,
-	source: string,
-): Promise<CapturedImage> {
-	try {
-		const [injected] = await chrome.scripting.executeScript({
-			target: {tabId, ...(isInteger(frameId) && {frameIds: [frameId]})},
-			func: captureImage,
-			args: [source, IMAGE_MAX_BYTES, THUMB_MAX_SIDE, THUMB_MAX_BYTES],
-		});
-		const result: unknown = injected?.result;
-		return isRecord(result) && typeof result.ok === 'boolean'
-			? (result as CapturedImage)
-			: {ok: false, reason: 'blocked'};
-	} catch {
-		return {ok: false, reason: 'blocked'};
-	}
-}
-
-async function saveImage(
-	info: MenuClickData,
-	tab: chrome.tabs.Tab | undefined,
-	columnId: string | undefined,
-): Promise<{ok: boolean; text: string}> {
-	const store = await getStore();
-	const plan = mediaSave(
-		{
-			mediaType: 'image',
-			srcUrl: info.srcUrl,
-			pageUrl: info.pageUrl ?? tab?.url,
-		},
-		bookmarkDuplicates(
-			store.bookmarks,
-			columnId,
-			store.settings.saveDuplicateHandling,
-		).isDuplicate,
-		pruneTrash(await readTrash(), store.settings.trashRetentionDays),
-	);
-	const url = normalizeUrl(info.srcUrl);
-	if (privateContext || tab?.incognito || !isInteger(tab?.id) || !url) {
-		return {ok: false, text: imageSaveNote({bookmark: 'unsupported'})};
-	}
-
-	if (!plan.ok && plan.reason !== 'saved') {
-		return {ok: false, text: imageSaveNote({bookmark: plan.reason})};
-	}
-
-	if (plan.ok) {
-		const added =
-			columnId === undefined
-				? await addBookmark({url: plan.url, title: plan.title})
-				: await bookmarkToColumn(plan.url, plan.title, columnId);
-		if (!added.ok) {
-			return {ok: false, text: added.error};
-		}
-	}
-
-	const bookmark = plan.ok ? 'added' : 'saved';
-	const captured = await captureTabImage(tab.id, info.frameId, url);
-	if (!captured.ok) {
-		return {
-			ok: false,
-			text: imageSaveNote({bookmark, failure: captured.reason}),
-		};
-	}
-
-	const kept = await savedImages.keep({
-		...captured,
-		url,
-		savedAt: Date.now(),
-		device: (await savedHere()).deviceName ?? '',
-	});
-	return kept.ok
-		? {ok: true, text: imageSaveNote({bookmark})}
-		: {ok: false, text: imageSaveNote({bookmark, failure: kept.reason})};
-}
-
-async function saveImageFromMenu(
-	info: MenuClickData,
-	tab: chrome.tabs.Tab | undefined,
-	columnId: string | undefined,
-) {
-	const result = await saveImage(info, tab, columnId).catch(
-		(error: unknown) => ({
-			ok: false,
-			text: errorMessage(error) || `${APP_NAME} could not save this image.`,
-		}),
-	);
-	if (isInteger(tab?.id) && (await notePage(tab.id, result.text, !result.ok))) {
-		return;
-	}
-
-	if (!result.ok) {
-		console.warn(result.text);
-	}
-
-	flashBadge(tab, result.ok);
-}
-
-async function getSavedImages(): Promise<ActionResult<'GET_SAVED_IMAGES'>> {
-	const items = privateContext ? [] : await savedImages.list();
-	return {
-		ok: true,
-		items,
-		size: items.reduce((sum, item) => sum + item.held, 0),
-		budget: IMAGE_BUDGET,
-	};
-}
-
-async function getSavedImage(
-	url: string,
-): Promise<ActionResult<'GET_SAVED_IMAGE'>> {
-	if (privateContext) {
-		return {ok: true, image: null, thumb: null};
-	}
-
-	const [thumb] = await savedImages.thumbs([url]);
-	return {
-		ok: true,
-		image: (await savedImages.read(url)) ?? null,
-		thumb: thumb ?? null,
-	};
-}
-
-async function addSavedImages(values: unknown): Promise<number> {
-	if (privateContext || !Array.isArray(values)) {
-		return 0;
-	}
-
-	const saved = savedLinkUrls(await getStore(), await readTrash());
-	const known = new Map(
-		(await savedImages.list()).map((item) => [item.url, item.held > 0]),
-	);
-	const wanted = values.filter(
-		(value: unknown): value is Raw =>
-			isRecord(value) &&
-			typeof value.url === 'string' &&
-			saved.has(value.url) &&
-			known.get(value.url) !== true,
-	);
-	const kept = await savedImages.restore(
-		wanted.filter((value) => typeof value.data === 'string'),
-	);
-	const thumbs = wanted.filter(
-		(value) => typeof value.data !== 'string' && !known.has(String(value.url)),
-	);
-	if (thumbs.length === 0) {
-		return kept;
-	}
-
-	const before = (await savedImages.list()).length;
-	await savedImages.applySynced(thumbs, []);
-	return kept + (await savedImages.list()).length - before;
-}
-
 const UI_THEME_KEY = 'uiTheme';
 const UI_ACCENT_KEY = 'uiAccent';
 const SNAPSHOT_REASONS = new Set([
@@ -7932,7 +7671,6 @@ async function getFullBackup(): Promise<ActionResult<'GET_FULL_BACKUP'>> {
 		},
 		snapshots: {version: 1, history: await readSnapshotHistory()},
 		trash: {version: 1, items: await readTrash()},
-		images: privateContext ? [] : await savedImages.thumbs(),
 	};
 }
 
@@ -9226,8 +8964,6 @@ async function getStorageUsage(): Promise<ActionResult<'GET_STORAGE_USAGE'>> {
 		backups: await bytes([BACKUPS_KEY]),
 		trash: await bytes([TRASH_KEY]),
 		state: await bytes([STORAGE_KEY]),
-		images: privateContext ? 0 : (await savedImages.usage()).size,
-		imageBudget: IMAGE_BUDGET,
 	};
 	return {ok: true, usage};
 }
@@ -11283,36 +11019,6 @@ async function handleMessage(
 			return restoreFullBackup(message);
 		}
 
-		case 'GET_SAVED_IMAGES': {
-			return getSavedImages();
-		}
-
-		case 'GET_IMAGE_THUMBS': {
-			return {
-				ok: true,
-				thumbs:
-					privateContext || !Array.isArray(message.urls)
-						? []
-						: await savedImages.thumbs(message.urls.map(String)),
-			};
-		}
-
-		case 'GET_SAVED_IMAGE': {
-			return getSavedImage(String(message.url));
-		}
-
-		case 'DELETE_SAVED_IMAGE': {
-			if (!privateContext) {
-				await savedImages.remove(String(message.url));
-			}
-
-			return {ok: true};
-		}
-
-		case 'ADD_SAVED_IMAGES': {
-			return {ok: true, images: await addSavedImages(message.images)};
-		}
-
 		case 'GET_TRASH': {
 			return getTrash();
 		}
@@ -12018,7 +11724,6 @@ function rebuildContextMenus(
 					hasSidePanel: HAS_SIDE_PANEL,
 					hasTabContext: HAS_TAB_MENU,
 					hasAmpersandAccessKeys: IS_FIREFOX,
-					keepsImages: !privateContext,
 				},
 				await excludeMenuState(store.settings),
 			);
@@ -12571,15 +12276,6 @@ function handleContextMenuClick(info: MenuClickData, tab?: chrome.tabs.Tab) {
 				);
 			},
 			id !== MENU.linkBookmarkNew,
-		);
-		return;
-	}
-
-	if (id === MENU.imageSave || id.startsWith(IMAGE_SAVE_PREFIX)) {
-		void saveImageFromMenu(
-			info,
-			tab,
-			id === MENU.imageSave ? undefined : id.slice(IMAGE_SAVE_PREFIX.length),
 		);
 		return;
 	}

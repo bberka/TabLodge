@@ -7,23 +7,12 @@ import {
 	fileNamePrefix,
 } from './backup-format';
 import {dateStamp} from './export-formats';
-import {
-	IMAGE_BUDGET,
-	IMAGE_EXTENSIONS,
-	IMAGE_MAX_BYTES,
-	IMAGE_TYPES,
-	bytesToBase64,
-	imageId,
-	type ImageType,
-} from './image-store';
 
 export type FullBackupParts = {
 	state: unknown;
 	preferences: unknown;
 	snapshots: unknown;
 	trash: unknown;
-	images?: unknown;
-	imageFiles?: Readonly<Record<string, Uint8Array>>;
 };
 
 export type FullBackupCounts = {
@@ -34,7 +23,6 @@ export type FullBackupCounts = {
 	bookmarks: number;
 	snapshots: number;
 	trash: number;
-	images: number;
 };
 
 export type FullBackupManifest = {
@@ -58,14 +46,8 @@ const FILES = {
 	preferences: 'preferences.json',
 	snapshots: 'snapshots.json',
 	trash: 'trash.json',
-	images: 'images.json',
 } as const;
-const IMAGE_FILE = /^images\/[\w-]+\.(?:jpg|png|gif|webp|avif)$/;
 const MAX_UNPACKED_BYTES = 60 * 1024 * 1024;
-const BACKUP_NAME = /\.zip(?:\.enc)?$/i;
-
-export const importFileLimit = (name: string, textLimit: number) =>
-	BACKUP_NAME.test(name) ? textLimit + IMAGE_BUDGET + 1024 * 1024 : textLimit;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -97,7 +79,6 @@ export function countFullBackup(parts: FullBackupParts): FullBackupCounts {
 			? lengthOf(parts.snapshots.history)
 			: 0,
 		trash: isRecord(parts.trash) ? lengthOf(parts.trash.items) : 0,
-		images: lengthOf(parts.images),
 	};
 }
 
@@ -156,12 +137,6 @@ export function buildFullBackup(
 			[FILES.preferences]: json(parts.preferences),
 			[FILES.snapshots]: json(parts.snapshots),
 			[FILES.trash]: json(parts.trash),
-			[FILES.images]: json(parts.images ?? []),
-			...Object.fromEntries(
-				Object.entries(parts.imageFiles ?? {})
-					.filter(([name]) => IMAGE_FILE.test(name))
-					.map(([name, file]) => [name, [file, {level: 0}] as const]),
-			),
 		},
 		{level: 6, mtime: now},
 	);
@@ -181,34 +156,17 @@ function parseEntry(files: Record<string, Uint8Array>, name: string): unknown {
 	}
 }
 
-export function readFullBackup(
-	bytes: Uint8Array,
-	{imageFiles: wantsImageFiles = true}: {imageFiles?: boolean} = {},
-): FullBackupContents | null {
+export function readFullBackup(bytes: Uint8Array): FullBackupContents | null {
 	if (!looksLikeZip(bytes)) {
 		return null;
 	}
 
 	const wanted = new Set<string>(Object.values(FILES));
 	let unpacked = 0;
-	let pictures = 0;
 	let files: Record<string, Uint8Array>;
 	try {
 		files = unzipSync(bytes, {
 			filter(file) {
-				if (IMAGE_FILE.test(file.name)) {
-					if (!wantsImageFiles || file.originalSize > IMAGE_MAX_BYTES) {
-						return false;
-					}
-
-					pictures += file.originalSize;
-					if (pictures > IMAGE_BUDGET) {
-						throw new FullBackupError('This backup is too large to import.');
-					}
-
-					return true;
-				}
-
 				if (!wanted.has(file.name)) {
 					return false;
 				}
@@ -257,10 +215,6 @@ export function readFullBackup(
 		preferences: parseEntry(files, FILES.preferences),
 		snapshots: parseEntry(files, FILES.snapshots),
 		trash: parseEntry(files, FILES.trash),
-		images: parseEntry(files, FILES.images) ?? [],
-		imageFiles: Object.fromEntries(
-			Object.entries(files).filter(([name]) => IMAGE_FILE.test(name)),
-		),
 	};
 	const counts = countFullBackup(parts);
 	return {
@@ -278,38 +232,4 @@ export function readFullBackup(
 		},
 		counts,
 	};
-}
-
-export function backupImageFile(image: {url: string; type: ImageType}) {
-	return `images/${imageId(image.url)}.${IMAGE_EXTENSIONS[image.type]}`;
-}
-
-export function backupImages(
-	parts: Pick<FullBackupParts, 'images' | 'imageFiles'>,
-): unknown[] {
-	const entries = Array.isArray(parts.images)
-		? (parts.images as unknown[])
-		: [];
-	const encoded = new Map<string, string>();
-	return entries.map((entry) => {
-		if (!isRecord(entry) || typeof entry.url !== 'string') {
-			return entry;
-		}
-
-		const type = IMAGE_TYPES.find((known) => known === entry.type);
-		const fileName = type ? backupImageFile({url: entry.url, type}) : undefined;
-		const file = fileName ? parts.imageFiles?.[fileName] : undefined;
-		const {data: _data, ...thumb} = entry;
-		if (!file || !fileName) {
-			return thumb;
-		}
-
-		let data = encoded.get(fileName);
-		if (data === undefined) {
-			data = bytesToBase64(file);
-			encoded.set(fileName, data);
-		}
-
-		return {...thumb, data};
-	});
 }

@@ -2,7 +2,6 @@ import type {StateChange} from './state-changes';
 import type {SyncStatus} from './sync/client';
 import type {SharedPageMode} from './sync/shared-pages';
 import type {SharedPage} from './sync/shared-pages-client';
-import type {ImageEntry, SavedImage, SavedThumb} from './image-store';
 import type {LinkKind} from './link-kind';
 import type {ToastDuration, ToastPosition} from './toast-prefs';
 import type {SendTarget} from './send-to-private';
@@ -353,8 +352,6 @@ export type StorageUsage = {
 	backups: number;
 	trash: number;
 	state: number;
-	images: number;
-	imageBudget: number;
 };
 
 export type RestoreFailure = {
@@ -571,11 +568,6 @@ export type TabLodgeMessages = {
 		snapshots?: unknown;
 		trash?: unknown;
 	};
-	GET_SAVED_IMAGES: {};
-	GET_IMAGE_THUMBS: {urls: string[]};
-	GET_SAVED_IMAGE: {url: string};
-	DELETE_SAVED_IMAGE: {url: string};
-	ADD_SAVED_IMAGES: {images: unknown};
 	GET_TRASH: {};
 	RESTORE_TRASH: {id: string};
 	DELETE_TRASH: {id: string};
@@ -838,7 +830,6 @@ export type TabLodgeResponses = {
 		preferences: unknown;
 		snapshots: unknown;
 		trash: unknown;
-		images: Array<SavedThumb & {held: boolean}>;
 	};
 	RESTORE_FULL_BACKUP: {
 		sessions: number;
@@ -846,11 +837,6 @@ export type TabLodgeResponses = {
 		snapshots: number;
 		trash: number;
 	} & Undoable;
-	GET_SAVED_IMAGES: {items: ImageEntry[]; size: number; budget: number};
-	GET_IMAGE_THUMBS: {thumbs: SavedThumb[]};
-	GET_SAVED_IMAGE: {image: SavedImage | null; thumb: SavedThumb | null};
-	DELETE_SAVED_IMAGE: {};
-	ADD_SAVED_IMAGES: {images: number};
 	GET_TRASH: {
 		items: TrashSummary[];
 		urls: {sessions: string[]; bookmarks: string[]};

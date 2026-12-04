@@ -8,7 +8,7 @@ Status: accepted, 2026-12-04. Issue #647. Supersedes [ADR 7](0007-readable-page-
 
 ## Decision
 
-* **TabLodge keeps links and what a person writes about them.** It does not store the text or HTML of a page. The image store ([ADR 37](0037-image-store.md)) is removed by a separate change.
+* **TabLodge keeps links and what a person writes about them.** It does not store the text or HTML of a page. The image store ([ADR 37](0037-image-store.md)) is removed by [ADR 40](0040-no-image-store.md).
 * **Page copies are removed from both apps.** The code, the `tablodge.copies` and `tablodge.copy.<hash>` keys, the reader view, and `copies.json` in the full backup are gone.
 * **No migration.** No release stored a copy, so no library, backup, or device holds one.
 * **`/v1/page-source` is removed.** Only page copies used it, so the server no longer lists the `page-source` feature.
