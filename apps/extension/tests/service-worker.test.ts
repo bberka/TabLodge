@@ -12555,6 +12555,58 @@ test('erasing the private library removes its data, its lock, and its sync key, 
 	);
 });
 
+test('a regular window can erase a separate saved private library when locked or damaged', async () => {
+	const server = syncServer();
+	const privateWorker = await plainPrivateLibrary(
+		{fetch: server.fetch},
+		regularSync,
+	);
+	await enableLock(privateWorker);
+	await privateWorker.sendMessage({
+		type: 'PRIVATE_SYNC_ENABLE',
+		credential: lockPassword,
+	});
+	const regular = createWorkerHarness(stateWithSession(), undefined, {
+		storage: {
+			...privateWorker.extraStorage,
+			'tablodge.sendprivate.key': {v: 1, x: 'k'},
+			'tablodge.sendprivate.entry.one': {v: 1, epk: 'a', iv: 'b', ct: 'c'},
+		},
+		sessionStorage: structuredClone(privateWorker.sessionStore),
+	});
+	const erased = await regular.sendMessage({type: 'RESET_PRIVATE_LIBRARY'});
+	assert.equal(erased.ok, true, erased.error);
+	assert.equal(erased.enabled, false);
+	assert.equal(erased.needsLock, true);
+	assert.deepEqual(privateDataKeys(regular.extraStorage), []);
+	assert.equal(regular.extraStorage[LOCK_RECORD], undefined);
+	assert.equal(regular.extraStorage['tablodge.sendprivate.key'], undefined);
+	assert.equal(
+		regular.extraStorage['tablodge.sendprivate.entry.one'],
+		undefined,
+	);
+	assert.equal(regular.sessionStore[LOCK_KEY], undefined);
+	assert.deepEqual(regular.extraStorage['tablodge.private.config'], {
+		mode: 'saved',
+		configured: true,
+	});
+	assert.equal(regular.state.groups.length, 1);
+
+	const damaged = createWorkerHarness(stateWithSession(), undefined, {
+		storage: {
+			'tablodge.private.config': {mode: 'saved', configured: true},
+			[LOCK_RECORD]: {corrupt: true},
+			'tablodge.private.index': {tlock: 1, iv: 'a', ct: 'b'},
+		},
+	});
+	const erasedDamaged = await damaged.sendMessage({
+		type: 'RESET_PRIVATE_LIBRARY',
+	});
+	assert.equal(erasedDamaged.ok, true, erasedDamaged.error);
+	assert.equal(damaged.extraStorage[LOCK_RECORD], undefined);
+	assert.deepEqual(privateDataKeys(damaged.extraStorage), []);
+});
+
 test('a new browser joins the sync server’s private library with its password, which becomes its lock', async () => {
 	const server = syncServer();
 	const first = await plainPrivateLibrary({fetch: server.fetch}, regularSync);

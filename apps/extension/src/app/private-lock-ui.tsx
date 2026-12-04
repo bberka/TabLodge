@@ -144,7 +144,6 @@ function LockScreen({
 	const [error, setError] = useState('');
 	const [newError, setNewError] = useState('');
 	const [busy, setBusy] = useState(false);
-	const [erasing, setErasing] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const newInputRef = useRef<HTMLInputElement>(null);
 	const headingId = useId();
@@ -200,7 +199,7 @@ function LockScreen({
 					</h1>
 					<p className="text-sm text-muted-foreground">
 						{damaged
-							? 'The lock on the private library cannot be read, so it stays closed to protect your data.'
+							? 'The lock on the private library cannot be read, so it stays closed to protect your data. Open Settings › Private windows in a regular window to erase it and start over.'
 							: needsBoth
 								? 'Your private password was changed on another device. Enter your old password and your new password once to update this browser’s lock and unlock.'
 								: 'Enter the password you chose to open your private sessions and bookmarks.'}
@@ -249,22 +248,6 @@ function LockScreen({
 						</Button>
 					</form>
 				)}
-				<Button
-					type="button"
-					variant="destructive"
-					onClick={() => setErasing(true)}
-				>
-					<Trash2 aria-hidden="true" />
-					Forgot it? Erase private data
-				</Button>
-				<ResetDialog
-					open={erasing}
-					onOpenChange={setErasing}
-					onDone={(next) => {
-						setErasing(false);
-						onUnlocked(next);
-					}}
-				/>
 			</section>
 		</main>
 	);
@@ -616,17 +599,25 @@ export function PrivateLockSettings({
 				</p>
 			)}
 			{!info.manageHere && (
-				<div className="space-y-1 text-sm">
-					<p role="status" className="font-medium">
-						{info.enabled
-							? `On, with a ${label}. ${info.locked ? 'Currently locked.' : 'Currently unlocked.'}`
-							: 'Off.'}
-					</p>
-					<p className="text-xs leading-[1.6667] text-muted-foreground">
-						{info.enabled && info.passwordChanged
-							? 'The private password was changed on another device. Open Settings in a private window to update it.'
-							: 'To turn the lock on or off, or to change it, open Settings in a private window.'}
-					</p>
+				<div className="space-y-3">
+					<div className="space-y-1 text-sm">
+						<p role="status" className="font-medium">
+							{info.enabled
+								? `On, with a ${label}. ${info.locked ? 'Currently locked.' : 'Currently unlocked.'}`
+								: 'Off.'}
+						</p>
+						<p className="text-xs leading-[1.6667] text-muted-foreground">
+							{info.enabled && info.passwordChanged
+								? 'The private password was changed on another device. Open Settings in a private window to update it.'
+								: 'To turn the lock on or off, or to change it, open Settings in a private window.'}
+						</p>
+					</div>
+					<div className="flex flex-wrap gap-2">
+						<Button variant="destructive" onClick={() => setDialog('reset')}>
+							<Trash2 aria-hidden="true" />
+							Erase private data
+						</Button>
+					</div>
 				</div>
 			)}
 			{info.manageHere && !info.enabled && (
@@ -732,11 +723,6 @@ export function PrivateLockSettings({
 						onOpenChange={(open) => setDialog(open ? 'update' : undefined)}
 						onDone={finished('Private password updated.')}
 					/>
-					<ResetDialog
-						open={dialog === 'reset'}
-						onOpenChange={(open) => setDialog(open ? 'reset' : undefined)}
-						onDone={finished('Private data erased.')}
-					/>
 					<RemoveDialog
 						open={dialog === 'remove'}
 						onOpenChange={(open) => setDialog(open ? 'remove' : undefined)}
@@ -744,6 +730,11 @@ export function PrivateLockSettings({
 					/>
 				</>
 			)}
+			<ResetDialog
+				open={dialog === 'reset'}
+				onOpenChange={(open) => setDialog(open ? 'reset' : undefined)}
+				onDone={finished('Private data erased.')}
+			/>
 		</div>
 	);
 }

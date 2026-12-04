@@ -9588,7 +9588,7 @@ class WrongNewCredentialError extends Error {}
 async function handlePrivateLockMessage(
 	message: TabLodgeMessage,
 ): Promise<ActionResult> {
-	if (!privateContext) {
+	if (!privateContext && message.type !== 'RESET_PRIVATE_LIBRARY') {
 		return {
 			ok: false,
 			error:
@@ -9860,7 +9860,10 @@ async function handlePrivateLockMessage(
 			}
 
 			case 'RESET_PRIVATE_LIBRARY': {
-				if (privateConfig.mode !== 'saved') {
+				if (
+					privateConfig.mode !== 'saved' &&
+					(await privateLock.readRecord()) === undefined
+				) {
 					return {
 						ok: false,
 						error: 'Only a separate saved private library can be erased.',
