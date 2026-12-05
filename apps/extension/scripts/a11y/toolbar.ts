@@ -4,9 +4,6 @@ import {check, type Env, type Theme, until} from './harness.ts';
 import {focusedLabel, openPage, setTheme} from './pages.ts';
 import {readDevStore, writeDevStore} from './fixtures.ts';
 
-const focusedText = async (page: Page) =>
-	(await page.locator(':focus').innerText()).trim();
-
 async function openByKeyboard(page: Page, trigger: Locator) {
 	await trigger.focus();
 	await page.keyboard.press('Enter');
@@ -17,7 +14,7 @@ async function closeToTrigger(page: Page, name: string) {
 	await page.keyboard.press('Escape');
 	await page.getByRole('menu').waitFor({state: 'hidden'});
 	await until(
-		async () => (await focusedText(page)) === name,
+		async () => (await focusedLabel(page)) === name,
 		`focus to return to the ${name} button`,
 	);
 }
@@ -47,12 +44,32 @@ export async function toolbarMenusCheck(env: Env, theme: Theme) {
 					await page.keyboard.press('Escape');
 					await page.getByRole('dialog').waitFor({state: 'hidden'});
 					await until(
-						async () => (await focusedText(page)) === 'Add',
+						async () => (await focusedLabel(page)) === 'Add',
 						`focus to return to Add after ${item}`,
 					);
 				}
 
 				const view = sessions.getByRole('button', {name: 'View', exact: true});
+				const bookmarkView = bookmarks.getByRole('button', {
+					name: 'View',
+					exact: true,
+				});
+				for (const [trigger, name] of [
+					[add, 'Add'],
+					[bookmarkView, 'View'],
+					[view, 'View'],
+				] as const) {
+					assert.equal(
+						(await trigger.innerText()).trim(),
+						'',
+						`${name} button shows only its icon`,
+					);
+					await trigger.focus();
+					await page
+						.locator('[role="tooltip"]', {hasText: new RegExp(`^${name}$`)})
+						.waitFor();
+				}
+
 				await openByKeyboard(page, view);
 				for (const name of [
 					'Folder chips',

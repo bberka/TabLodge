@@ -689,10 +689,10 @@ export async function sessionReplaceAppendSplitCheck(env: Env, theme: Theme) {
 				await reset();
 
 				const expand = page.getByRole('button', {
-					name: /^Expand session: Home lab rebuild/,
+					name: /^Expand session: Home lab rebuild(?! \(split\))/,
 				});
 				const collapse = page.getByRole('button', {
-					name: /^Collapse session: Home lab rebuild/,
+					name: /^Collapse session: Home lab rebuild(?! \(split\))/,
 				});
 				const ensureExpanded = async () => {
 					await expand.or(collapse).waitFor();

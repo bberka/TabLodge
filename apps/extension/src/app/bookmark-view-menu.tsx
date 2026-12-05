@@ -15,6 +15,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
+	IconTooltip,
 	ScrollArea,
 } from '../shared/ui';
 
@@ -40,12 +41,18 @@ export function BookmarkViewMenu({
 	const activeTags = parseSearchQuery(search).tags;
 	return (
 		<DropdownMenu open={open} onOpenChange={setOpen}>
-			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2">
-					<SlidersHorizontal aria-hidden="true" />
-					View
-				</Button>
-			</DropdownMenuTrigger>
+			<IconTooltip label="View">
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="icon"
+						className="h-8 w-8"
+						aria-label="View"
+					>
+						<SlidersHorizontal />
+					</Button>
+				</DropdownMenuTrigger>
+			</IconTooltip>
 			<DropdownMenuContent align="end" className="w-56">
 				<DropdownMenuLabel>View</DropdownMenuLabel>
 				<DropdownMenuRadioGroup
