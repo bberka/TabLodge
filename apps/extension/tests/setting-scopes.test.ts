@@ -242,3 +242,69 @@ test('the appearance and backup settings have the platform scope, and the glass 
 	assert.equal(ANDROID_PREFERENCES.glassEffect[0], 'device');
 	assert.equal(LIBRARY_SETTINGS.autoBackupToDownloads[0], 'device');
 });
+
+const FULL_BACKUP_INCLUDED = new Set([
+	'uiTheme',
+	'uiAccent',
+	'privateAccent',
+	'tablodge.sources',
+]);
+const FULL_BACKUP_MIRRORS = new Set([
+	'tablodge.uiTheme',
+	'tablodge.uiAccent',
+	'tablodge.privateAccent',
+]);
+const FULL_BACKUP_EXCLUDED: Record<string, string> = {
+	'tablodge.device': 'Device name identifying this browser on saved sessions.',
+	'tablodge.sync.config':
+		'Sync server URL and auth token are secret and device-specific.',
+	'tablodge.sync.settings':
+		'Per-device toggle deciding whether this browser takes synced settings.',
+	'tablodge.private.config':
+		'Local private library mode, setup, and redirect; its accent is exported as privateAccent.',
+	'tablodge.private.lock':
+		'Private library password lock record is security state.',
+	'tablodge.sourceCatchUp': 'Per-device dismissed catch-up prompts.',
+	'tablodge.sync.dismissed': 'Per-device dismissed sync compatibility banner.',
+	'tablodge.focusHintDismissed': 'Per-device dismissed UI hint.',
+	'tablodge.sessionFolderHintDismissed': 'Per-device dismissed UI hint.',
+	'tablodge.lastBookmarkColumn':
+		'Remembered last bookmark column on this browser.',
+};
+
+test('every extension storage setting in setting-scopes.ts is accounted for in full backup', () => {
+	for (const [key, [scope]] of Object.entries(EXTENSION_STORAGE)) {
+		const included = FULL_BACKUP_INCLUDED.has(key);
+		const mirror = FULL_BACKUP_MIRRORS.has(key);
+		const excluded = Object.hasOwn(FULL_BACKUP_EXCLUDED, key);
+		assert.equal(
+			Number(included) + Number(mirror) + Number(excluded),
+			1,
+			`"${key}" must be classified in exactly one full-backup category (included, mirror, or excluded with reason).`,
+		);
+		if (!excluded) {
+			continue;
+		}
+
+		assert.equal(
+			scope,
+			'device',
+			`Non-device setting "${key}" must not be excluded from full backup.`,
+		);
+		assert.ok(
+			FULL_BACKUP_EXCLUDED[key].length > 10,
+			`Excluded setting "${key}" needs a reason.`,
+		);
+	}
+
+	for (const key of [
+		...FULL_BACKUP_INCLUDED,
+		...FULL_BACKUP_MIRRORS,
+		...Object.keys(FULL_BACKUP_EXCLUDED),
+	]) {
+		assert.ok(
+			Object.hasOwn(EXTENSION_STORAGE, key),
+			`Full-backup list names "${key}", which is not in EXTENSION_STORAGE.`,
+		);
+	}
+});

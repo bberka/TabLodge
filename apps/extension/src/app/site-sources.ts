@@ -749,6 +749,32 @@ export function siteSourcesValue(state: SiteSourcesState) {
 	return {version: 1, sources: state.sites, choices: state.choices};
 }
 
+export function normalizeBackupSourceChoices(
+	raw: unknown,
+): SiteSourcesState['choices'] {
+	if (!isRecord(raw)) {
+		return {};
+	}
+
+	const choices: SiteSourcesState['choices'] = {};
+	for (const source of SITE_SOURCES) {
+		const entry = raw[source.id];
+		if (!isRecord(entry)) {
+			continue;
+		}
+
+		const {columnId, keepOffSite} = entry;
+		choices[source.id] = {
+			...(typeof columnId === 'string' &&
+				columnId !== '' &&
+				columnId.length <= 200 && {columnId}),
+			...(keepOffSite === true && source.keepOffSite && {keepOffSite: true}),
+		};
+	}
+
+	return choices;
+}
+
 export const withoutNotice = ({
 	notice: _notice,
 	...entry

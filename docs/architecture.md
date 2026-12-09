@@ -453,11 +453,11 @@ A session has one description, capped at 10,502 characters. Older separate `note
 | --- | --- |
 | `manifest.json` | Format `tablodge-full-backup`, versions, creation time, and counts |
 | `data.json` | Normalized state, including settings and excluded sites |
-| `preferences.json` | Theme and accent color choice |
+| `preferences.json` | Theme, accent color, private window accent (`privateAccent`), and configured Sources choices (`sources`) |
 | `snapshots.json` | Snapshot history |
 | `trash.json` | Trash entries |
 
-Automatic backup history and Undo records are not included. A backup made while the removed locked area existed may also hold a `locked.json`; import skips that file and restores the rest. Import recognizes the ZIP header and format identifier, shows counts, and sends `RESTORE_FULL_BACKUP`. The worker rejects newer versions, normalizes entries, takes a safety backup, and replaces the affected data inside one undoable action. It then resynchronizes alarms, toolbar behavior, and menus.
+Automatic backup history, Undo records, and device-only items (sync server address and token, sync settings switch, device name, private library mode/setup/lock, dismissed hints, and remembered last bookmark column) are not included. On restore, `autoBackupToDownloads` turns off if the browser has not granted the optional `downloads` permission. Restored Sources keep their choices (`columnId`, `keepOffSite`); sources whose host permissions are already granted turn on immediately, and sources lacking permissions stay off with their choices intact so the user can turn them on in **Settings › Sources**. Older ZIP backups without `sources` or `privateAccent` keep existing values for those fields. A backup made while the removed locked area existed may also hold a `locked.json`; import skips that file and restores the rest. Import recognizes the ZIP header and format identifier, shows counts, and sends `RESTORE_FULL_BACKUP`. The worker rejects newer versions, normalizes entries, takes a safety backup, and replaces the affected data inside one undoable action. It then resynchronizes alarms, toolbar behavior, menus, and Sources content scripts.
 
 Files above 45 MB, or expanding beyond 60 MB, are refused. JSON, HTML, CSV, Markdown, and URL list exports are always unencrypted; see [Privacy](PRIVACY.md) before sharing backups.
 

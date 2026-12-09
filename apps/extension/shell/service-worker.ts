@@ -1,5 +1,6 @@
 import {stripTrackingParameters} from '../src/shared/tracking-parameters';
 import {
+	normalizeBackupSourceChoices,
 	parseSiteSourcesState,
 	SITE_SOURCE_SCRIPT,
 	SITE_SOURCES,
@@ -7662,12 +7663,18 @@ const asAccent = (value: unknown) =>
 
 async function getFullBackup(): Promise<ActionResult<'GET_FULL_BACKUP'>> {
 	const store = await getStore();
+	const outside = await readOutsideSettings();
+	const sources = privateContext
+		? undefined
+		: (await readSourcesState()).choices;
 	return {
 		ok: true,
 		state: store,
 		preferences: {
-			[UI_THEME_KEY]: asTheme(await readKey(UI_THEME_KEY)),
-			[UI_ACCENT_KEY]: asAccent(await readKey(UI_ACCENT_KEY)),
+			[UI_THEME_KEY]: outside.uiTheme,
+			[UI_ACCENT_KEY]: outside.uiAccent,
+			privateAccent: outside.privateAccent,
+			...(sources !== undefined && {sources}),
 		},
 		snapshots: {version: 1, history: await readSnapshotHistory()},
 		trash: {version: 1, items: await readTrash()},
@@ -7816,6 +7823,15 @@ async function applyFullBackup(
 	}
 
 	const restored = normalizeStore(data, PLATFORM);
+	if (restored.settings.autoBackupToDownloads) {
+		const downloadsPermitted = await chrome.permissions
+			?.contains?.({permissions: ['downloads']})
+			.catch(() => false);
+		if (!downloadsPermitted) {
+			restored.settings.autoBackupToDownloads = false;
+		}
+	}
+
 	const current = await getStore();
 	if (!(await safetyBackup(current, 'Before importing a full backup'))) {
 		return {
@@ -7850,11 +7866,50 @@ async function applyFullBackup(
 	await writeStore(restored);
 	await writeSnapshotHistory(history);
 	await writeTrash(items);
+	const sourcesNeedingPermission: string[] = [];
 	if (isRecord(input.preferences)) {
 		await library.set({
 			[UI_THEME_KEY]: asTheme(input.preferences[UI_THEME_KEY]),
 			[UI_ACCENT_KEY]: asAccent(input.preferences[UI_ACCENT_KEY]),
 		});
+		if (isPrivateAccent(input.preferences.privateAccent)) {
+			const stored = await chrome.storage.local.get([PRIVATE_CONFIG_KEY]);
+			const config = stored[PRIVATE_CONFIG_KEY];
+			await chrome.storage.local.set({
+				[PRIVATE_CONFIG_KEY]: {
+					...normalizePrivateConfig(config),
+					...(isRecord(config) && config),
+					accent: input.preferences.privateAccent,
+				},
+			});
+		}
+
+		if (!privateContext && isRecord(input.preferences.sources)) {
+			const choices = normalizeBackupSourceChoices(input.preferences.sources);
+			const entries = await Promise.all(
+				SITE_SOURCES.map(async (source) => {
+					const wanted = Object.hasOwn(choices, source.id);
+					const permitted = wanted && (await sourcePermitted(source));
+					if (wanted && !permitted) {
+						sourcesNeedingPermission.push(source.id);
+					}
+
+					return [
+						source.id,
+						wanted && !permitted
+							? {enabled: false, pointed: true as const}
+							: {enabled: permitted},
+					] as const;
+				}),
+			);
+			const nextSources: SiteSourcesState = {
+				sites: Object.fromEntries(entries) as SiteSourcesState['sites'],
+				choices,
+			};
+			await chrome.storage.local.set({
+				[SITE_SOURCES_KEY]: siteSourcesValue(nextSources),
+			});
+		}
 	}
 
 	return {
@@ -7863,21 +7918,28 @@ async function applyFullBackup(
 		bookmarks: restored.bookmarks.length,
 		snapshots: history.length,
 		trash: items.length,
+		...(sourcesNeedingPermission.length > 0 && {sourcesNeedingPermission}),
 	};
 }
 
 function restoreFullBackup(
 	input: Raw,
 ): Promise<ActionResult<'RESTORE_FULL_BACKUP'>> {
+	const undoKeys = [
+		STORAGE_KEY,
+		SNAPSHOTS_KEY,
+		TRASH_KEY,
+		UI_THEME_KEY,
+		UI_ACCENT_KEY,
+		...(privateContext ? [] : [PRIVATE_CONFIG_KEY, SITE_SOURCES_KEY]),
+	];
+	const apply = () =>
+		withUndo<'RESTORE_FULL_BACKUP'>('Import full backup', undoKeys, () =>
+			applyFullBackup(input),
+		);
 	return mutate(() =>
 		snapshotMutate(() =>
-			trashMutate(() =>
-				withUndo<'RESTORE_FULL_BACKUP'>(
-					'Import full backup',
-					[STORAGE_KEY, SNAPSHOTS_KEY, TRASH_KEY, UI_THEME_KEY, UI_ACCENT_KEY],
-					() => applyFullBackup(input),
-				),
-			),
+			trashMutate(() => (privateContext ? apply() : sourcesMutate(apply))),
 		),
 	).then(async (result) => {
 		if (result.ok) {
@@ -7885,6 +7947,9 @@ function restoreFullBackup(
 			await syncRecoveryAlarms(store.settings);
 			await syncToolbarAction(store.settings);
 			await rebuildContextMenus(store);
+			if (!privateContext) {
+				await reconcileSources();
+			}
 		}
 
 		return result;
@@ -8860,6 +8925,11 @@ function undoAction(id: string): Promise<ActionResult<'UNDO'>> {
 			step = () => snapshotMutate(inner);
 		}
 
+		if (keys.includes(SITE_SOURCES_KEY)) {
+			const inner = step;
+			step = () => sourcesMutate(inner);
+		}
+
 		return mutate(step);
 	};
 
@@ -8939,6 +9009,10 @@ function undoAction(id: string): Promise<ActionResult<'UNDO'>> {
 				await syncRecoveryAlarms(store.settings);
 				await syncToolbarAction(store.settings);
 				await rebuildContextMenus(store);
+			}
+
+			if (record.keys.includes(SITE_SOURCES_KEY)) {
+				await reconcileSources();
 			}
 
 			return {ok: true, label: record.label};
