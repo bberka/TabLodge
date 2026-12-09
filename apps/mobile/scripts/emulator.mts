@@ -1,26 +1,21 @@
 import {execFileSync, spawn} from 'node:child_process';
-import {existsSync} from 'node:fs';
-import {homedir} from 'node:os';
-import {join} from 'node:path';
 import process from 'node:process';
+import {
+	adbPath,
+	emulatorPath,
+	findAndroidSdk,
+	parseFirstAvd,
+	parseRunningEmulatorSerial,
+} from './android-env.mts';
 
-const sdkRoot =
-	process.env.ANDROID_HOME ??
-	process.env.ANDROID_SDK_ROOT ??
-	[join(homedir(), 'Android/Sdk'), join(homedir(), 'Library/Android/sdk')].find(
-		(path) => existsSync(path),
-	);
-if (!sdkRoot) {
-	throw new Error('Android SDK not found. Install it and set ANDROID_HOME.');
-}
-
-const adb = join(sdkRoot, 'platform-tools/adb');
-const emulator = join(sdkRoot, 'emulator/emulator');
+const sdkRoot = findAndroidSdk();
+const adb = adbPath(sdkRoot);
+const emulator = emulatorPath(sdkRoot);
 const args = process.argv.slice(2);
 
 function runningSerial(): string | undefined {
 	const out = execFileSync(adb, ['devices'], {encoding: 'utf8'});
-	return /^(emulator-\d+)\s+device$/m.exec(out)?.[1];
+	return parseRunningEmulatorSerial(out);
 }
 
 if (args.includes('--stop')) {
@@ -41,9 +36,9 @@ if (args.includes('--stop')) {
 		const avdFlag = args.indexOf('--avd');
 		const avd =
 			avdFlag === -1
-				? execFileSync(emulator, ['-list-avds'], {encoding: 'utf8'})
-						.split('\n')
-						.find(Boolean)
+				? parseFirstAvd(
+						execFileSync(emulator, ['-list-avds'], {encoding: 'utf8'}),
+					)
 				: args[avdFlag + 1];
 		if (!avd) {
 			throw new Error('No AVD found. Create one in Android Studio.');

@@ -1,7 +1,7 @@
 import {DatabaseSync, type StatementSync} from 'node:sqlite';
 import type {Sql, SqlValue} from './sql-change-log';
 
-export function sqlite(path: string): Sql {
+export function sqlite(path: string): Sql & {close(): void} {
 	const database = new DatabaseSync(path);
 	database.exec('PRAGMA auto_vacuum = INCREMENTAL');
 	database.exec('PRAGMA journal_mode = WAL');
@@ -37,6 +37,9 @@ export function sqlite(path: string): Sql {
 		compact() {
 			database.exec('PRAGMA incremental_vacuum');
 			database.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+		},
+		close() {
+			database.close();
 		},
 	};
 }

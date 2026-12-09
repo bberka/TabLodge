@@ -1,4 +1,3 @@
-import {execFileSync} from 'node:child_process';
 import {
 	existsSync,
 	mkdtempSync,
@@ -20,6 +19,7 @@ import {
 	type GradleLibraries,
 } from '../../../scripts/third-party-notices.ts';
 import type {LicenceData} from '../src/about/licence-data.ts';
+import {gradlewPath, pnpmCommand, runCommandSync} from './android-env.mts';
 
 const mobileDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = resolve(mobileDir, '../..');
@@ -38,8 +38,8 @@ if (!existsSync(output)) {
 function generate() {
 	const work = mkdtempSync(join(tmpdir(), 'tablodge-licences-'));
 	try {
-		execFileSync(
-			'pnpm',
+		runCommandSync(
+			pnpmCommand(),
 			[
 				'exec',
 				'expo',
@@ -70,8 +70,8 @@ function generate() {
 		let native: ReturnType<typeof nativeNotices> = [];
 		if (existsSync(androidDir)) {
 			const librariesFile = join(work, 'native.json');
-			execFileSync(
-				join(androidDir, 'gradlew'),
+			runCommandSync(
+				gradlewPath(androidDir),
 				[
 					'-q',
 					'--init-script',
