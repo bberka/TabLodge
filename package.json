@@ -43,6 +43,8 @@
 		"mobile:export": "pnpm --filter tablodge-mobile run licences && pnpm --filter tablodge-mobile exec expo export --platform android",
 		"server:build": "pnpm --filter tablodge-sync-server build",
 		"server:start": "pnpm --filter tablodge-sync-server start",
+		"mcp:build": "pnpm --filter tablodge-mcp build",
+		"mcp:start": "pnpm --filter tablodge-mcp start",
 		"cf:setup": "pnpm --filter tablodge-sync-server cf:setup",
 		"cf:deploy": "pnpm --filter tablodge-sync-server cf:deploy",
 		"cf:dev": "pnpm --filter tablodge-sync-server cf:dev",

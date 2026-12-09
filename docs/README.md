@@ -60,6 +60,7 @@ Set up the TabLodge sync server (https://github.com/bberka/TabLodge) with Option
 
 - [Install](install.md): manual installs and building from source
 - [Self hosting](self-hosting.md): the sync server
+- [Local MCP server](mcp.md): connect AI assistants to your synced links
 - [Privacy and permissions](PRIVACY.md)
 - [Architecture](architecture.md)
 - [Contributing](CONTRIBUTING.md): bug reports and pull requests are welcome, so open an issue before larger changes

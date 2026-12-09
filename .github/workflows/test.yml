@@ -51,6 +51,7 @@ jobs:
                 docs/*|*.md|LICENSE|apps/site/*|.github/ISSUE_TEMPLATE/*) ;;
                 apps/mobile/*) core=true mobile=true ;;
                 apps/server/*) core=true cloudflare=true ;;
+                apps/mcp/*) core=true ;;
                 apps/extension/src/shared/*) core=true browser=true cloudflare=true mobile=true ;;
                 apps/extension/*) core=true browser=true ;;
                 *) core=true browser=true cloudflare=true mobile=true ;;
@@ -80,7 +81,7 @@ jobs:
           - name: mobile app
             paths: "apps/mobile/**"
           - name: scripts, tests, server
-            paths: "apps/extension/scripts/** apps/extension/tests/** apps/extension/shell/** apps/extension/*.ts apps/extension/*.cjs apps/server/**/*.ts scripts/** tsconfig/** *.ts package.json"
+            paths: "apps/extension/scripts/** apps/extension/tests/** apps/extension/shell/** apps/extension/*.ts apps/extension/*.cjs apps/server/**/*.ts apps/mcp/**/*.ts scripts/** tsconfig/** *.ts package.json"
     steps:
       - uses: actions/checkout@v7
       # Uses the pnpm version pinned in package.json "packageManager".

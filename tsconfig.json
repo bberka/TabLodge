@@ -7,6 +7,7 @@
 		{"path": "./apps/extension/tsconfig.node.json"},
 		{"path": "./apps/server/tsconfig.json"},
 		{"path": "./apps/server/tsconfig.worker.json"},
+		{"path": "./apps/mcp/tsconfig.json"},
 		{"path": "./apps/mobile/tsconfig.json"},
 		{"path": "./tsconfig/test.json"},
 		{"path": "./tsconfig/node.json"}
