@@ -439,9 +439,12 @@ for (const [name, makeLog] of LOGS) {
 
 test('a reopened SQLite log keeps its cursor, record count, and purge marks', () => {
 	const directory = mkdtempSync(join(tmpdir(), 'tablodge-log-'));
+	let firstDatabase: ReturnType<typeof sqlite> | undefined;
+	let reopenedDatabase: ReturnType<typeof sqlite> | undefined;
 	try {
 		const path = join(directory, 'library.db');
-		const first = new SqlChangeLog(sqlite(path));
+		firstDatabase = sqlite(path);
+		const first = new SqlChangeLog(firstDatabase);
 		first.push(
 			[
 				{kind: 'folder', id: 'a', h: stamp(0), d: 'x', value: 1},
@@ -454,7 +457,10 @@ test('a reopened SQLite log keeps its cursor, record count, and purge marks', ()
 			T0 + DAY,
 		);
 		first.purge(T0 + 31 * DAY);
-		const reopened = new SqlChangeLog(sqlite(path));
+		firstDatabase.close();
+		firstDatabase = undefined;
+		reopenedDatabase = sqlite(path);
+		const reopened = new SqlChangeLog(reopenedDatabase);
 		assert.equal(reopened.cursor, 3);
 		assert.equal(reopened.size, 1);
 		assert.deepEqual(reopened.pull(1, 10), {resync: true});
@@ -466,6 +472,8 @@ test('a reopened SQLite log keeps its cursor, record count, and purge marks', ()
 			['stale'],
 		);
 	} finally {
+		reopenedDatabase?.close();
+		firstDatabase?.close();
 		rmSync(directory, {recursive: true, force: true});
 	}
 });

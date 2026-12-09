@@ -28,18 +28,35 @@ function git(...args: string[]): string {
 
 function changedFiles(base: string): string[] {
 	const tracked = git('diff', '--name-only', '--diff-filter=d', base).split(
-		'\n',
+		/\r?\n/,
 	);
 	const untracked = git('ls-files', '--others', '--exclude-standard').split(
-		'\n',
+		/\r?\n/,
 	);
 	return [...new Set([...tracked, ...untracked])].filter(
 		(file) => file !== '' && existsSync(file),
 	);
 }
 
+function quoteCmdArgument(argument: string): string {
+	return `"${argument.replaceAll('"', '""')}"`;
+}
+
 function run(label: string, command: string, args: string[]): boolean {
 	console.log(`\n> ${label}`);
+	if (process.platform === 'win32' && command === 'pnpm') {
+		const commandLine = ['pnpm.cmd', ...args]
+			.map((argument) => quoteCmdArgument(argument))
+			.join(' ');
+		return (
+			spawnSync(
+				process.env.ComSpec ?? 'cmd.exe',
+				['/d', '/s', '/c', `"${commandLine}"`],
+				{stdio: 'inherit', windowsVerbatimArguments: true},
+			).status === 0
+		);
+	}
+
 	return spawnSync(command, args, {stdio: 'inherit'}).status === 0;
 }
 

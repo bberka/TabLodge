@@ -25,6 +25,7 @@ const standardText = (id: StandardLicence) =>
 
 const LICENCE_FILE = /^(?:licen[cs]e|copying)(?:[-.].*)?$/i;
 const NOTICE_FILE = /^notice(?:\..*)?$/i;
+const NODE_MODULES_SEGMENT = /[/\\]node_modules[/\\]/;
 
 type PackageJson = {
 	name?: string;
@@ -43,11 +44,11 @@ const readPackageJson = (dir: string): PackageJson | undefined => {
 };
 
 export function packageDirOf(file: string): string | undefined {
-	if (!file.includes('/node_modules/')) {
+	if (!NODE_MODULES_SEGMENT.test(file)) {
 		return undefined;
 	}
 
-	for (let dir = dirname(file); dir.includes('/node_modules/');) {
+	for (let dir = dirname(file); NODE_MODULES_SEGMENT.test(dir);) {
 		const json = readPackageJson(dir);
 		if (json?.name && json.version) {
 			return dir;
