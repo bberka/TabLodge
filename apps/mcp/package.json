@@ -1,0 +1,22 @@
+{
+	"name": "tablodge-mcp",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Local Model Context Protocol (MCP) server for TabLodge libraries over the sync protocol.",
+	"license": "MIT",
+	"type": "module",
+	"bin": {
+		"tablodge-mcp": "./dist/cli.js"
+	},
+	"engines": {
+		"node": ">=24.11.0"
+	},
+	"scripts": {
+		"build": "vp build",
+		"start": "node dist/cli.js"
+	},
+	"devDependencies": {
+		"@types/node": "^24.19.2",
+		"vite-plus": "catalog:"
+	}
+}

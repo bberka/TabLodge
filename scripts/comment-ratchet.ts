@@ -179,6 +179,10 @@ export function area(path: string): string {
 		return 'server';
 	}
 
+	if (path.startsWith('apps/mcp/')) {
+		return 'mcp';
+	}
+
 	if (path.startsWith('apps/extension/src/shared/')) {
 		return 'shared';
 	}

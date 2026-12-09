@@ -96,6 +96,7 @@ const xoConfig: XoConfigItem[] = [
 					'./apps/extension/tsconfig.node.json',
 					'./apps/server/tsconfig.json',
 					'./apps/server/tsconfig.worker.json',
+					'./apps/mcp/tsconfig.json',
 					'./apps/mobile/tsconfig.json',
 					'./tsconfig/test.json',
 					'./tsconfig/node.json',
@@ -200,7 +201,11 @@ const xoConfig: XoConfigItem[] = [
 		rules: {'package-json/dependency-version-range': 'off'},
 	},
 	{
-		files: ['apps/mobile/**/*.{ts,tsx}', 'apps/server/**/*.ts'],
+		files: [
+			'apps/mobile/**/*.{ts,tsx}',
+			'apps/server/**/*.ts',
+			'apps/mcp/**/*.ts',
+		],
 		rules: {
 			'no-restricted-imports': [
 				'error',
@@ -217,7 +222,7 @@ const xoConfig: XoConfigItem[] = [
 		},
 	},
 	{
-		files: ['apps/server/src/node.ts'],
+		files: ['apps/server/src/node.ts', 'apps/mcp/src/cli.ts'],
 		rules: {'unicorn/no-process-exit': 'off'},
 	},
 	{
