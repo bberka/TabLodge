@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import vm from 'node:vm';
 import {test, vi} from 'vite-plus/test';
 import {applyStateChanges} from '../src/shared/state-changes';
+import {buildFullBackup, readFullBackup} from '../src/shared/full-backup';
 import type {
 	ActionFailure,
 	ActionSuccess,
@@ -1384,6 +1385,7 @@ test('separate private backups and deleted bookmarks never enter normal recovery
 		assert.deepEqual(structuredClone(backup.preferences), {
 			uiTheme: 'dark',
 			uiAccent: 'blue',
+			privateAccent: 'teal',
 		});
 	}
 
@@ -8588,6 +8590,8 @@ test('GET_FULL_BACKUP returns the state, theme, snapshot history and trash', asy
 	assert.deepEqual(structuredClone(result.preferences), {
 		uiTheme: 'dark',
 		uiAccent: 'green',
+		privateAccent: 'teal',
+		sources: {},
 	});
 	assert.deepEqual(structuredClone(result.snapshots), {
 		version: 1,
@@ -8595,6 +8599,322 @@ test('GET_FULL_BACKUP returns the state, theme, snapshot history and trash', asy
 	});
 	assert.equal((result.trash as {items: unknown[]}).items.length, 1);
 	assert.equal(JSON.stringify(result).includes('tablodge.backups'), false);
+});
+
+test('full ZIP backup round-trips Sources, privateAccent, and settings while excluding secrets and device-only keys', async () => {
+	const sourceHarness = createWorkerHarness(
+		{
+			...bookmarksState(),
+			settings: {
+				...bookmarksState().settings,
+				sessionSort: 'oldest',
+				autoBackupToDownloads: true,
+				excludedOrigins: ['private.example'],
+			},
+		},
+		undefined,
+		{
+			storage: {
+				uiTheme: 'dark',
+				uiAccent: 'green',
+				'tablodge.private.config': {
+					mode: 'separate',
+					setup: true,
+					accent: 'violet',
+					redirectNewTabs: false,
+				},
+				'tablodge.sources': {
+					version: 1,
+					sources: {
+						youtube: {enabled: true},
+						github: {enabled: true},
+					},
+					choices: {
+						youtube: {columnId: 'col-1', keepOffSite: true},
+						github: {},
+					},
+				},
+				'tablodge.sync.config': {
+					url: 'https://sync.example',
+					token: 'super-secret-token',
+				},
+				'tablodge.device': {id: 'dev-1', name: 'Work Laptop'},
+				'tablodge.private.lock': {kind: 'password', hash: 'secret-hash'},
+				'tablodge.focusHintDismissed': true,
+			},
+		},
+	);
+
+	const exported = await sourceHarness.sendMessage({type: 'GET_FULL_BACKUP'});
+	assert.equal(exported.ok, true, exported.error);
+	const serialized = JSON.stringify(exported);
+	for (const forbidden of [
+		'super-secret-token',
+		'Work Laptop',
+		'secret-hash',
+		'tablodge.sync.config',
+		'tablodge.private.lock',
+		'tablodge.focusHintDismissed',
+	]) {
+		assert.equal(
+			serialized.includes(forbidden),
+			false,
+			`full backup must not include ${forbidden}`,
+		);
+	}
+
+	assert.deepEqual(structuredClone(exported.preferences), {
+		uiTheme: 'dark',
+		uiAccent: 'green',
+		privateAccent: 'violet',
+		sources: {
+			youtube: {columnId: 'col-1', keepOffSite: true},
+			github: {},
+		},
+	});
+
+	const {bytes} = buildFullBackup(exported, {appVersion: '1.0.0'});
+	const unpacked = readFullBackup(bytes);
+	assert.ok(unpacked);
+
+	const fresh = createWorkerHarness(stateWithSession(), undefined, {
+		storage: {
+			'tablodge.private.config': {
+				mode: 'shared',
+				setup: false,
+				accent: 'teal',
+				redirectNewTabs: true,
+			},
+		},
+	});
+	const restored = await fresh.sendMessage({
+		type: 'RESTORE_FULL_BACKUP',
+		format: unpacked.manifest.format,
+		version: unpacked.manifest.version,
+		state: unpacked.state,
+		preferences: unpacked.preferences,
+		snapshots: unpacked.snapshots,
+		trash: unpacked.trash,
+	});
+	assert.equal(restored.ok, true, restored.error);
+	assert.deepEqual(structuredClone(restored.sourcesNeedingPermission), [
+		'youtube',
+		'github',
+	]);
+	assert.equal(fresh.state.settings.sessionSort, 'oldest');
+	assert.deepEqual(fresh.state.settings.excludedOrigins, ['private.example']);
+	assert.equal(fresh.state.settings.autoBackupToDownloads, false);
+	assert.equal(fresh.extraStorage.uiTheme, 'dark');
+	assert.equal(fresh.extraStorage.uiAccent, 'green');
+	assert.deepEqual(
+		structuredClone(fresh.extraStorage['tablodge.private.config']),
+		{
+			mode: 'shared',
+			setup: false,
+			configured: false,
+			accent: 'violet',
+			redirectNewTabs: true,
+		},
+	);
+
+	const listed = await fresh.sendMessage({type: 'GET_SITE_SOURCES'});
+	assert.equal(listed.ok, true);
+	const youtube = listed.sources.find((entry) => entry.id === 'youtube');
+	const github = listed.sources.find((entry) => entry.id === 'github');
+	assert.deepEqual(structuredClone(youtube), {
+		id: 'youtube',
+		enabled: false,
+		pointed: true,
+		wanted: true,
+		columnId: 'col-1',
+		keepOffSite: true,
+	});
+	assert.deepEqual(structuredClone(github), {
+		id: 'github',
+		enabled: false,
+		pointed: true,
+		wanted: true,
+	});
+
+	fresh.grantOrigins(YOUTUBE_ORIGINS);
+	const turnedOn = await fresh.sendMessage({
+		type: 'SET_SITE_SOURCE',
+		source: 'youtube',
+		enabled: true,
+	});
+	assert.equal(turnedOn.ok, true, turnedOn.error);
+	assert.deepEqual(
+		structuredClone(turnedOn.sources.find((entry) => entry.id === 'youtube')),
+		{
+			id: 'youtube',
+			enabled: true,
+			wanted: true,
+			columnId: 'col-1',
+			keepOffSite: true,
+		},
+	);
+});
+
+test('RESTORE_FULL_BACKUP enables restored Sources immediately when host permissions are already granted', async () => {
+	const harness = createWorkerHarness(stateWithSession());
+	harness.grantOrigins(YOUTUBE_ORIGINS);
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {
+				uiTheme: 'dark',
+				uiAccent: 'blue',
+				sources: {
+					youtube: {keepOffSite: true},
+					github: {},
+				},
+			},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.deepEqual(structuredClone(restored.sourcesNeedingPermission), [
+		'github',
+	]);
+	const listed = await harness.sendMessage({type: 'GET_SITE_SOURCES'});
+	assert.equal(listed.ok, true);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'youtube')?.enabled,
+		true,
+	);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'github')?.enabled,
+		false,
+	);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'github')?.wanted,
+		true,
+	);
+});
+
+test('RESTORE_FULL_BACKUP keeps existing Sources and privateAccent when restoring an older backup without those fields', async () => {
+	const harness = createWorkerHarness(bookmarksState(), undefined, {
+		storage: {
+			'tablodge.private.config': {
+				mode: 'shared',
+				setup: false,
+				accent: 'rose',
+				redirectNewTabs: true,
+			},
+			'tablodge.sources': {
+				version: 1,
+				sources: {youtube: {enabled: true}},
+				choices: {youtube: {keepOffSite: true}},
+			},
+		},
+	});
+	harness.grantOrigins(YOUTUBE_ORIGINS);
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {uiTheme: 'dark', uiAccent: 'green'},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.equal(restored.sourcesNeedingPermission, undefined);
+	assert.equal(
+		(harness.extraStorage['tablodge.private.config'] as {accent: string})
+			.accent,
+		'rose',
+	);
+	const listed = await harness.sendMessage({type: 'GET_SITE_SOURCES'});
+	assert.equal(listed.ok, true);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'youtube')?.wanted,
+		true,
+	);
+});
+
+test('RESTORE_FULL_BACKUP undo restores previous Sources and privateAccent', async () => {
+	const harness = createWorkerHarness(bookmarksState(), undefined, {
+		storage: {
+			uiTheme: 'light',
+			uiAccent: 'rose',
+			'tablodge.private.config': {
+				mode: 'shared',
+				setup: false,
+				accent: 'rose',
+				redirectNewTabs: true,
+			},
+			'tablodge.sources': {
+				version: 1,
+				sources: {github: {enabled: false}},
+				choices: {github: {}},
+			},
+		},
+	});
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {
+				uiTheme: 'dark',
+				uiAccent: 'green',
+				privateAccent: 'violet',
+				sources: {youtube: {keepOffSite: true}},
+			},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.ok(restored.undoId);
+
+	const undone = await harness.sendMessage({type: 'UNDO', id: restored.undoId});
+	assert.equal(undone.ok, true, undone.error);
+	assert.equal(
+		(harness.extraStorage['tablodge.private.config'] as {accent: string})
+			.accent,
+		'rose',
+	);
+	const listed = await harness.sendMessage({type: 'GET_SITE_SOURCES'});
+	assert.equal(listed.ok, true);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'github')?.wanted,
+		true,
+	);
+	assert.equal(
+		listed.sources.find((entry) => entry.id === 'youtube')?.wanted,
+		false,
+	);
+});
+
+test('RESTORE_FULL_BACKUP normalizes untrusted sources and privateAccent', async () => {
+	const harness = createWorkerHarness(bookmarksState(), undefined, {
+		storage: {
+			'tablodge.private.config': {
+				mode: 'shared',
+				setup: false,
+				accent: 'teal',
+				redirectNewTabs: true,
+			},
+		},
+	});
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {
+				uiTheme: 'dark',
+				uiAccent: 'green',
+				privateAccent: '<script>',
+				sources: {
+					youtube: {columnId: 42, keepOffSite: 'yes'},
+					github: {columnId: 'ok-col', keepOffSite: true},
+					unknownSite: {columnId: 'col-1'},
+				},
+			},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.equal(
+		(harness.extraStorage['tablodge.private.config'] as {accent: string})
+			.accent,
+		'teal',
+	);
+	const saved = harness.extraStorage['tablodge.sources'] as {
+		choices: Record<string, unknown>;
+	};
+	assert.deepEqual(structuredClone(saved.choices), {
+		youtube: {},
+		github: {columnId: 'ok-col', keepOffSite: true},
+	});
 });
 
 test('deleting a session moves it to the trash and restoring puts it back where it was', async () => {

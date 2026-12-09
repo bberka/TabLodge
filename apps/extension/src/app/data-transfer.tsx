@@ -118,6 +118,7 @@ import {mergeSummary} from './merge-summary';
 import {writeClipboard} from './interaction-actions';
 import {readPastedImport} from './pasted-import';
 import {PROJECT} from './project';
+import {normalizeBackupSourceChoices} from './site-sources';
 import {copyPageLink, SharedPagesList, useSharedPages} from './shared-pages';
 import {
 	EMPTY_PASSCODE_DRAFT,
@@ -141,8 +142,8 @@ const plural = (count: number, noun: string, many = `${noun}s`) =>
 const FULL_BACKUP_CONTENTS = [
 	'Sessions and folders',
 	'Bookmarks and columns',
-	'All settings and excluded sites',
-	'Theme',
+	'All settings, sources, and excluded sites',
+	'Theme and accent colors',
 	'Crash snapshots and the trash bin',
 ];
 
@@ -1270,6 +1271,17 @@ export function ImportDialog({
 	const [source, setSource] = useState<ImportSource | null>(null);
 	const [parsed, setParsed] = useState<ParsedImport | null>(null);
 	const [full, setFull] = useState<FullBackupContents | null>(null);
+	const backupSourceCount =
+		full &&
+		typeof full.preferences === 'object' &&
+		full.preferences !== null &&
+		'sources' in full.preferences
+			? Object.keys(
+					normalizeBackupSourceChoices(
+						(full.preferences as {sources?: unknown}).sources,
+					),
+				).length
+			: 0;
 	const [fullMode, setFullMode] = useState<'merge' | 'replace'>('merge');
 	const [locked, setLocked] = useState<{
 		name: string;
@@ -1706,8 +1718,13 @@ export function ImportDialog({
 
 			onOpenChange(false);
 			await onImported?.();
+			const needingPermission = result.sourcesNeedingPermission?.length ?? 0;
+			const permissionHint =
+				needingPermission > 0
+					? ` Turn on ${plural(needingPermission, 'source')} in Settings › Sources to allow site access.`
+					: '';
 			offerUndo(
-				`Imported the full backup: ${plural(result.sessions, 'session')} and ${plural(result.bookmarks, 'bookmark')}, with settings.`,
+				`Imported the full backup: ${plural(result.sessions, 'session')} and ${plural(result.bookmarks, 'bookmark')}, with settings.${permissionHint}`,
 				result.undoId,
 				showStatus,
 				async () => onImported?.(),
@@ -2200,14 +2217,22 @@ export function ImportDialog({
 							<ul className="space-y-1 text-xs leading-[1.6667] text-muted-foreground">
 								{fullMode === 'merge' ? (
 									<Note>
-										Your settings, snapshots, trash bin, and theme stay as they
-										are.
+										Your settings, sources, snapshots, trash bin, and theme stay
+										as they are.
 									</Note>
 								) : (
 									<>
 										<Note>
-											Settings, excluded sites, and the theme are replaced too.
+											Settings, sources, excluded sites, and the theme are
+											replaced too.
 										</Note>
+										{backupSourceCount > 0 && (
+											<Note>
+												{plural(backupSourceCount, 'restored source')} will need
+												site access in Settings › Sources if this browser has
+												not granted it yet.
+											</Note>
+										)}
 										<Note>
 											A safety backup of your current data is taken first.
 										</Note>

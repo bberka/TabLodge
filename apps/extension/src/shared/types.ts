@@ -836,6 +836,7 @@ export type TabLodgeResponses = {
 		bookmarks: number;
 		snapshots: number;
 		trash: number;
+		sourcesNeedingPermission?: string[];
 	} & Undoable;
 	GET_TRASH: {
 		items: TrashSummary[];

@@ -944,10 +944,15 @@ function Help() {
 							format. In Share and export, one dropdown picks what to share and
 							another picks the format, with Download and, for pages, Markdown,
 							and plain links, Copy. Its Everything choice makes a full ZIP
-							backup with settings, excluded sites, theme, snapshots, and the
-							trash bin, and so does Export in Settings, which opens the same
-							dialog on Everything. Import recognizes a full backup by itself;
-							for other files, choose Bookmarks or Sessions. Open{' '}
+							backup with settings, sources, excluded sites, theme and accent
+							colors, snapshots, and the trash bin, and so does Export in
+							Settings, which opens the same dialog on Everything. Device-only
+							items (sync server connection and token, device name, private
+							library lock and mode, and dismissed hints) are left out. Restored
+							sources keep their choices and appear in Settings › Sources so you
+							can turn them on and grant site access in the new browser. Import
+							recognizes a full backup by itself; for other files, choose
+							Bookmarks or Sessions. Open{' '}
 							<a
 								href="options.html?q=Data"
 								className="font-medium text-primary underline decoration-primary/30 underline-offset-4 hover:decoration-primary focus-visible:rounded-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
@@ -971,7 +976,7 @@ function Help() {
 						</>
 					),
 					searchText:
-						'share and export sessions menu share all sessions archived individual session export onetab session buddy tab session manager toby bookmark toolbar menu import export paste text clipboard raindrop linkwarden karakeep hoarder omnivore wallabag pinboard mastodon merge add replace back up everything full backup ZIP settings excluded sites theme snapshots trash bin replace undo encrypt encrypted password protect PIN lost forgotten unlock',
+						'share and export sessions menu share all sessions archived individual session export onetab session buddy tab session manager toby bookmark toolbar menu import export paste text clipboard raindrop linkwarden karakeep hoarder omnivore wallabag pinboard mastodon merge add replace back up everything full backup ZIP settings sources excluded sites theme accent snapshots trash bin replace undo encrypt encrypted password protect PIN lost forgotten unlock',
 				},
 				{
 					title: 'Recover after a browser crash',
