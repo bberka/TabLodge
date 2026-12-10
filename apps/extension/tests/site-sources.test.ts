@@ -38,15 +38,19 @@ import {
 	xPostUrl,
 	youtubeVideoUrl,
 } from '../src/app/site-sources';
+import {createAmazonReader} from '../src/app/source-amazon';
 import {createBlueskyReader} from '../src/app/source-bluesky';
 import {createDevtoReader} from '../src/app/source-devto';
+import {createEbayReader} from '../src/app/source-ebay';
 import {createGoodreadsReader} from '../src/app/source-goodreads';
+import {createHepsiburadaReader} from '../src/app/source-hepsiburada';
 import {createImdbReader} from '../src/app/source-imdb';
 import {createLetterboxdReader} from '../src/app/source-letterboxd';
 import {createMediumReader} from '../src/app/source-medium';
 import {createSoundcloudReader} from '../src/app/source-soundcloud';
 import {createSpotifyReader} from '../src/app/source-spotify';
 import {createSubstackReader} from '../src/app/source-substack';
+import {createTrendyolReader} from '../src/app/source-trendyol';
 import {
 	createGithubReader,
 	readGithubSavedPage,
@@ -2108,6 +2112,38 @@ const KEEP_OFF_SITES: Array<{
 		reader: (document) => createSubstackReader(document),
 		save: 'card-save',
 		saved: 'https://example.substack.com/p/local-first-notes',
+	},
+	{
+		id: 'amazon',
+		page: 'amazon-product.html',
+		url: 'https://www.amazon.com/Sony-WH-1000XM5/dp/B09XS7JWHH',
+		reader: (document) => createAmazonReader(document),
+		save: 'add-to-wishlist-button-submit',
+		saved: 'https://www.amazon.com/dp/B09XS7JWHH',
+	},
+	{
+		id: 'ebay',
+		page: 'ebay-item.html',
+		url: 'https://www.ebay.com/itm/Nintendo-Switch/111222333444',
+		reader: (document) => createEbayReader(document),
+		save: 'page-watch',
+		saved: 'https://www.ebay.com/itm/111222333444',
+	},
+	{
+		id: 'trendyol',
+		page: 'trendyol-product.html',
+		url: 'https://www.trendyol.com/logitech/mx-master-3s-p-123456789',
+		reader: (document) => createTrendyolReader(document),
+		save: 'page-fav',
+		saved: 'https://www.trendyol.com/logitech/mx-master-3s-p-123456789',
+	},
+	{
+		id: 'hepsiburada',
+		page: 'hepsiburada-product.html',
+		url: 'https://www.hepsiburada.com/philips-airfryer-xxl-p-HBCV0000123456',
+		reader: (document) => createHepsiburadaReader(document),
+		save: 'page-like',
+		saved: 'https://www.hepsiburada.com/philips-airfryer-xxl-p-HBCV0000123456',
 	},
 ];
 

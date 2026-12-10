@@ -3,11 +3,14 @@ import {describe, test} from 'vite-plus/test';
 import {linkKind, type LinkKind} from '../src/shared/link-kind';
 import type {SiteSourceId} from '../src/shared/source-columns';
 import {
+	amazonProductUrl,
 	blueskyPostUrl,
 	devtoArticleUrl,
+	ebayItemUrl,
 	githubRepoUrl,
 	goodreadsBookUrl,
 	hackerNewsItemUrl,
+	hepsiburadaProductUrl,
 	imdbTitleUrl,
 	instagramPostUrl,
 	letterboxdFilmUrl,
@@ -18,6 +21,7 @@ import {
 	spotifyItemUrl,
 	stackOverflowQuestionUrl,
 	substackPostUrl,
+	trendyolProductUrl,
 	xPostUrl,
 	youtubeVideoUrl,
 } from '../src/app/site-sources';
@@ -175,6 +179,28 @@ describe('linkKind', () => {
 			substack: [
 				substackPostUrl('https://someone.substack.com/p/a-post'),
 				'read',
+			],
+			amazon: [
+				amazonProductUrl(
+					'https://www.amazon.com.tr/Some-Product/dp/B09V3KXJPB?ref=sr_1_1',
+				),
+				'shop',
+			],
+			ebay: [
+				ebayItemUrl('https://www.ebay.co.uk/itm/Vintage-Lens/123456789012'),
+				'shop',
+			],
+			trendyol: [
+				trendyolProductUrl(
+					'https://www.trendyol.com/marka/urun-adi-p-123456789?boutiqueId=61',
+				),
+				'shop',
+			],
+			hepsiburada: [
+				hepsiburadaProductUrl(
+					'https://www.hepsiburada.com/urun-adi-p-HBCV0000123456?magaza=Test',
+				),
+				'shop',
 			],
 		};
 		for (const [site, [url, kind]] of Object.entries(saved)) {

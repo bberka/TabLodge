@@ -10,14 +10,23 @@ import {
 	type KeptSave,
 } from '../src/app/source-keep-off';
 import type {SourceRead, SourceReader} from '../src/app/source-reader';
+import {
+	createAmazonReader,
+	readAmazonSavedPage,
+} from '../src/app/source-amazon';
 import {createBlueskyReader} from '../src/app/source-bluesky';
 import {createDevtoReader} from '../src/app/source-devto';
+import {createEbayReader, readEbaySavedPage} from '../src/app/source-ebay';
 import {
 	createGithubReader,
 	readGithubSavedPage,
 } from '../src/app/source-github';
 import {createGoodreadsReader} from '../src/app/source-goodreads';
 import {createHackerNewsReader} from '../src/app/source-hackernews';
+import {
+	createHepsiburadaReader,
+	readHepsiburadaSavedPage,
+} from '../src/app/source-hepsiburada';
 import {createImdbReader} from '../src/app/source-imdb';
 import {
 	createInstagramReader,
@@ -30,6 +39,10 @@ import {createSoundcloudReader} from '../src/app/source-soundcloud';
 import {createSpotifyReader} from '../src/app/source-spotify';
 import {createStackOverflowReader} from '../src/app/source-stackoverflow';
 import {createSubstackReader} from '../src/app/source-substack';
+import {
+	createTrendyolReader,
+	readTrendyolSavedPage,
+} from '../src/app/source-trendyol';
 import {createTwitterReader, readTwitterSavedPage} from '../src/app/source-x';
 import {
 	createYoutubeReader,
@@ -68,6 +81,10 @@ const READERS: Record<SiteSourceId, () => SourceReader> = {
 	goodreads: () => createGoodreadsReader(document),
 	medium: () => createMediumReader(document),
 	substack: () => createSubstackReader(document),
+	amazon: () => createAmazonReader(document),
+	ebay: () => createEbayReader(document),
+	trendyol: () => createTrendyolReader(document),
+	hepsiburada: () => createHepsiburadaReader(document),
 };
 const SAVED_PAGES: Partial<Record<SiteSourceId, SavedPageReader>> = {
 	youtube: readYoutubeSavedPage,
@@ -75,6 +92,10 @@ const SAVED_PAGES: Partial<Record<SiteSourceId, SavedPageReader>> = {
 	x: readTwitterSavedPage,
 	instagram: readInstagramSavedPage,
 	github: readGithubSavedPage,
+	amazon: readAmazonSavedPage,
+	ebay: readEbaySavedPage,
+	trendyol: readTrendyolSavedPage,
+	hepsiburada: readHepsiburadaSavedPage,
 };
 const source = siteSourceForUrl(location.href);
 
@@ -147,6 +168,7 @@ if (source && !Object.hasOwn(globalThis, LOADED)) {
 			url: kept.link.url,
 			title: kept.link.title,
 			discussion: kept.link.discussion,
+			note: kept.link.note,
 		});
 		if (source.saveLoadsPage) {
 			void takePending();
@@ -208,6 +230,7 @@ if (source && !Object.hasOwn(globalThis, LOADED)) {
 			url: found.link.url,
 			title: found.link.title,
 			discussion: found.link.discussion,
+			note: found.link.note,
 		});
 		if (!result) {
 			return;
