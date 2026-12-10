@@ -1,4 +1,9 @@
-export type SourceLink = {url: string; title: string; discussion?: string};
+export type SourceLink = {
+	url: string;
+	title: string;
+	discussion?: string;
+	note?: string;
+};
 
 export type SourceRead =
 	{kind: 'save'; link: SourceLink} | {kind: 'unreadable'} | undefined;
@@ -8,8 +13,11 @@ export type SourceReader = (event: Event) => SourceRead;
 export const savedOrUnreadable = (
 	url: string | null | undefined,
 	title: string,
+	note?: string,
 ): SourceRead =>
-	url && title ? {kind: 'save', link: {url, title}} : {kind: 'unreadable'};
+	url && title
+		? {kind: 'save', link: {url, title, ...(note && {note})}}
+		: {kind: 'unreadable'};
 
 const CONTEXT_TTL_MS = 60_000;
 

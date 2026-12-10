@@ -146,11 +146,10 @@ const SITE_RULES: readonly SiteRule[] = [
 	{host: '*.readthedocs.io', path: /^\//, kind: 'docs'},
 	{host: 'docs.rs', path: /^\/[\w-]+/, kind: 'docs'},
 	{host: 'pkg.go.dev', path: /^\/[\w\-.]+/, kind: 'docs'},
-	{host: 'ebay.com', path: /^\/itm\//, kind: 'shop'},
 	{host: 'etsy.com', path: /^\/(?:[a-z]{2}\/)?listing\/\d+/, kind: 'shop'},
 	{host: 'aliexpress.com', path: /^\/item\//, kind: 'shop'},
 	{host: 'trendyol.com', path: /-p-\d+/, kind: 'shop'},
-	{host: 'hepsiburada.com', path: /-p-\w+/, kind: 'shop'},
+	{host: 'hepsiburada.com', path: /-pm?-\w+/, kind: 'shop'},
 	{host: 'allrecipes.com', path: /^\/recipe\/\d+/, kind: 'recipe'},
 	{host: 'bbcgoodfood.com', path: /^\/recipes\/[\w-]+/, kind: 'recipe'},
 	{host: 'cooking.nytimes.com', path: /^\/recipes\/\d+/, kind: 'recipe'},
@@ -160,6 +159,8 @@ const SITE_RULES: readonly SiteRule[] = [
 const AMAZON_HOST =
 	/^amazon\.(?:com|ca|de|fr|it|es|nl|se|pl|in|sg|ae|sa|eg|co\.uk|co\.jp|com\.au|com\.br|com\.mx|com\.tr|com\.be)$/;
 const AMAZON_PRODUCT = /\/(?:dp|gp\/product)\/\w{10}(?:[/?]|$)/;
+const EBAY_HOST =
+	/^ebay\.(?:com|co\.uk|de|fr|it|es|ca|com\.au|nl|pl|at|ch|ie|be)$/;
 
 const onRuleHost = (host: string, rule: string) =>
 	rule.startsWith('*.')
@@ -167,7 +168,10 @@ const onRuleHost = (host: string, rule: string) =>
 		: host === rule;
 
 function siteKind(host: string, path: string): LinkKind | undefined {
-	if (AMAZON_HOST.test(host) && AMAZON_PRODUCT.test(path)) {
+	if (
+		(AMAZON_HOST.test(host) && AMAZON_PRODUCT.test(path)) ||
+		(EBAY_HOST.test(host) && path.startsWith('/itm/'))
+	) {
 		return 'shop';
 	}
 

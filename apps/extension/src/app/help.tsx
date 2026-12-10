@@ -478,13 +478,16 @@ function Help() {
 							playlist you like on SoundCloud, a song, album, playlist, show, or
 							episode you save to your Spotify library in the web player, a film
 							you add to your Letterboxd or IMDb watchlist, a book you mark Want
-							to Read on Goodreads, a Medium story you bookmark, or a Substack
-							post you save. Medium and Substack publications on their own
-							domains are not covered. Posts from X, Instagram, and Bluesky are
-							titled with the start of their text or caption. A Hacker News or
-							Lobsters story is saved at the address it links to, with its
-							discussion page in the note; a text post with no link is saved at
-							its discussion page. Under Save to, under each added site, you can
+							to Read on Goodreads, a Medium story you bookmark, a Substack post
+							you save, or a product you save on Amazon, eBay, Trendyol, or
+							Hepsiburada. Medium and Substack publications on their own domains
+							are not covered. Posts from X, Instagram, and Bluesky are titled
+							with the start of their text or caption. A Hacker News or Lobsters
+							story is saved at the address it links to, with its discussion
+							page in the note; a text post with no link is saved at its
+							discussion page. Shopping saves store the visible price at save
+							time in the bookmark&apos;s note as a one-time snapshot, with no
+							price tracking. Under Save to, under each added site, you can
 							choose another column; if that column is deleted, saves go to the
 							site&apos;s own column again until you choose one. A small notice
 							in the page, in your {PROJECT.name} theme and accent color, offers
@@ -517,16 +520,18 @@ function Help() {
 							Settings › Sources (or Open saved page on a site&apos;s row), or
 							open the site&apos;s saved page yourself: your saved page on
 							Reddit (new or old Reddit), Watch later on YouTube, your bookmarks
-							on X, All posts or a collection under Saved on Instagram, or your
-							own stars on GitHub. Catch up now checks each added site that has
-							access and a saved page reader one at a time in a collapsed Saved
-							pages background tab group (or plain background tab where tab
-							groups aren&apos;t supported), adds missing items, closes each tab
-							when done, skips signed-out, blocked, or timed-out pages, and
-							shows one summary at the end; Instagram saved is skipped because
-							its saved page address includes your username, so open it from
-							your Instagram profile. Catch-up also runs when you open a saved
-							page yourself once the page loads its list, though some sites load
+							on X, All posts or a collection under Saved on Instagram, your own
+							stars on GitHub, your Amazon wish list or saved for later, your
+							eBay Watchlist, your Trendyol favorites, or your Hepsiburada
+							favorites. Catch up now checks each added site that has access and
+							a saved page reader one at a time in a collapsed Saved pages
+							background tab group (or plain background tab where tab groups
+							aren&apos;t supported), adds missing items, closes each tab when
+							done, skips signed-out, blocked, or timed-out pages, and shows one
+							summary at the end; Instagram saved is skipped because its saved
+							page address includes your username, so open it from your
+							Instagram profile. Catch-up also runs when you open a saved page
+							yourself once the page loads its list, though some sites load
 							their list only when you switch to the tab. When some of the saved
 							items it shows are not in {PROJECT.name}, they are added to the
 							site&apos;s column in the order the site lists them, and a notice
@@ -549,7 +554,7 @@ function Help() {
 						</>
 					),
 					searchText:
-						'sources settings add a site remove catch up now open saved page background tabs tab group skipped username signed out timeout youtube watch later reddit saved posts comments x twitter bookmarks instagram reels github stars star repository hacker news hn favorite stack overflow bookmark question dev.to devto reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read medium substack saved page catch up existing saves phone add them not now say how many undo add them automatically ask first save automatically site access permission column icon color undo private window trash delete column stop saving add bookmark default sync other browser on in another browser turn on',
+						'sources settings add a site remove catch up now open saved page background tabs tab group skipped username signed out timeout youtube watch later reddit saved posts comments x twitter bookmarks instagram reels github stars star repository hacker news hn favorite stack overflow bookmark question dev.to devto reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read medium substack amazon wish list save for later ebay watchlist trendyol hepsiburada shopping price note saved page catch up existing saves phone add them not now say how many undo add them automatically ask first save automatically site access permission column icon color undo private window trash delete column stop saving add bookmark default sync other browser on in another browser turn on',
 				},
 				{
 					title: 'Keep saves off the site',
@@ -582,7 +587,7 @@ function Help() {
 						</>
 					),
 					searchText:
-						'keep saves off the site save to tablodge only youtube watch later x twitter reddit instagram github star hacker news favorite stack overflow dev.to reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read substack medium bookmark save stop click shift also save on this site undo recommendations privacy sources',
+						'keep saves off the site save to tablodge only youtube watch later x twitter reddit instagram github star hacker news favorite stack overflow dev.to reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read substack medium amazon ebay trendyol hepsiburada shopping bookmark save stop click shift also save on this site undo recommendations privacy sources',
 				},
 			],
 			action: {

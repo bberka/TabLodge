@@ -10,6 +10,7 @@ import {
 	siteSourcesValue,
 	siteSourceStatuses,
 	siteSourceUndoLabel,
+	sourcePriceNote,
 	sourceChoice,
 	sourceSavingInto,
 	applySyncedChoices,
@@ -10022,13 +10023,23 @@ function senderSource(id: unknown, sender: chrome.runtime.MessageSender) {
 		: undefined;
 }
 
-function sourceNote(source: SiteSource, href: unknown, url: string) {
+function sourceNote(
+	source: SiteSource,
+	href: unknown,
+	url: string,
+	note?: unknown,
+) {
 	const rule = source.discussion;
 	const discussion =
 		rule && typeof href === 'string' ? normalizeUrl(rule.url(href)) : null;
-	return rule && discussion && discussion !== url
-		? `${rule.name}: ${discussion}`
-		: undefined;
+	const discussionLine =
+		rule && discussion && discussion !== url
+			? `${rule.name}: ${discussion}`
+			: undefined;
+	const priceLine = source.priceNote ? sourcePriceNote(note) : undefined;
+	return discussionLine && priceLine
+		? `${discussionLine}\n${priceLine}`
+		: (discussionLine ?? priceLine);
 }
 
 function sourceSaveColumn(
@@ -10066,7 +10077,8 @@ async function saveFromSource(
 		url: href,
 		title,
 		discussion,
-	}: {url: unknown; title?: unknown; discussion?: unknown},
+		note,
+	}: {url: unknown; title?: unknown; discussion?: unknown; note?: unknown},
 ): Promise<ActionResult<'SITE_SOURCE_SAVE'>> {
 	const state = await readSourcesState();
 	if (!state.sites[source.id].enabled || privateSourcesOff()) {
@@ -10098,7 +10110,7 @@ async function saveFromSource(
 
 				const now = Date.now();
 				const column = sourceSaveColumn(store, source, state, now);
-				const notes = sourceNote(source, discussion, url);
+				const notes = sourceNote(source, discussion, url, note);
 				const bookmark: Bookmark = {
 					id: makeId(),
 					title: await bestBookmarkTitle(
@@ -10215,7 +10227,7 @@ async function addSourceCatchUp(
 		const device = await savedHere();
 		const inserted: Bookmark[] = [];
 		for (const link of added) {
-			const notes = sourceNote(source, link.discussion, link.url);
+			const notes = sourceNote(source, link.discussion, link.url, link.note);
 			const id = makeId();
 			bookmarkIds.push(id);
 			inserted.push({

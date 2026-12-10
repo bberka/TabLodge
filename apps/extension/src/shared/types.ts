@@ -608,6 +608,7 @@ export type TabLodgeMessages = {
 		url: string;
 		title?: string;
 		discussion?: string;
+		note?: string;
 	};
 	SITE_SOURCE_UNREADABLE: {source: string};
 	SITE_SOURCE_PENDING: {source: string};

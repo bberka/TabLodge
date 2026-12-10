@@ -352,9 +352,9 @@ export async function siteSourcePickerCheck(env: Env, theme: Theme) {
 				await page.keyboard.press('ArrowDown');
 				assert.equal(await active(), 'Reddit saved');
 				await page.keyboard.press('End');
-				assert.equal(await active(), 'Substack saved');
+				assert.equal(await active(), 'Hepsiburada favorites');
 				const last = await page
-					.getByRole('option', {name: /Substack saved/})
+					.getByRole('option', {name: /Hepsiburada favorites/})
 					.boundingBox();
 				const list = await page.getByRole('listbox').boundingBox();
 				assert.ok(last, 'the last site has a box');
@@ -370,7 +370,7 @@ export async function siteSourcePickerCheck(env: Env, theme: Theme) {
 				]);
 				assert.equal(await active(), 'X bookmarks');
 				await search.fill('');
-				assert.equal(await page.getByRole('option').count(), 17);
+				assert.equal(await page.getByRole('option').count(), 21);
 				const violations = await axeViolationLines(page, axeSource);
 				assert.deepEqual(violations, [], violations.join('\n'));
 				await page.keyboard.press('Escape');

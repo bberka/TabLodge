@@ -24,9 +24,13 @@ import {
 	RUN_SAVED_PAGE_CATCH_UP,
 	type SavedPageReader,
 } from '../src/app/source-catch-up';
+import {readAmazonSavedPage} from '../src/app/source-amazon';
+import {readEbaySavedPage} from '../src/app/source-ebay';
 import {readGithubSavedPage} from '../src/app/source-github';
+import {readHepsiburadaSavedPage} from '../src/app/source-hepsiburada';
 import {readInstagramSavedPage} from '../src/app/source-instagram';
 import {readRedditSavedPage} from '../src/app/source-reddit';
+import {readTrendyolSavedPage} from '../src/app/source-trendyol';
 import {readTwitterSavedPage} from '../src/app/source-x';
 import {readYoutubeSavedPage} from '../src/app/source-youtube';
 import type {SiteSourceStatus} from '../src/shared/types';
@@ -37,6 +41,10 @@ const READERS: Partial<Record<SiteSourceId, SavedPageReader>> = {
 	x: readTwitterSavedPage,
 	instagram: readInstagramSavedPage,
 	github: readGithubSavedPage,
+	amazon: readAmazonSavedPage,
+	ebay: readEbaySavedPage,
+	trendyol: readTrendyolSavedPage,
+	hepsiburada: readHepsiburadaSavedPage,
 };
 
 function documentAt(
@@ -62,7 +70,16 @@ test('every source with a savedPageUrl is accepted by its catch-up reader and ma
 	const withUrl = SITE_SOURCES.filter((source) => source.savedPageUrl);
 	assert.deepEqual(
 		withUrl.map((source) => source.id),
-		['youtube', 'reddit', 'x', 'github'],
+		[
+			'youtube',
+			'reddit',
+			'x',
+			'github',
+			'amazon',
+			'ebay',
+			'trendyol',
+			'hepsiburada',
+		],
 	);
 
 	for (const source of withUrl) {

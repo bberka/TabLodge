@@ -3,6 +3,7 @@ import {normalizeUrl} from '../shared/library-normalize';
 import {
 	SITE_SOURCES,
 	siteSourceForUrl,
+	sourcePriceNote,
 	type SiteSource,
 	type SiteSourceId,
 } from './site-sources';
@@ -175,16 +176,20 @@ export function missingSourceLinks(
 		}
 
 		seen.add(url);
-		if (!known(url)) {
-			missing.push({
-				url,
-				title:
-					typeof link.title === 'string' ? link.title.slice(0, TITLE_MAX) : '',
-				...(typeof link.discussion === 'string' && {
-					discussion: link.discussion,
-				}),
-			});
+		if (known(url)) {
+			continue;
 		}
+
+		const note = source.priceNote ? sourcePriceNote(link.note) : undefined;
+		missing.push({
+			url,
+			title:
+				typeof link.title === 'string' ? link.title.slice(0, TITLE_MAX) : '',
+			...(typeof link.discussion === 'string' && {
+				discussion: link.discussion,
+			}),
+			...(note && {note}),
+		});
 	}
 
 	return missing;

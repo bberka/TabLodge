@@ -26,11 +26,26 @@ export type SiteSource = {
 	scriptId: string;
 	canonicalUrl: (href: string) => string | null;
 	discussion?: {name: string; url: (href: string) => string | null};
+	priceNote?: true;
 	saveLoadsPage?: true;
 	keepOffSite?: true;
 	savedPageUrl?: string;
 	savedPageNeedsUsername?: true;
 };
+
+const PRICE_NOTE_MAX = 64;
+const HAS_DIGIT = /\d/;
+
+export function sourcePriceNote(value: unknown): string | undefined {
+	if (typeof value !== 'string') {
+		return undefined;
+	}
+
+	const text = value.replaceAll('\u0000', '').replaceAll(/\s+/g, ' ').trim();
+	return !text || text.length > PRICE_NOTE_MAX || !HAS_DIGIT.test(text)
+		? undefined
+		: text;
+}
 
 const YOUTUBE_VIDEO_ID = /^[\w-]{11}$/;
 const REDDIT_PERMALINK =
@@ -129,6 +144,53 @@ const IMDB_TITLE =
 const GOODREADS_BOOK = /^\/book\/show\/(\d{1,12})(?:[-.][^/]*)?\/?$/;
 const MEDIUM_POST = /(?:^\/p\/|-)([\da-f]{12})\/?$/;
 const SUBSTACK_POST = /^\/(?:p\/[\w-]{1,200}|home\/post\/p-\d{1,15})\/?$/;
+const AMAZON_DOMAINS = [
+	'amazon.com',
+	'amazon.com.tr',
+	'amazon.de',
+	'amazon.co.uk',
+	'amazon.fr',
+	'amazon.it',
+	'amazon.es',
+	'amazon.ca',
+	'amazon.co.jp',
+	'amazon.com.au',
+	'amazon.nl',
+	'amazon.se',
+	'amazon.pl',
+	'amazon.com.br',
+	'amazon.com.mx',
+	'amazon.in',
+	'amazon.sg',
+	'amazon.ae',
+	'amazon.sa',
+	'amazon.eg',
+	'amazon.com.be',
+] as const;
+const AMAZON_DOMAIN_SET = new Set<string>(AMAZON_DOMAINS);
+const AMAZON_ASIN =
+	/\/(?:dp|gp\/(?:product|aw\/d)|d)\/([\dA-Za-z]{10})(?:[#/?]|$)/;
+const EBAY_DOMAINS = [
+	'ebay.com',
+	'ebay.co.uk',
+	'ebay.de',
+	'ebay.fr',
+	'ebay.it',
+	'ebay.es',
+	'ebay.ca',
+	'ebay.com.au',
+	'ebay.nl',
+	'ebay.pl',
+	'ebay.at',
+	'ebay.ch',
+	'ebay.ie',
+	'ebay.be',
+] as const;
+const EBAY_DOMAIN_SET = new Set<string>(EBAY_DOMAINS);
+const EBAY_ITEM = /^\/itm\/(?:[^/]+\/)?(\d{8,15})(?:\/|$)/;
+const TRENDYOL_PRODUCT = /^(\/(?:[^#/?]+\/)*[^#/?]+-p-\d{4,15})(?:\/|$)/;
+const HEPSIBURADA_PRODUCT =
+	/^(\/(?:[^#/?]+\/)*[^#/?]+-pm?-[\dA-Za-z]{4,30})(?:\/|$)/;
 
 function parse(href: string, base: string) {
 	try {
@@ -361,6 +423,68 @@ export function substackPostUrl(
 		: null;
 }
 
+function bareDomain(hostname: string) {
+	return hostname.toLowerCase().replace(/^(?:www|m)\./, '');
+}
+
+export function amazonProductUrl(
+	href: string,
+	base = 'https://www.amazon.com/',
+): string | null {
+	const url = parse(href, base);
+	if (!url || url.protocol !== 'https:') {
+		return null;
+	}
+
+	const domain = bareDomain(url.hostname);
+	const match = AMAZON_DOMAIN_SET.has(domain)
+		? AMAZON_ASIN.exec(url.pathname)
+		: null;
+	return match ? `https://www.${domain}/dp/${match[1].toUpperCase()}` : null;
+}
+
+export function ebayItemUrl(
+	href: string,
+	base = 'https://www.ebay.com/',
+): string | null {
+	const url = parse(href, base);
+	if (!url || url.protocol !== 'https:') {
+		return null;
+	}
+
+	const domain = bareDomain(url.hostname);
+	const match = EBAY_DOMAIN_SET.has(domain)
+		? EBAY_ITEM.exec(url.pathname)
+		: null;
+	return match ? `https://www.${domain}/itm/${match[1]}` : null;
+}
+
+export function trendyolProductUrl(href: string): string | null {
+	const url = parse(href, 'https://www.trendyol.com/');
+	const match = onHost(
+		url,
+		'www.trendyol.com',
+		'trendyol.com',
+		'm.trendyol.com',
+	)
+		? TRENDYOL_PRODUCT.exec(url.pathname)
+		: null;
+	return match ? `https://www.trendyol.com${match[1]}` : null;
+}
+
+export function hepsiburadaProductUrl(href: string): string | null {
+	const url = parse(href, 'https://www.hepsiburada.com/');
+	const match = onHost(
+		url,
+		'www.hepsiburada.com',
+		'hepsiburada.com',
+		'm.hepsiburada.com',
+	)
+		? HEPSIBURADA_PRODUCT.exec(url.pathname)
+		: null;
+	return match ? `https://www.hepsiburada.com${match[1]}` : null;
+}
+
 const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 	{
 		id: 'youtube',
@@ -575,6 +699,66 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		scriptId: 'tablodge-source-substack',
 		canonicalUrl: substackPostUrl,
 		keepOffSite: true,
+	},
+	{
+		id: 'amazon',
+		label: 'Amazon wish lists',
+		description:
+			'Products you add to a wish list or save for later on Amazon regional stores',
+		homepage: 'https://www.amazon.com/',
+		origins: AMAZON_DOMAINS.map((domain) => `https://www.${domain}/*`),
+		hosts: AMAZON_DOMAINS.map((domain) => `www.${domain}`),
+		columnSites: [...AMAZON_DOMAINS],
+		scriptId: 'tablodge-source-amazon',
+		canonicalUrl: amazonProductUrl,
+		priceNote: true,
+		keepOffSite: true,
+		savedPageUrl: 'https://www.amazon.com/hz/wishlist/ls',
+	},
+	{
+		id: 'ebay',
+		label: 'eBay Watchlist',
+		description: 'Listings you add to your Watchlist on eBay regional stores',
+		homepage: 'https://www.ebay.com/',
+		origins: EBAY_DOMAINS.map((domain) => `https://www.${domain}/*`),
+		hosts: EBAY_DOMAINS.map((domain) => `www.${domain}`),
+		columnSites: [...EBAY_DOMAINS],
+		scriptId: 'tablodge-source-ebay',
+		canonicalUrl: ebayItemUrl,
+		priceNote: true,
+		keepOffSite: true,
+		savedPageUrl: 'https://www.ebay.com/mye/myebay/watchlist',
+	},
+	{
+		id: 'trendyol',
+		label: 'Trendyol favorites',
+		description: 'Products you favorite on trendyol.com',
+		homepage: 'https://www.trendyol.com/',
+		origins: ['https://www.trendyol.com/*', 'https://m.trendyol.com/*'],
+		hosts: ['www.trendyol.com', 'm.trendyol.com'],
+		columnSites: ['trendyol.com'],
+		scriptId: 'tablodge-source-trendyol',
+		canonicalUrl: trendyolProductUrl,
+		priceNote: true,
+		keepOffSite: true,
+		savedPageUrl: 'https://www.trendyol.com/Hesabim/Favoriler',
+	},
+	{
+		id: 'hepsiburada',
+		label: 'Hepsiburada favorites',
+		description: 'Products you like or save to a list on hepsiburada.com',
+		homepage: 'https://www.hepsiburada.com/',
+		origins: [
+			'https://www.hepsiburada.com/*',
+			'https://listelerim.hepsiburada.com/*',
+		],
+		hosts: ['www.hepsiburada.com', 'listelerim.hepsiburada.com'],
+		columnSites: ['hepsiburada.com'],
+		scriptId: 'tablodge-source-hepsiburada',
+		canonicalUrl: hepsiburadaProductUrl,
+		priceNote: true,
+		keepOffSite: true,
+		savedPageUrl: 'https://listelerim.hepsiburada.com/begendiklerim',
 	},
 ];
 

@@ -17,7 +17,11 @@ export type SiteSourceId =
 	| 'imdb'
 	| 'goodreads'
 	| 'medium'
-	| 'substack';
+	| 'substack'
+	| 'amazon'
+	| 'ebay'
+	| 'trendyol'
+	| 'hepsiburada';
 
 export type SourceColumnLook = {name: string; icon: IconId; color: string};
 
@@ -40,6 +44,10 @@ export const SOURCE_COLUMNS: Readonly<Record<SiteSourceId, SourceColumnLook>> =
 		goodreads: {name: 'Goodreads', icon: 'library', color: '#8b5a2b'},
 		medium: {name: 'Medium', icon: 'file-text', color: '#000000'},
 		substack: {name: 'Substack', icon: 'mail', color: '#ff6719'},
+		amazon: {name: 'Amazon', icon: 'shopping-cart', color: '#ff9900'},
+		ebay: {name: 'eBay', icon: 'shopping-bag', color: '#0064d2'},
+		trendyol: {name: 'Trendyol', icon: 'store', color: '#f27a1a'},
+		hepsiburada: {name: 'Hepsiburada', icon: 'tag', color: '#ff6000'},
 	};
 
 const PREFIX = 'source-';

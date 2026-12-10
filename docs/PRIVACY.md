@@ -111,6 +111,22 @@ Access: `https://medium.com/*` and `https://*.medium.com/*`, which covers public
 
 Access: `https://substack.com/*` and `https://*.substack.com/*`, which covers publications at substack.com addresses. Publications on their own domains are not covered. When you click **Save** on a post, TabLodge reads the post's address and title from the page and bookmarks it in a Substack column. Nothing else on the page is read or kept.
 
+### Amazon wish lists
+
+Access: `https://www.amazon.com/*` and Amazon's regional store domains (`.com.tr`, `.de`, `.co.uk`, `.fr`, `.it`, `.es`, `.ca`, `.co.jp`, `.com.au`, `.nl`, `.se`, `.pl`, `.com.br`, `.com.mx`, `.in`, `.sg`, `.ae`, `.sa`, `.eg`, `.com.be`). When you add a product to a wish list or click **Save for later**, TabLodge reads the product's address, title, and visible price at save time from the page and bookmarks `https://www.amazon.<region>/dp/<ASIN>` in an Amazon column, storing that one-time price snapshot in the bookmark's note when shown. On your wish list or saved-for-later page, it reads the listed products and adds any not yet in TabLodge (automatically with Undo, or after you confirm if **Ask first** is chosen). Prices are never tracked or refreshed. Nothing else on the page is read or kept.
+
+### eBay Watchlist
+
+Access: `https://www.ebay.com/*` and eBay's regional store domains (`.co.uk`, `.de`, `.fr`, `.it`, `.es`, `.ca`, `.com.au`, `.nl`, `.pl`, `.at`, `.ch`, `.ie`, `.be`). When you add a listing to your Watchlist, TabLodge reads the listing's address, title, and visible price at save time from the page and bookmarks `https://www.ebay.<region>/itm/<id>` in an eBay column, storing that one-time price snapshot in the bookmark's note when shown. On your Watchlist page, it reads the listed items and adds any not yet in TabLodge (automatically with Undo, or after you confirm if **Ask first** is chosen). Prices are never tracked or refreshed. Nothing else on the page is read or kept.
+
+### Trendyol favorites
+
+Access: `https://www.trendyol.com/*` and `https://m.trendyol.com/*`. When you favorite a product, TabLodge reads the product's address, title, and visible price at save time from the page and bookmarks `https://www.trendyol.com/<path>-p-<id>` in a Trendyol column, storing that one-time price snapshot in the bookmark's note when shown. On your favorites or collections page under `/Hesabim/`, it reads the listed products and adds any not yet in TabLodge (automatically with Undo, or after you confirm if **Ask first** is chosen). Prices are never tracked or refreshed. Nothing else on the page is read or kept.
+
+### Hepsiburada favorites
+
+Access: `https://www.hepsiburada.com/*` and `https://listelerim.hepsiburada.com/*`. When you like a product or add it to a list, TabLodge reads the product's address, title, and visible price at save time from the page and bookmarks `https://www.hepsiburada.com/<path>-p-<id>` (or `-pm-<id>`) in a Hepsiburada column, storing that one-time price snapshot in the bookmark's note when shown. On your favorites or lists page (`listelerim.hepsiburada.com`), it reads the listed products and adds any not yet in TabLodge (automatically with Undo, or after you confirm if **Ask first** is chosen). Prices are never tracked or refreshed. Nothing else on the page is read or kept.
+
 ## Sync with your own server
 
 Sync is off until you enter a server address and token in **Settings › Sync**. The server is one you run yourself ([Self hosting](self-hosting.md)); TabLodge runs no server of its own and receives nothing. Your synced data lives with the host you choose (your own machine or VPS, your Cloudflare account, or a container host such as Render, Fly.io, or Railway) under your own account and its terms.
@@ -249,6 +265,10 @@ Optional permissions are asked for only when you turn on the feature that needs 
 | `https://www.goodreads.com/*` | **Settings › Sources › Goodreads Want to Read** |
 | `https://medium.com/*`, `https://*.medium.com/*` | **Settings › Sources › Medium reading list** |
 | `https://substack.com/*`, `https://*.substack.com/*` | **Settings › Sources › Substack saved** |
+| `https://www.amazon.com/*` and regional `www.amazon.*` stores | **Settings › Sources › Amazon wish lists** |
+| `https://www.ebay.com/*` and regional `www.ebay.*` stores | **Settings › Sources › eBay Watchlist** |
+| `https://www.trendyol.com/*`, `https://m.trendyol.com/*` | **Settings › Sources › Trendyol favorites** |
+| `https://www.hepsiburada.com/*`, `https://listelerim.hepsiburada.com/*` | **Settings › Sources › Hepsiburada favorites** |
 
 ## Contact
 

@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import vm from 'node:vm';
 import {test, vi} from 'vite-plus/test';
+import {siteSourceById} from '../src/app/site-sources';
 import {applyStateChanges} from '../src/shared/state-changes';
 import {buildFullBackup, readFullBackup} from '../src/shared/full-backup';
 import type {
@@ -14296,6 +14297,10 @@ test('sources are off at install and no content script is registered', async () 
 		{id: 'goodreads', enabled: false, wanted: false},
 		{id: 'medium', enabled: false, wanted: false},
 		{id: 'substack', enabled: false, wanted: false},
+		{id: 'amazon', enabled: false, wanted: false},
+		{id: 'ebay', enabled: false, wanted: false},
+		{id: 'trendyol', enabled: false, wanted: false},
+		{id: 'hepsiburada', enabled: false, wanted: false},
 	]);
 	assert.equal(harness.registeredScripts.size, 0);
 });
@@ -14811,6 +14816,94 @@ test('Hacker News and Lobsters saves keep the discussion in the note, and only a
 				'GitHub',
 				'sindresorhus/ky: Tiny and elegant HTTP client',
 				'https://github.com/sindresorhus/ky',
+				undefined,
+			],
+		],
+	);
+});
+
+test('shopping source saves and catch-up store valid price notes, while non-shopping sources ignore notes', async () => {
+	const harness = sourcesHarness();
+	const amazon = siteSourceById('amazon')!;
+	const trendyol = siteSourceById('trendyol')!;
+	harness.grantOrigins(amazon.origins);
+	harness.grantOrigins(trendyol.origins);
+	harness.grantOrigins(['https://github.com/*']);
+	for (const source of ['amazon', 'trendyol', 'github'] as const) {
+		const on = await harness.sendMessage({
+			type: 'SET_SITE_SOURCE',
+			source,
+			enabled: true,
+		});
+		assert.equal(on.ok, true, on.error);
+	}
+
+	const page = (url: string) => ({tab: {...youtubeTab, url}, url});
+	const saved = await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_SAVE',
+			source: 'amazon',
+			url: 'https://www.amazon.com.tr/Sony/dp/B09XS7JWHH?ref=sr_1_1',
+			title: 'Sony WH-1000XM5',
+			note: '11.499,00 TL',
+		},
+		page('https://www.amazon.com.tr/dp/B09XS7JWHH'),
+	);
+	assert.equal(saved.ok && saved.column, 'Amazon');
+
+	await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_SAVE',
+			source: 'github',
+			url: 'https://github.com/bberka/TabLodge',
+			title: 'bberka/TabLodge',
+			note: '$99.00',
+		},
+		page('https://github.com/bberka/TabLodge'),
+	);
+
+	const caughtUp = await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_CATCH_UP_ADD',
+			source: 'trendyol',
+			links: [
+				{
+					url: 'https://www.trendyol.com/logitech/mx-master-3s-p-123456789?sav=true',
+					title: 'Logitech MX Master 3S',
+					note: '3.499,00 TL',
+				},
+				{
+					url: 'https://www.trendyol.com/apple/usb-c-kablo-p-555666777',
+					title: 'Apple USB-C Kablo',
+				},
+			],
+		},
+		page('https://www.trendyol.com/Hesabim/Favoriler'),
+	);
+	assert.equal(caughtUp.ok && caughtUp.added, 2);
+	assert.equal(caughtUp.ok && caughtUp.column, 'Trendyol');
+
+	assert.deepEqual(
+		harness.state.bookmarks.map((bookmark) => [
+			bookmark.columnId,
+			bookmark.url,
+			bookmark.notes,
+		]),
+		[
+			[
+				'source-amazon',
+				'https://www.amazon.com.tr/dp/B09XS7JWHH',
+				'11.499,00 TL',
+			],
+			['source-github', 'https://github.com/bberka/TabLodge', undefined],
+			[
+				'source-trendyol',
+				'https://www.trendyol.com/logitech/mx-master-3s-p-123456789',
+				'3.499,00 TL',
+			],
+			[
+				'source-trendyol',
+				'https://www.trendyol.com/apple/usb-c-kablo-p-555666777',
 				undefined,
 			],
 		],
