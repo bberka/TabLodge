@@ -96,6 +96,7 @@ const sections = (appName: string, firefox: boolean): Section[] => [
 			'hacker news',
 			'keep saves off the site',
 			'catch up',
+			'catch up now',
 			'saved page',
 			'add them automatically',
 			'ask first',

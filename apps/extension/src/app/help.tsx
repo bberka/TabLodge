@@ -513,40 +513,43 @@ function Help() {
 							its access back. Removing its access in one browser&apos;s
 							extension settings stops it only there; Settings then says so next
 							to the site and offers Allow again. To catch up on saves you made
-							on your phone or before you added the site, use Open saved pages
-							in Settings › Sources (or Open saved page on a site&apos;s row),
-							or open the site&apos;s saved page yourself: your saved page on
+							on your phone or before you added the site, use Catch up now in
+							Settings › Sources (or Open saved page on a site&apos;s row), or
+							open the site&apos;s saved page yourself: your saved page on
 							Reddit (new or old Reddit), Watch later on YouTube, your bookmarks
 							on X, All posts or a collection under Saved on Instagram, or your
-							own stars on GitHub. Open saved pages opens each added site that
-							has access and a saved page reader in a background tab, grouped
-							into a Saved pages tab group where the browser supports it;
-							Instagram saved is skipped because its saved page address includes
-							your username, so open it from your Instagram profile. Catch-up
-							runs in background tabs once the page loads its list, though some
-							sites load their list only when you switch to the tab. When some
-							of the saved items it shows are not in {PROJECT.name}, they are
-							added to the site&apos;s column in the order the site lists them,
-							and a notice says how many, with Undo. The time to undo starts
-							when you first see the notice, so a background tab you open later
-							still offers it, for up to seven days. Under When a saved page has
-							items {PROJECT.name} lacks, choose Ask first to be offered Add
-							them and Not now instead; Not now keeps the notice quiet until
-							something new appears there, and an item answered Not now is never
-							added automatically. It counts only what the page has loaded, so
-							scroll down, or go to the next page, for more; X keeps only the
-							posts near the screen, so it counts those. Saved comments are
-							included on old Reddit only. Someone else&apos;s GitHub stars are
-							never offered. The other sites don&apos;t offer this yet. Hacker
-							News, Letterboxd, Goodreads, and IMDb lists can be public, and
-							telling your own list from someone else&apos;s has not been
-							checked on a signed-in page. The saved pages of Stack Overflow,
-							Lobsters, dev.to, Bluesky, SoundCloud, Spotify, Medium, and
-							Substack have not been checked on a signed-in account with saves.
+							own stars on GitHub. Catch up now checks each added site that has
+							access and a saved page reader one at a time in a collapsed Saved
+							pages background tab group (or plain background tab where tab
+							groups aren&apos;t supported), adds missing items, closes each tab
+							when done, skips signed-out, blocked, or timed-out pages, and
+							shows one summary at the end; Instagram saved is skipped because
+							its saved page address includes your username, so open it from
+							your Instagram profile. Catch-up also runs when you open a saved
+							page yourself once the page loads its list, though some sites load
+							their list only when you switch to the tab. When some of the saved
+							items it shows are not in {PROJECT.name}, they are added to the
+							site&apos;s column in the order the site lists them, and a notice
+							says how many, with Undo. The time to undo starts when you first
+							see the notice, so a background tab you open later still offers
+							it, for up to seven days. Under When a saved page has items{' '}
+							{PROJECT.name} lacks, choose Ask first to be offered Add them and
+							Not now instead; Not now keeps the notice quiet until something
+							new appears there, and an item answered Not now is never added
+							automatically. It counts only what the page has loaded, so scroll
+							down, or go to the next page, for more; X keeps only the posts
+							near the screen, so it counts those. Saved comments are included
+							on old Reddit only. Someone else&apos;s GitHub stars are never
+							offered. The other sites don&apos;t offer this yet. Hacker News,
+							Letterboxd, Goodreads, and IMDb lists can be public, and telling
+							your own list from someone else&apos;s has not been checked on a
+							signed-in page. The saved pages of Stack Overflow, Lobsters,
+							dev.to, Bluesky, SoundCloud, Spotify, Medium, and Substack have
+							not been checked on a signed-in account with saves.
 						</>
 					),
 					searchText:
-						'sources settings add a site remove open saved pages open saved page background tabs tab group skipped username youtube watch later reddit saved posts comments x twitter bookmarks instagram reels github stars star repository hacker news hn favorite stack overflow bookmark question dev.to devto reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read medium substack saved page catch up existing saves phone add them not now say how many undo add them automatically ask first save automatically site access permission column icon color undo private window trash delete column stop saving add bookmark default sync other browser on in another browser turn on',
+						'sources settings add a site remove catch up now open saved page background tabs tab group skipped username signed out timeout youtube watch later reddit saved posts comments x twitter bookmarks instagram reels github stars star repository hacker news hn favorite stack overflow bookmark question dev.to devto reading list lobsters bluesky soundcloud like spotify library letterboxd imdb watchlist goodreads want to read medium substack saved page catch up existing saves phone add them not now say how many undo add them automatically ask first save automatically site access permission column icon color undo private window trash delete column stop saving add bookmark default sync other browser on in another browser turn on',
 				},
 				{
 					title: 'Keep saves off the site',

@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import {parseHTML} from 'linkedom';
 import {test} from 'vite-plus/test';
 import {
+	catchUpSavedPages,
+	catchUpSummary,
 	openSavedPagesStatus,
 	openSavedPageTabs,
 	SAVED_PAGES_GROUP_TITLE,
 	savedPagesPlan,
 	skippedSourcesHint,
+	type CatchUpProgress,
 	type OpenSavedPagesBrowser,
 } from '../src/app/open-saved-pages';
 import {
@@ -15,7 +18,12 @@ import {
 	siteSourceForUrl,
 	type SiteSourceId,
 } from '../src/app/site-sources';
-import type {SavedPageReader} from '../src/app/source-catch-up';
+import {
+	detectDocumentBlock,
+	detectUrlBlock,
+	RUN_SAVED_PAGE_CATCH_UP,
+	type SavedPageReader,
+} from '../src/app/source-catch-up';
 import {readGithubSavedPage} from '../src/app/source-github';
 import {readInstagramSavedPage} from '../src/app/source-instagram';
 import {readRedditSavedPage} from '../src/app/source-reddit';
@@ -269,4 +277,401 @@ test('openSavedPagesStatus reports opened, skipped, and failed sources clearly',
 			isError: true,
 		},
 	);
+});
+
+type TabUpdateListener = (
+	tabId: number,
+	changeInfo: chrome.tabs.OnUpdatedInfo,
+	tab: chrome.tabs.Tab,
+) => void;
+type TabRemovedListener = (tabId: number) => void;
+
+function createCatchUpBrowser(handlers: {
+	withTabGroups?: boolean;
+	permitted?: (origins: string[] | undefined) => boolean;
+	onCreate?: (
+		tabId: number,
+		url: string,
+		emitUpdate: (
+			changeInfo: chrome.tabs.OnUpdatedInfo,
+			tab: chrome.tabs.Tab,
+		) => void,
+		emitRemove: () => void,
+	) => void;
+	onMessage?: (tabId: number, message: unknown) => Promise<unknown> | unknown;
+}) {
+	const events: string[] = [];
+	const updatedGroups: Array<[number, chrome.tabGroups.UpdateProperties]> = [];
+	const updateListeners = new Set<TabUpdateListener>();
+	const tabRemovedListeners = new Set<TabRemovedListener>();
+	const tabs = new Map<number, {url: string; status: string}>();
+	let nextTabId = 100;
+
+	const emitUpdate = (
+		tabId: number,
+		changeInfo: chrome.tabs.OnUpdatedInfo,
+		tab: chrome.tabs.Tab,
+	) => {
+		const existing = tabs.get(tabId);
+		if (existing) {
+			if (changeInfo.url ?? tab.url) {
+				existing.url = (changeInfo.url ?? tab.url)!;
+			}
+
+			if (changeInfo.status) {
+				existing.status = changeInfo.status;
+			}
+		}
+
+		for (const listener of updateListeners) {
+			listener(tabId, changeInfo, tab);
+		}
+	};
+
+	const emitRemove = (tabId: number) => {
+		tabs.delete(tabId);
+		for (const listener of tabRemovedListeners) {
+			listener(tabId);
+		}
+	};
+
+	const browser: OpenSavedPagesBrowser = {
+		windows: {
+			getCurrent: async () => ({id: 9}) as chrome.windows.Window,
+		},
+		permissions: {
+			contains: async ({origins}) =>
+				handlers.permitted ? handlers.permitted(origins) : true,
+		},
+		tabs: {
+			async create(properties) {
+				const id = nextTabId++;
+				const url = properties.url ?? '';
+				tabs.set(id, {url, status: 'loading'});
+				events.push(`create:${id}:${url}`);
+				queueMicrotask(() => {
+					handlers.onCreate?.(
+						id,
+						url,
+						(changeInfo, tab) => {
+							emitUpdate(id, changeInfo, tab);
+						},
+						() => {
+							emitRemove(id);
+						},
+					);
+				});
+				return {id, url, status: 'loading'} as chrome.tabs.Tab;
+			},
+			...(handlers.withTabGroups !== false && {
+				async group(options) {
+					events.push(`group:${String(options.tabIds)}`);
+					return 50;
+				},
+			}),
+			async get(tabId) {
+				const entry = tabs.get(tabId);
+				return {
+					id: tabId,
+					url: entry?.url,
+					status: entry?.status,
+				} as chrome.tabs.Tab;
+			},
+			async remove(tabId) {
+				events.push(`remove:${String(tabId)}`);
+				tabs.delete(tabId as number);
+			},
+			async sendMessage(tabId, message) {
+				events.push(`message:${tabId}`);
+				return handlers.onMessage?.(tabId, message);
+			},
+			onUpdated: {
+				addListener(listener: TabUpdateListener) {
+					updateListeners.add(listener);
+				},
+				removeListener(listener: TabUpdateListener) {
+					updateListeners.delete(listener);
+				},
+			} as unknown as typeof chrome.tabs.onUpdated,
+			onRemoved: {
+				addListener(listener: TabRemovedListener) {
+					tabRemovedListeners.add(listener);
+				},
+				removeListener(listener: TabRemovedListener) {
+					tabRemovedListeners.delete(listener);
+				},
+			} as unknown as typeof chrome.tabs.onRemoved,
+		},
+		...(handlers.withTabGroups !== false && {
+			tabGroups: {
+				async update(groupId, properties) {
+					updatedGroups.push([groupId, properties]);
+					return {id: groupId} as chrome.tabGroups.TabGroup;
+				},
+			},
+		}),
+	};
+
+	return {browser, events, updatedGroups};
+}
+
+test('catchUpSavedPages runs sources sequentially, collapses the Saved pages tab group, and auto-closes each tab before opening the next', async () => {
+	const youtube = siteSourceById('youtube')!;
+	const github = siteSourceById('github')!;
+	const instagram = siteSourceById('instagram')!;
+	const progress: CatchUpProgress[] = [];
+
+	const {browser, events, updatedGroups} = createCatchUpBrowser({
+		onCreate(_tabId, url, emitUpdate) {
+			emitUpdate({status: 'complete'}, {
+				url,
+				status: 'complete',
+			} as chrome.tabs.Tab);
+		},
+		onMessage(_tabId, message) {
+			const payload = message as {type: string; source: string};
+			assert.equal(payload.type, RUN_SAVED_PAGE_CATCH_UP);
+			return payload.source === 'youtube'
+				? {ok: true, status: 'done', added: 3, column: 'YouTube'}
+				: {ok: true, status: 'done', added: 2, column: 'GitHub'};
+		},
+	});
+
+	const result = await catchUpSavedPages([youtube, github], {
+		skipped: [instagram],
+		browser,
+		onProgress(step) {
+			progress.push(step);
+		},
+	});
+
+	assert.equal(result.added, 5);
+	assert.equal(result.grouped, true);
+	assert.equal(result.cancelled, false);
+	assert.deepEqual(
+		progress.map((step) => [step.current.id, step.index, step.total]),
+		[
+			['youtube', 0, 2],
+			['github', 1, 2],
+		],
+	);
+	assert.deepEqual(events, [
+		'create:100:https://www.youtube.com/playlist?list=WL',
+		'group:100',
+		'message:100',
+		'remove:100',
+		'create:101:https://github.com/stars',
+		'group:101',
+		'message:101',
+		'remove:101',
+	]);
+	assert.deepEqual(updatedGroups, [
+		[50, {title: SAVED_PAGES_GROUP_TITLE, collapsed: true}],
+		[50, {title: SAVED_PAGES_GROUP_TITLE, collapsed: true}],
+	]);
+
+	const summary = catchUpSummary(result);
+	assert.equal(summary.isError, false);
+	assert.equal(
+		summary.text,
+		'Caught up 2 sources: added 5 new items. Skipped Instagram saved (saved page URL includes your username).',
+	);
+});
+
+test('catchUpSavedPages skips login redirects and captcha/blocked pages and closes their tabs', async () => {
+	const youtube = siteSourceById('youtube')!;
+	const x = siteSourceById('x')!;
+	const github = siteSourceById('github')!;
+
+	const {browser, events} = createCatchUpBrowser({
+		onCreate(_tabId, url, emitUpdate) {
+			if (url.includes('youtube.com')) {
+				emitUpdate({url: 'https://accounts.google.com/v3/signin'}, {
+					url: 'https://accounts.google.com/v3/signin',
+				} as chrome.tabs.Tab);
+				return;
+			}
+
+			if (url.includes('x.com')) {
+				emitUpdate(
+					{url: 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform'},
+					{
+						url: 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform',
+					} as chrome.tabs.Tab,
+				);
+				return;
+			}
+
+			emitUpdate({status: 'complete'}, {
+				url,
+				status: 'complete',
+			} as chrome.tabs.Tab);
+		},
+		onMessage: () => ({ok: true, status: 'done', added: 1}),
+	});
+
+	const result = await catchUpSavedPages([youtube, x, github], {browser});
+	assert.deepEqual(
+		result.outcomes.map((outcome) => [outcome.source.id, outcome.status]),
+		[
+			['youtube', 'signed-out'],
+			['x', 'blocked'],
+			['github', 'done'],
+		],
+	);
+	assert.equal(result.added, 1);
+	assert.ok(events.includes('remove:100'));
+	assert.ok(events.includes('remove:101'));
+	assert.ok(events.includes('remove:102'));
+	assert.equal(events.includes('message:100'), false);
+	assert.equal(events.includes('message:101'), false);
+
+	const summary = catchUpSummary(result);
+	assert.equal(summary.isError, true);
+	assert.equal(
+		summary.text,
+		'Caught up 1 source: added 1 new item. Skipped YouTube Watch later (signed out) and X bookmarks (blocked or captcha).',
+	);
+});
+
+test('catchUpSavedPages enforces per-page timeout, closes the hung tab, and continues to the next source', async () => {
+	const youtube = siteSourceById('youtube')!;
+	const github = siteSourceById('github')!;
+
+	const {browser, events} = createCatchUpBrowser({
+		onCreate(_tabId, url, emitUpdate) {
+			if (url.includes('github.com')) {
+				emitUpdate({status: 'complete'}, {
+					url,
+					status: 'complete',
+				} as chrome.tabs.Tab);
+			}
+		},
+		onMessage: () => ({ok: true, status: 'done', added: 4}),
+	});
+
+	const result = await catchUpSavedPages([youtube, github], {
+		browser,
+		timeoutMs: 30,
+		messageRetryMs: 5,
+	});
+	assert.deepEqual(
+		result.outcomes.map((outcome) => [outcome.source.id, outcome.status]),
+		[
+			['youtube', 'timed-out'],
+			['github', 'done'],
+		],
+	);
+	assert.equal(result.added, 4);
+	assert.ok(events.includes('remove:100'));
+	assert.ok(events.includes('remove:101'));
+
+	const summary = catchUpSummary(result);
+	assert.equal(summary.isError, true);
+	assert.equal(
+		summary.text,
+		'Caught up 1 source: added 4 new items. Skipped YouTube Watch later (timed out).',
+	);
+});
+
+test('catchUpSavedPages falls back cleanly when tabGroups is unavailable (Firefox)', async () => {
+	const github = siteSourceById('github')!;
+	const {browser, events} = createCatchUpBrowser({
+		withTabGroups: false,
+		onCreate(_tabId, url, emitUpdate) {
+			emitUpdate({status: 'complete'}, {
+				url,
+				status: 'complete',
+			} as chrome.tabs.Tab);
+		},
+		onMessage: () => ({ok: true, status: 'done', added: 0}),
+	});
+
+	const result = await catchUpSavedPages([github], {browser});
+	assert.equal(result.grouped, false);
+	assert.equal(result.added, 0);
+	assert.deepEqual(events, [
+		'create:100:https://github.com/stars',
+		'message:100',
+		'remove:100',
+	]);
+	assert.deepEqual(catchUpSummary(result), {
+		text: 'Caught up 1 source: already up to date.',
+		isError: false,
+		added: 0,
+		skipped: [],
+	});
+});
+
+test('catchUpSavedPages stops cleanly and closes the active tab when cancelled', async () => {
+	const youtube = siteSourceById('youtube')!;
+	const github = siteSourceById('github')!;
+	const abort = new AbortController();
+
+	const {browser, events} = createCatchUpBrowser({
+		onCreate(_tabId, url, emitUpdate) {
+			if (url.includes('youtube.com')) {
+				emitUpdate({status: 'complete'}, {
+					url,
+					status: 'complete',
+				} as chrome.tabs.Tab);
+				return;
+			}
+
+			abort.abort();
+		},
+		onMessage: () => ({ok: true, status: 'done', added: 2}),
+	});
+
+	const result = await catchUpSavedPages([youtube, github], {
+		browser,
+		signal: abort.signal,
+	});
+	assert.equal(result.cancelled, true);
+	assert.equal(result.added, 2);
+	assert.ok(events.includes('remove:100'));
+	assert.ok(events.includes('remove:101'));
+	assert.equal(
+		catchUpSummary(result).text,
+		'Catch-up cancelled. Added 2 new items before stopping.',
+	);
+});
+
+test('detectUrlBlock and detectDocumentBlock classify login redirects and captcha pages', () => {
+	const youtube = siteSourceById('youtube')!;
+	const github = siteSourceById('github')!;
+	const x = siteSourceById('x')!;
+
+	assert.equal(
+		detectUrlBlock('https://accounts.google.com/ServiceLogin', youtube),
+		'signed-out',
+	);
+	assert.equal(
+		detectUrlBlock('https://github.com/login?return_to=%2Fstars', github),
+		'signed-out',
+	);
+	assert.equal(detectUrlBlock('https://x.com/i/flow/login', x), 'signed-out');
+	assert.equal(
+		detectUrlBlock('https://challenges.cloudflare.com/turnstile', x),
+		'blocked',
+	);
+	assert.equal(detectUrlBlock('https://github.com/stars', github), undefined);
+
+	const captchaDoc = documentAt(
+		'https://github.com/stars',
+		'<html><head><title>Just a moment...</title></head><body><div class="g-recaptcha"></div></body></html>',
+	);
+	assert.equal(detectDocumentBlock(captchaDoc, github), 'blocked');
+
+	const signedOutGithub = documentAt(
+		'https://github.com/stars',
+		'<html><head></head><body></body></html>',
+	);
+	assert.equal(detectDocumentBlock(signedOutGithub, github), 'signed-out');
+
+	const signedInGithub = documentAt(
+		'https://github.com/stars',
+		'<html><head><meta name="user-login" content="octo"></head><body></body></html>',
+	);
+	assert.equal(detectDocumentBlock(signedInGithub, github), undefined);
 });

@@ -35,7 +35,10 @@ import {
 	createYoutubeReader,
 	readYoutubeSavedPage,
 } from '../src/app/source-youtube';
-import type {SavedPageReader} from '../src/app/source-catch-up';
+import {
+	RUN_SAVED_PAGE_CATCH_UP,
+	type SavedPageReader,
+} from '../src/app/source-catch-up';
 import {watchSavedPage} from '../src/app/source-catch-up-page';
 import {
 	createRedditReader,
@@ -235,6 +238,22 @@ if (source && !Object.hasOwn(globalThis, LOADED)) {
 	const savedPage = readSaved
 		? watchSavedPage({source, read: readSaved, send, appName, undo})
 		: undefined;
+
+	if (savedPage) {
+		chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+			if (
+				!message ||
+				typeof message !== 'object' ||
+				(message as {type?: unknown}).type !== RUN_SAVED_PAGE_CATCH_UP ||
+				(message as {source?: unknown}).source !== source.id
+			) {
+				return false;
+			}
+
+			void savedPage.catchUpNow().then(sendResponse);
+			return true;
+		});
+	}
 
 	void readMode();
 	chrome.storage.onChanged.addListener((changes, area) => {
