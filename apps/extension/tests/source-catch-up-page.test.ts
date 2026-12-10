@@ -97,6 +97,69 @@ test('a count still on its way when the page leaves the saved list shows nothing
 	);
 });
 
+test('catchUpNow adds missing items without showing an in-tab toast and detects signed-out or blocked pages', async () => {
+	vi.useFakeTimers();
+	const youtube = siteSourceById('youtube')!;
+	const {document, read} = savedPage([first, second]);
+	Object.defineProperty(document, 'location', {
+		value: new URL('https://www.youtube.com/playlist?list=WL'),
+	});
+
+	const sent: Array<Record<string, unknown>> = [];
+	const controller = watchSavedPage({
+		source: youtube,
+		read,
+		async send<T>(message: Record<string, unknown>) {
+			sent.push(message);
+			return {
+				ok: true,
+				status: 'done',
+				added: 2,
+				column: 'YouTube',
+			} as unknown as T;
+		},
+		appName: 'TabLodge',
+		undo: async () => '',
+		manualSettleMs: 50,
+		manualEmptyWaitMs: 200,
+	});
+
+	const run = controller.catchUpNow();
+	await vi.advanceTimersByTimeAsync(60);
+	const reply = await run;
+	assert.deepEqual(reply, {
+		ok: true,
+		status: 'done',
+		added: 2,
+		column: 'YouTube',
+	});
+	assert.equal(sent.length, 1);
+	assert.equal(sent[0].type, 'SITE_SOURCE_CATCH_UP_ADD');
+	assert.deepEqual(toasts, []);
+
+	const blockedDoc = parseHTML(
+		'<html><head><title>Verify you are human</title></head><body></body></html>',
+	);
+	Object.defineProperty(blockedDoc.document, 'location', {
+		value: new URL('https://www.youtube.com/playlist?list=WL'),
+	});
+	vi.stubGlobal('document', blockedDoc.document);
+	vi.stubGlobal('MutationObserver', blockedDoc.window.MutationObserver);
+	const blockedController = watchSavedPage({
+		source: youtube,
+		read: () => [],
+		send: async () => undefined,
+		appName: 'TabLodge',
+		undo: async () => '',
+		manualSettleMs: 50,
+		manualEmptyWaitMs: 200,
+	});
+	assert.deepEqual(await blockedController.catchUpNow(), {
+		ok: true,
+		status: 'blocked',
+	});
+});
+
 test('a saved page with nothing missing shows no catch-up message in either mode', async () => {
 	for (const mode of ['add', 'ask'] as const) {
 		vi.useFakeTimers();

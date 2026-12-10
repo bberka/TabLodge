@@ -6,14 +6,17 @@ import {
 	type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
+	CheckCircle2,
 	ChevronDown,
 	CircleAlert,
 	CircleHelp,
 	ExternalLink,
 	Plus,
 	Power,
+	RefreshCw,
 	RotateCcw,
 	Trash2,
+	X,
 } from 'lucide-react';
 import {
 	Badge,
@@ -40,10 +43,14 @@ import {Favicon} from './favicon';
 import {ColumnLabel} from './icon-label';
 import {PROJECT} from './project';
 import {
+	catchUpSavedPages,
+	catchUpSummary,
 	openSavedPagesStatus,
 	openSavedPageTabs,
 	savedPagesPlan,
 	skippedSourcesHint,
+	type CatchUpProgress,
+	type CatchUpSummary,
 } from './open-saved-pages';
 import {removeSiteSource, turnOnSiteSources} from './site-source-access';
 import {
@@ -70,8 +77,8 @@ export const SOURCES_WORDS = [
 	'Add them automatically',
 	'Ask first',
 	'catch up',
+	'Catch up now',
 	'saved page',
-	'Open saved pages',
 	'Open saved page',
 	`Save to ${PROJECT.name} only`,
 	'keep saves off the site',
@@ -146,8 +153,18 @@ export function useSiteSources(showStatus: ShowStatus) {
 	const [sources, setSources] = useState<SiteSourceStatus[]>();
 	const [busy, setBusy] = useState<SiteSourceId>();
 	const [openingSavedPages, setOpeningSavedPages] = useState(false);
+	const [catchingUp, setCatchingUp] = useState<CatchUpProgress>();
+	const [catchUpNotice, setCatchUpNotice] = useState<CatchUpSummary>();
+	const catchUpAbortRef = useRef<AbortController | null>(null);
 	const triggerRef = useRef<HTMLButtonElement>(null);
 	const isPrivateWindow = chrome.extension?.inIncognitoContext;
+
+	useEffect(
+		() => () => {
+			catchUpAbortRef.current?.abort();
+		},
+		[],
+	);
 
 	useEffect(() => {
 		let isAlive = true;
@@ -260,29 +277,39 @@ export function useSiteSources(showStatus: ShowStatus) {
 
 	const savedPages = savedPagesPlan(SITE_SOURCES, sources);
 
-	async function openAllSavedPages() {
-		if (openingSavedPages) {
+	async function catchUpAll() {
+		if (catchingUp || openingSavedPages) {
 			return;
 		}
 
-		setOpeningSavedPages(true);
+		const abort = new AbortController();
+		catchUpAbortRef.current = abort;
+		setCatchUpNotice(undefined);
 		try {
-			const result = await openSavedPageTabs(savedPages.openable, {
-				group: true,
-			});
-			const feedback = openSavedPagesStatus({
-				opened: result.opened,
+			const result = await catchUpSavedPages(savedPages.openable, {
 				skipped: savedPages.skipped,
-				failed: result.failed,
+				signal: abort.signal,
+				onProgress: setCatchingUp,
 			});
-			showStatus(feedback.text, feedback.isError);
+			const summary = catchUpSummary(result);
+			setCatchUpNotice(summary);
+			showStatus(summary.text, summary.isError);
 		} finally {
-			setOpeningSavedPages(false);
+			catchUpAbortRef.current = null;
+			setCatchingUp(undefined);
 		}
 	}
 
+	function cancelCatchUp() {
+		catchUpAbortRef.current?.abort();
+	}
+
+	function dismissCatchUpNotice() {
+		setCatchUpNotice(undefined);
+	}
+
 	async function openSourceSavedPage(source: SiteSource) {
-		if (openingSavedPages || !source.savedPageUrl) {
+		if (catchingUp || openingSavedPages || !source.savedPageUrl) {
 			return;
 		}
 
@@ -304,6 +331,8 @@ export function useSiteSources(showStatus: ShowStatus) {
 		sources,
 		busy,
 		openingSavedPages,
+		catchingUp,
+		catchUpNotice,
 		savedPages,
 		triggerRef,
 		privateWindow: isPrivateWindow,
@@ -312,7 +341,9 @@ export function useSiteSources(showStatus: ShowStatus) {
 		remove,
 		chooseColumn,
 		chooseKeepOff,
-		openAllSavedPages,
+		catchUpAll,
+		cancelCatchUp,
+		dismissCatchUpNotice,
 		openSourceSavedPage,
 	};
 }
@@ -324,8 +355,14 @@ export function SourcesHeaderActions({
 }: {
 	controller: SiteSourcesController;
 }) {
-	const {privateWindow, savedPages, openingSavedPages, openAllSavedPages} =
-		controller;
+	const {
+		privateWindow,
+		savedPages,
+		openingSavedPages,
+		catchingUp,
+		catchUpAll,
+		cancelCatchUp,
+	} = controller;
 	if (privateWindow) {
 		return null;
 	}
@@ -335,24 +372,38 @@ export function SourcesHeaderActions({
 		savedPages.skipped.length > 0
 			? skippedSourcesHint(savedPages.skipped)
 			: undefined;
-	const openButton = hasOpenable ? (
+	const catchUpButton = catchingUp ? (
+		<>
+			<Button disabled variant="outline" size="sm">
+				<RefreshCw
+					className="h-4 w-4 motion-safe:animate-spin"
+					aria-hidden="true"
+				/>
+				{`Catching up (${catchingUp.index + 1}/${catchingUp.total})…`}
+			</Button>
+			<Button variant="outline" size="sm" onClick={cancelCatchUp}>
+				<X className="h-4 w-4" aria-hidden="true" />
+				Cancel
+			</Button>
+		</>
+	) : hasOpenable ? (
 		<Button
 			variant="outline"
 			size="sm"
 			disabled={openingSavedPages}
-			onClick={() => void openAllSavedPages()}
+			onClick={() => void catchUpAll()}
 		>
-			<ExternalLink className="h-4 w-4" aria-hidden="true" />
-			Open saved pages
+			<RefreshCw className="h-4 w-4" aria-hidden="true" />
+			Catch up now
 		</Button>
 	) : null;
 
 	return (
 		<div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1">
-			{openButton && skippedHint ? (
-				<IconTooltip label={skippedHint}>{openButton}</IconTooltip>
+			{!catchingUp && catchUpButton && skippedHint ? (
+				<IconTooltip label={skippedHint}>{catchUpButton}</IconTooltip>
 			) : (
-				openButton
+				catchUpButton
 			)}
 			<AddSiteSource controller={controller} />
 		</div>
@@ -735,9 +786,12 @@ export function SiteSourcesSettings({
 	const {
 		sources,
 		openingSavedPages,
+		catchingUp,
+		catchUpNotice,
 		privateWindow,
 		status,
 		remove,
+		dismissCatchUpNotice,
 		openSourceSavedPage,
 	} = controller;
 	const [removing, setRemoving] = useState<SiteSource>();
@@ -784,6 +838,53 @@ export function SiteSourcesSettings({
 					/>
 				</RadioCardGroup>
 			</div>
+			{catchingUp && (
+				<div
+					role="status"
+					className="flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-muted-foreground"
+				>
+					<RefreshCw
+						className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin"
+						aria-hidden="true"
+					/>
+					<span>
+						Checking {catchingUp.current.label} ({catchingUp.index + 1} of{' '}
+						{catchingUp.total}) in a background tab…
+					</span>
+				</div>
+			)}
+			{!catchingUp && catchUpNotice && (
+				<div
+					role="status"
+					className="flex items-start justify-between gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs leading-[1.6667]"
+				>
+					<span className="flex min-w-0 items-start gap-2">
+						{catchUpNotice.isError ? (
+							<CircleAlert
+								className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive"
+								aria-hidden="true"
+							/>
+						) : (
+							<CheckCircle2
+								className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+								aria-hidden="true"
+							/>
+						)}
+						<span>{catchUpNotice.text}</span>
+					</span>
+					<IconTooltip label="Dismiss catch-up summary">
+						<Button
+							variant="ghost"
+							size="icon"
+							className="-mr-1 -mt-0.5 h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+							aria-label="Dismiss catch-up summary"
+							onClick={dismissCatchUpNotice}
+						>
+							<X className="h-3.5 w-3.5" aria-hidden="true" />
+						</Button>
+					</IconTooltip>
+				</div>
+			)}
 			{sources && listed.length === 0 && (
 				<p className="rounded-md bg-muted px-3 py-3 text-sm text-muted-foreground">
 					No sites added.
@@ -821,7 +922,7 @@ export function SiteSourcesSettings({
 												variant="ghost"
 												size="icon"
 												className="relative z-10 h-8 w-8 shrink-0 text-muted-foreground hover:text-foreground"
-												disabled={openingSavedPages}
+												disabled={Boolean(catchingUp) || openingSavedPages}
 												aria-label={`Open saved page for ${source.label}`}
 												onClick={() => void openSourceSavedPage(source)}
 											>
