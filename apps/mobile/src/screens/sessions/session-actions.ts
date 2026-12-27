@@ -69,9 +69,10 @@ export function runSessionAction(
 		}
 
 		case 'archive': {
+			const library = isPrivateView() ? 'private' : 'regular';
 			const was = session.folderId;
 			const archived = isArchivedSession(folders, session);
-			void edit((current) =>
+			void editIn(library, (current) =>
 				archived
 					? unarchiveSession(current, session.id, Date.now())
 					: archiveSession(current, session.id, Date.now()),
@@ -79,7 +80,7 @@ export function runSessionAction(
 			showSnack(`${archived ? 'Unarchived' : 'Archived'} ${session.name}`, {
 				label: 'Undo',
 				run() {
-					void edit((current) =>
+					void editIn(library, (current) =>
 						moveSession(current, session.id, was, Date.now()),
 					);
 				},

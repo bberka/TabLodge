@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import type {Session, Store} from '../../../../extension/src/shared/types';
-import {edit, editIn, getShownLibrary} from '../../library/library-store';
+import {editIn, getShownLibrary} from '../../library/library-store';
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {sessionDeleteQuestion} from '../../../../extension/src/shared/delete-question';
 import {linkToOpen, type LinkSettings} from '../../library/links';
@@ -77,7 +77,8 @@ export function SessionSelectionBar({
 	};
 
 	const archiveChosen = () => {
-		void edit((current) =>
+		const library = isPrivateView() ? 'private' : 'regular';
+		void editIn(library, (current) =>
 			archiveSessions(current, chosen, !allArchived, Date.now),
 		);
 		stop();
@@ -86,7 +87,9 @@ export function SessionSelectionBar({
 			{
 				label: 'Undo',
 				run() {
-					void edit((current) => returnSessions(current, chosen, Date.now));
+					void editIn(library, (current) =>
+						returnSessions(current, chosen, Date.now),
+					);
 				},
 			},
 		);
@@ -155,16 +158,19 @@ export function SessionSelectionBar({
 				count={chosen.length}
 				folders={folders}
 				onPick={(target) => {
+					const library = isPrivateView() ? 'private' : 'regular';
 					const ids = chosen.map((session) => session.id);
 					const was = new Map(
 						chosen.map((session) => [session.id, session.folderId]),
 					);
-					void edit((current) => moveSessions(current, ids, target, Date.now));
+					void editIn(library, (current) =>
+						moveSessions(current, ids, target, Date.now),
+					);
 					stop();
 					showSnack(`Moved ${sessionCount(ids.length)}`, {
 						label: 'Undo',
 						run() {
-							void edit((current) =>
+							void editIn(library, (current) =>
 								moveSessionsBack(current, ids, was, target, Date.now),
 							);
 						},

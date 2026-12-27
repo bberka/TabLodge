@@ -535,9 +535,11 @@ export function BookmarksScreen({
 						icon: 'arrow-back-outline' as const,
 						label: 'Move column earlier',
 						onPress() {
+							const library = isPrivateView() ? 'private' : 'regular';
 							void editWithUndo(
 								editDone('REORDER_BOOKMARK_COLUMN'),
 								(current) => moveColumn(current, columnId, -1, Date.now()),
+								library,
 							);
 						},
 					},
@@ -551,9 +553,11 @@ export function BookmarksScreen({
 						icon: 'arrow-forward-outline' as const,
 						label: 'Move column later',
 						onPress() {
+							const library = isPrivateView() ? 'private' : 'regular';
 							void editWithUndo(
 								editDone('REORDER_BOOKMARK_COLUMN'),
 								(current) => moveColumn(current, columnId, 1, Date.now()),
+								library,
 							);
 						},
 					},
@@ -615,8 +619,11 @@ export function BookmarksScreen({
 	];
 
 	const reorder = (id: string, move: BookmarkMove) => {
-		void editWithUndo(editDone('REORDER_BOOKMARK'), (current) =>
-			moveBookmark(current, id, move, Date.now()),
+		const library = isPrivateView() ? 'private' : 'regular';
+		void editWithUndo(
+			editDone('REORDER_BOOKMARK'),
+			(current) => moveBookmark(current, id, move, Date.now()),
+			library,
 		);
 	};
 
@@ -1070,9 +1077,11 @@ export function BookmarksScreen({
 					setSheet(undefined);
 				}}
 				onPick={(id) => {
+					const library = isPrivateView() ? 'private' : 'regular';
 					void editWithUndo(
 						`Moved ${selection.ids.size === 1 ? '1 bookmark' : `${selection.ids.size} bookmarks`}.`,
 						(current) => moveBookmarks(current, selection.ids, id, Date.now()),
+						library,
 					);
 					setSheet(undefined);
 					selection.stop();

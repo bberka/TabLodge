@@ -21,11 +21,11 @@ import {
 	newId,
 	useLibrary,
 } from '../../library/library-store';
+import {isPrivateView} from '../../library/view';
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {columnDeleteQuestion} from '../../../../extension/src/shared/delete-question';
 import {editDone, editWithUndo} from '../../library/undoable-edit';
 import {trashDeleted, untrashDeleted} from '../../library/trash-store';
-import {isPrivateView} from '../../library/view';
 import {useColors} from '../../ui/theme';
 import {Button, Field, IconButton} from '../../ui/widgets';
 
@@ -138,6 +138,7 @@ function ColumnForm({
 		setProblem('');
 		try {
 			const id = column?.id ?? newId();
+			const library = isPrivateView() ? 'private' : 'regular';
 			await editWithUndo(
 				editDone(column ? 'UPDATE_BOOKMARK_COLUMN' : 'CREATE_BOOKMARK_COLUMN'),
 				(current) => {
@@ -147,6 +148,7 @@ function ColumnForm({
 						: addColumn(current, name, id, now, icon, color);
 					return setColumnSites(saved, id, sites, now);
 				},
+				library,
 			);
 			onDone(id);
 		} catch {

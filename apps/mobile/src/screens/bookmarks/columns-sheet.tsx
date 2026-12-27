@@ -8,6 +8,7 @@ import {
 import {moveColumn} from '../../library/board-edits';
 import {useLibrary} from '../../library/library-store';
 import {editDone, editWithUndo} from '../../library/undoable-edit';
+import {isPrivateView} from '../../library/view';
 import {soften, TARGET, useColors} from '../../ui/theme';
 import {Button, Icon, IconButton} from '../../ui/widgets';
 
@@ -113,10 +114,12 @@ export function ColumnsSheet({
 										label={`Move ${column.name} earlier`}
 										disabled={position <= 0}
 										onPress={() => {
+											const library = isPrivateView() ? 'private' : 'regular';
 											void editWithUndo(
 												editDone('REORDER_BOOKMARK_COLUMN'),
 												(current) =>
 													moveColumn(current, column.id, -1, Date.now()),
+												library,
 											);
 										}}
 									/>
@@ -125,10 +128,12 @@ export function ColumnsSheet({
 										label={`Move ${column.name} later`}
 										disabled={index >= store.bookmarkColumns.length - 1}
 										onPress={() => {
+											const library = isPrivateView() ? 'private' : 'regular';
 											void editWithUndo(
 												editDone('REORDER_BOOKMARK_COLUMN'),
 												(current) =>
 													moveColumn(current, column.id, 1, Date.now()),
+												library,
 											);
 										}}
 									/>
