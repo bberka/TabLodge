@@ -252,6 +252,16 @@ test('eBay: Watchlist capture on product page and listing card, already-watching
 		link: {
 			url: 'https://www.ebay.com/itm/111222333444',
 			title: 'Nintendo Switch OLED White',
+			note: 'US $279.99',
+		},
+	});
+
+	site.document.querySelector('[itemprop="price"]')?.remove();
+	assert.deepEqual(site.click('[data-testid="x-watch-action"] button'), {
+		kind: 'save',
+		link: {
+			url: 'https://www.ebay.com/itm/111222333444',
+			title: 'Nintendo Switch OLED White',
 		},
 	});
 });
@@ -360,6 +370,16 @@ test('Hepsiburada: like capture on product page and listing card, already-liked 
 	});
 
 	site.document.querySelector('[data-test-id="price-current-price"]')?.remove();
+	assert.deepEqual(site.click('button[data-test-id="like-button"]'), {
+		kind: 'save',
+		link: {
+			url: 'https://www.hepsiburada.com/philips-airfryer-xxl-p-HBCV0000123456',
+			title: 'Philips Airfryer XXL',
+			note: '4.999,00 TL',
+		},
+	});
+
+	site.document.querySelector('[itemprop="price"]')?.remove();
 	assert.deepEqual(site.click('button[data-test-id="like-button"]'), {
 		kind: 'save',
 		link: {
