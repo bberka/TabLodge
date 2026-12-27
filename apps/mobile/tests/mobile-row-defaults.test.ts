@@ -3,11 +3,13 @@ import {describe, test} from 'vite-plus/test';
 import {DEFAULTS} from '../src/library/links';
 import {
 	isChanged,
+	RESETS,
 	resetLabel,
 	type SettingValues,
 	spokenRowLabel,
 } from '../src/screens/settings/row-defaults';
 import {ROWS} from '../src/screens/settings/settings-index';
+import {defaults as prefsDefaults} from '../src/settings/preference-schema';
 import type {Preferences} from '../src/settings/preferences';
 
 const prefs = {
@@ -74,6 +76,22 @@ describe('row defaults', () => {
 			resetLabel(ROWS.rememberLastBookmarkColumn, defaults),
 			'Reset to On',
 		);
+	});
+
+	test('Default shared link type is compared in the library and can be reset', () => {
+		assert.equal(RESETS.has(ROWS.defaultShareMode), true);
+		const base: SettingValues = {prefs: prefsDefaults, synced: DEFAULTS};
+		assert.equal(isChanged(ROWS.defaultShareMode, base, base), false);
+		const changed: SettingValues = {
+			prefs: prefsDefaults,
+			synced: {
+				...DEFAULTS,
+				defaultShareMode:
+					DEFAULTS.defaultShareMode === 'live' ? 'snapshot' : 'live',
+			},
+		};
+		assert.equal(isChanged(ROWS.defaultShareMode, changed, base), true);
+		assert.equal(resetLabel(ROWS.defaultShareMode, base), 'Reset to default');
 	});
 
 	test('a row that cannot be reset is never changed', () => {

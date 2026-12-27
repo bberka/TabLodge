@@ -11,6 +11,7 @@ import {
 	type Row,
 	SECTIONS,
 	sectionVisible,
+	visibleSections,
 } from '../src/screens/settings/settings-index';
 
 const visible = (query: string) =>
@@ -75,6 +76,26 @@ describe('settings search', () => {
 	test('counts the rows a search shows, and all rows of a card found by its name', () => {
 		assert.equal(matchCount('utm_source'), 1);
 		assert.equal(matchCount('appearance'), SECTIONS.appearance.rows.length);
+	});
+
+	test('hidden cards and rows stay out of the count', () => {
+		const dev = Object.values(visibleSections({dev: true, connected: true}));
+		const prod = Object.values(visibleSections({dev: false, connected: true}));
+		const disconnected = Object.values(
+			visibleSections({dev: false, connected: false}),
+		);
+		assert.ok(dev.some((section) => section.title === 'Development'));
+		assert.ok(prod.every((section) => section.title !== 'Development'));
+		assert.equal(matchCount('sample data', prod), 0);
+		assert.equal(matchCount('sample data', dev), 1);
+		assert.equal(matchCount('shared link type', prod), 1);
+		assert.equal(matchCount('shared link type', disconnected), 0);
+		const sync = disconnected.find((section) => section.title === 'Sync');
+		assert.ok(sync);
+		assert.equal(sync.rows.includes(ROWS.defaultShareMode), false);
+		assert.equal(sync.rows.includes(ROWS.syncPrivate), false);
+		assert.equal(sync.rows.includes(ROWS.syncSettings), false);
+		assert.equal(sync.rows.length, 0);
 	});
 
 	test('a row is found by its own text, and a card name matches without its rows', () => {

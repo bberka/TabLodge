@@ -498,9 +498,12 @@ export function sectionVisible(section: Section, query: string): boolean {
 	);
 }
 
-export function matchCount(query: string): number {
+export function matchCount(
+	query: string,
+	sections: readonly Section[] = Object.values(SECTIONS),
+): number {
 	let count = 0;
-	for (const section of Object.values(SECTIONS) as Section[]) {
+	for (const section of sections) {
 		if (!sectionVisible(section, query)) {
 			continue;
 		}
@@ -514,4 +517,34 @@ export function matchCount(query: string): number {
 	}
 
 	return count;
+}
+
+export const CONNECTED_ONLY_ROWS = new Set<Row>([
+	ROWS.syncSettings,
+	ROWS.syncPrivate,
+	ROWS.backgroundSync,
+	ROWS.deviceName,
+	ROWS.defaultShareMode,
+]);
+
+export function visibleSections({
+	dev,
+	connected,
+}: {
+	dev: boolean;
+	connected: boolean;
+}): Record<string, Section> {
+	return Object.fromEntries(
+		(Object.entries(SECTIONS) as Array<[string, Section]>)
+			.filter(([key]) => dev || key !== 'development')
+			.map(([key, section]) => [
+				key,
+				key === 'sync' && !connected
+					? {
+							...section,
+							rows: section.rows.filter((row) => !CONNECTED_ONLY_ROWS.has(row)),
+						}
+					: section,
+			]),
+	);
 }

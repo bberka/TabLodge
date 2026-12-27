@@ -65,6 +65,7 @@ import {
 	ROWS,
 	SECTIONS,
 	sectionVisible,
+	visibleSections,
 } from './settings-index';
 import {PrivateCard} from './private-settings';
 import {AboutCard} from './about-settings';
@@ -182,14 +183,18 @@ export function SettingsScreen({onConnect}: {onConnect: () => void}) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `search` is new on every render; only a jump matters
 	}, [pending]);
 	const needle = normalizeQuery(search.query);
+	const sections = Object.values(
+		visibleSections({
+			dev: __DEV__,
+			connected: status.connected,
+		}),
+	);
 	const isNoMatch =
 		needle !== '' &&
-		Object.values(SECTIONS).every(
-			(section) => !sectionVisible(section, needle),
-		);
+		sections.every((section) => !sectionVisible(section, needle));
 	const searchCount = useSettledText(
 		needle !== '',
-		resultCount(matchCount(needle)),
+		resultCount(matchCount(needle, sections)),
 	);
 	const [busy, setBusy] = useState<'sync' | 'disconnect'>();
 

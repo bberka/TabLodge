@@ -14,16 +14,14 @@ import {
 } from '../library/search-elsewhere';
 import {elsewhereIntro, introToShow} from '../library/search-count';
 import {useLinkSettings} from '../library/use-link-settings';
+import {useSyncStatus} from '../library/library-store';
 import {openLink} from '../platform/open-links';
 import {useSettledText} from '../ui/search-count';
 import {BookmarkIcon, spokenKind} from '../ui/bookmark-icon';
 import {SiteIcon} from '../ui/site-icon';
 import {TARGET, useColors} from '../ui/theme';
 import {Button, Icon} from '../ui/widgets';
-import {SECTIONS} from './settings/settings-index';
-
-const {development, ...SHOWN_SECTIONS} = SECTIONS;
-const SETTINGS_RESULTS = settingsForSearch(__DEV__ ? SECTIONS : SHOWN_SECTIONS);
+import {visibleSections} from './settings/settings-index';
 
 export function SearchElsewhere({
 	store,
@@ -40,6 +38,14 @@ export function SearchElsewhere({
 }) {
 	const colors = useColors();
 	const links = useLinkSettings();
+	const status = useSyncStatus();
+	const settingsResults = useMemo(
+		() =>
+			settingsForSearch(
+				visibleSections({dev: __DEV__, connected: status.connected}),
+			),
+		[status.connected],
+	);
 	const [asked, setAsked] = useState(false);
 	const isSearching = query.trim() !== '';
 	useEffect(() => {
@@ -49,9 +55,8 @@ export function SearchElsewhere({
 	}, [isSearching]);
 	const visible = isSearching && (localCount === 0 || asked);
 	const sections = useMemo(
-		() =>
-			visible ? searchElsewhere(store, query, here, SETTINGS_RESULTS) : [],
-		[visible, store, query, here],
+		() => (visible ? searchElsewhere(store, query, here, settingsResults) : []),
+		[visible, store, query, here, settingsResults],
 	);
 	const found = sections.reduce(
 		(sum, section) => sum + section.items.length,
