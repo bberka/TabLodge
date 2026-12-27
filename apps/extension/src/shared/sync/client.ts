@@ -54,16 +54,27 @@ const OPTIONAL_KINDS = ['trash', 'note', 'tag', 'source', 'setting'] as const;
 type OptionalKind = (typeof OPTIONAL_KINDS)[number];
 const PUSH_LIMIT = 500;
 const PUSH_MAX_CHARS = 5_000_000;
+const PUSH_MAX_BYTES = 6_000_000;
+const PUSH_ENVELOPE_BYTES = JSON.stringify({changes: []}).length;
+const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
 
 function withinRequest(changes: SyncChange[]): SyncChange[] {
-	let size = 0;
+	let chars = 0;
+	let bytes = PUSH_ENVELOPE_BYTES;
 	const fitting: SyncChange[] = [];
 	for (const change of changes) {
-		size += JSON.stringify(change).length;
-		if (fitting.length > 0 && size > PUSH_MAX_CHARS) {
+		const text = JSON.stringify(change);
+		const nextChars = chars + text.length;
+		const nextBytes = bytes + (fitting.length > 0 ? 1 : 0) + utf8Bytes(text);
+		if (
+			fitting.length > 0 &&
+			(nextChars > PUSH_MAX_CHARS || nextBytes > PUSH_MAX_BYTES)
+		) {
 			break;
 		}
 
+		chars = nextChars;
+		bytes = nextBytes;
 		fitting.push(change);
 	}
 

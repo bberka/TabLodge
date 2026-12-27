@@ -471,6 +471,28 @@ test('a bookmark added on one device reaches the other through the live channel'
 	assert.equal((await a.client.status()).pending, 0);
 });
 
+test('a multibyte batch stays under the server body limit and still chunks', async () => {
+	const server = makeServer();
+	const device = makeDevice(server);
+	await device.client.connect(URL_BASE, TOKEN);
+	server.pushed.length = 0;
+	device.edit((store) => ({
+		...store,
+		bookmarks: Array.from({length: 500}, (_, index) => ({
+			...bookmark(`b${index}`),
+			title: '€'.repeat(6000),
+		})),
+	}));
+	await device.client.syncNow();
+	assert.ok(server.pushed.length > 1, `pushed ${server.pushed.length} batches`);
+	assert.ok(
+		server.pushed.every(
+			(body) => new TextEncoder().encode(body).length < 8 * 1024 * 1024,
+		),
+	);
+	assert.equal((await device.client.status()).pending, 0);
+});
+
 test('edits made offline are pushed once the server is back', async () => {
 	const server = makeServer();
 	const a = makeDevice(server);
