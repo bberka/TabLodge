@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
 	row: {flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8},
 	stack: {gap: 4, marginTop: 8},
 	button: {
-		minHeight: TARGET - 4,
+		minHeight: TARGET,
 		paddingHorizontal: 16,
 		alignItems: 'center',
 		justifyContent: 'center',
