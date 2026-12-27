@@ -8791,6 +8791,36 @@ test('RESTORE_FULL_BACKUP enables restored Sources immediately when host permiss
 	);
 });
 
+test('RESTORE_FULL_BACKUP nudges sync after restoring Sources', async () => {
+	let clearedAtSources = false;
+	let harness: ReturnType<typeof createWorkerHarness> | undefined;
+	harness = createWorkerHarness(stateWithSession(), undefined, {
+		manualTimers: true,
+		storage: regularSync,
+		afterLocalSet(values) {
+			if (Object.hasOwn(values, 'tablodge.sources')) {
+				harness!.timers.clear();
+				clearedAtSources = true;
+			}
+		},
+	});
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {
+				uiTheme: 'dark',
+				uiAccent: 'blue',
+				sources: {youtube: {keepOffSite: true}},
+			},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.equal(clearedAtSources, true);
+	assert.ok(
+		[...harness.timers.values()].some((timer) => timer.delay <= 10_000),
+		'the Sources write schedules a sync',
+	);
+});
+
 test('RESTORE_FULL_BACKUP keeps existing Sources and privateAccent when restoring an older backup without those fields', async () => {
 	const harness = createWorkerHarness(bookmarksState(), undefined, {
 		storage: {

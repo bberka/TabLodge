@@ -7910,6 +7910,7 @@ async function applyFullBackup(
 			await chrome.storage.local.set({
 				[SITE_SOURCES_KEY]: siteSourcesValue(nextSources),
 			});
+			syncClient?.localChanged();
 		}
 	}
 
