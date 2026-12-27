@@ -72,6 +72,7 @@ To allow write tools, add `"TABLODGE_MCP_ALLOW_WRITES": "1"` to `env` (or add `"
 | `get_session` | Get one saved session and the link metadata of its saved tabs by `id`. |
 | `list_tags` | List bookmark tags (automatic link kinds and custom tags) with counts. |
 | `list_folders` | List session folders with session counts. |
+| `list_trash` | List deleted items currently in the synced Trash bin. |
 
 ### Write tools (only when `TABLODGE_MCP_ALLOW_WRITES=1` or `--allow-writes`)
 
@@ -81,4 +82,3 @@ To allow write tools, add `"TABLODGE_MCP_ALLOW_WRITES": "1"` to `env` (or add `"
 | `update_bookmark` | Update a bookmark's `title`, `notes`, custom `tags`, or `columnId`, then sync. |
 | `delete_bookmark` | Move a bookmark to the synced Trash bin (never permanently deletes) and return its `trashId`. |
 | `restore_from_trash` | Restore a deleted bookmark from the synced Trash bin by `trashId`, or omit `trashId` to undo the most recent bookmark delete. |
-| `list_trash` | List deleted items currently in the synced Trash bin. |

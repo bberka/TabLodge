@@ -393,6 +393,7 @@ describe('TabLodge MCP read tools and scope boundaries', () => {
 			'get_session',
 			'list_tags',
 			'list_folders',
+			'list_trash',
 		]);
 
 		const columns = (await callTool(server, 'list_columns')).result as {
@@ -504,6 +505,11 @@ describe('TabLodge MCP read tools and scope boundaries', () => {
 		expect(writeAttempt).toMatchObject({
 			error: {code: -32_602, message: 'Unknown tool: add_bookmark'},
 		});
+
+		const trashList = (await callTool(server, 'list_trash')).result as {
+			structuredContent: {total: number; items: unknown[]};
+		};
+		expect(trashList.structuredContent).toEqual({total: 0, items: []});
 
 		for (const request of harness.requests) {
 			expect(request.url).not.toContain('/private');
