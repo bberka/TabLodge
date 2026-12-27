@@ -318,7 +318,7 @@ function render(
 		color: colors.text,
 		'box-shadow':
 			'0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
-		font: '400 14px/20px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+		font: '400 0.875rem/1.25rem system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 		'-webkit-font-smoothing': 'antialiased',
 		'text-align': 'left',
 		'letter-spacing': 'normal',

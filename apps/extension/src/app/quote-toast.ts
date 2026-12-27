@@ -72,7 +72,7 @@ export function showQuoteToast(toast: {
 		background: colors.surface,
 		color: colors.text,
 		'box-shadow': '0 8px 28px rgba(0, 0, 0, 0.25)',
-		font: '14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif',
+		font: '0.875rem/1.25rem system-ui, -apple-system, "Segoe UI", sans-serif',
 		'color-scheme': dark ? 'dark' : 'light',
 	});
 	const text = document.createElement('span');
@@ -108,7 +108,7 @@ export function showQuoteToast(toast: {
 			padding: '4px 10px',
 			'border-radius': '6px',
 			color: colors.accent,
-			font: '600 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif',
+			font: '600 0.875rem/1.25rem system-ui, -apple-system, "Segoe UI", sans-serif',
 		});
 		element.addEventListener('focus', () => {
 			element.style.setProperty(
