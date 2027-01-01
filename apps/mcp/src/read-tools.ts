@@ -24,6 +24,7 @@ import {
 	serializeFolder,
 	serializeSessionDetail,
 	serializeSessionSummary,
+	serializeTrashEntry,
 } from './serializers';
 import type {McpSyncStore} from './sync-store';
 
@@ -350,6 +351,39 @@ export function createReadTools(syncStore: McpSyncStore): McpToolDefinition[] {
 					folders: store.folders.map((folder) =>
 						serializeFolder(folder, counts.get(folder.id) ?? 0),
 					),
+				};
+			},
+		},
+		{
+			name: 'list_trash',
+			description: 'List deleted items currently in the synced Trash bin.',
+			annotations: {readOnlyHint: true, openWorldHint: false},
+			inputSchema: {
+				type: 'object',
+				properties: {
+					limit: {
+						type: 'integer',
+						minimum: 1,
+						maximum: MAX_LIMIT,
+						description: `Maximum number of Trash entries to return (default ${DEFAULT_LIMIT}, max ${MAX_LIMIT}).`,
+					},
+				},
+				additionalProperties: false,
+			},
+			async handler(args) {
+				const limit = readBoundedInt(
+					args,
+					'limit',
+					DEFAULT_LIMIT,
+					1,
+					MAX_LIMIT,
+				);
+				const {trash} = await syncStore.read();
+				return {
+					total: trash.length,
+					items: trash
+						.slice(0, limit)
+						.map((entry) => serializeTrashEntry(entry)),
 				};
 			},
 		},
