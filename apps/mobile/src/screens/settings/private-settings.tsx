@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {Text} from 'react-native';
 import {lockNow, PrivateSwitch} from '../../private/private-switch';
 import {
@@ -21,6 +22,7 @@ export function PrivateCard() {
 	const status = usePrivateStatus();
 	const {connected} = useSyncStatus();
 	const prefs = usePreferences();
+	const [erasing, setErasing] = useState(false);
 	const description = state.exists
 		? state.hasLock
 			? state.locked
@@ -141,8 +143,10 @@ export function PrivateCard() {
 					label="Erase private data"
 					icon="trash-outline"
 					kind="danger"
+					loading={erasing}
+					disabled={erasing}
 					onPress={() => {
-						confirmErase();
+						void confirmErase(undefined, setErasing);
 					}}
 				/>
 			)}
