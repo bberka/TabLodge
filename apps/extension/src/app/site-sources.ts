@@ -837,14 +837,12 @@ export function savedPageHostsForBookmarks(
 
 function savedPageHost(source: SiteSource, host: string): string | undefined {
 	const name = host.toLowerCase();
-	if (source.hosts.includes(name)) {
-		return name;
-	}
-
 	const domain = bareDomain(name);
-	return source.hosts.find(
-		(candidate) =>
-			!candidate.startsWith('*.') && bareDomain(candidate) === domain,
+	return (
+		source.hosts.find(
+			(candidate) =>
+				candidate.startsWith('www.') && bareDomain(candidate) === domain,
+		) ?? (source.hosts.includes(name) ? name : undefined)
 	);
 }
 
