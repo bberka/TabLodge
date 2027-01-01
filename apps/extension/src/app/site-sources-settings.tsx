@@ -33,6 +33,7 @@ import {
 	SelectItem,
 } from '../shared/ui';
 import type {
+	Bookmark,
 	Settings,
 	SiteSourceStatus,
 	SourceCatchUpMode,
@@ -149,7 +150,10 @@ function KeepOffHelpButton({site}: {site: string}) {
 	);
 }
 
-export function useSiteSources(showStatus: ShowStatus) {
+export function useSiteSources(
+	showStatus: ShowStatus,
+	bookmarks?: ReadonlyArray<Pick<Bookmark, 'url'>>,
+) {
 	const [sources, setSources] = useState<SiteSourceStatus[]>();
 	const [busy, setBusy] = useState<SiteSourceId>();
 	const [openingSavedPages, setOpeningSavedPages] = useState(false);
@@ -288,6 +292,7 @@ export function useSiteSources(showStatus: ShowStatus) {
 		try {
 			const result = await catchUpSavedPages(savedPages.openable, {
 				skipped: savedPages.skipped,
+				bookmarks,
 				signal: abort.signal,
 				onProgress: setCatchingUp,
 			});
@@ -315,7 +320,10 @@ export function useSiteSources(showStatus: ShowStatus) {
 
 		setOpeningSavedPages(true);
 		try {
-			const result = await openSavedPageTabs([source], {group: false});
+			const result = await openSavedPageTabs([source], {
+				group: false,
+				bookmarks,
+			});
 			const feedback = openSavedPagesStatus({
 				opened: result.opened,
 				skipped: [],

@@ -1,6 +1,10 @@
-import type {SiteSourceStatus} from '../shared/types';
+import type {Bookmark, SiteSourceStatus} from '../shared/types';
 import {isRecord} from '../shared/library-values';
-import type {SiteSource} from './site-sources';
+import {
+	savedPageHostsForBookmarks,
+	siteSourceSavedPageUrl,
+	type SiteSource,
+} from './site-sources';
 import {
 	detectUrlBlock,
 	RUN_SAVED_PAGE_CATCH_UP,
@@ -104,6 +108,68 @@ export function openSavedPagesStatus({
 	};
 }
 
+type SavedPageCandidate = {url: string; origins: string[]};
+
+function savedPageCandidates(
+	source: SiteSource,
+	bookmarks: ReadonlyArray<Pick<Bookmark, 'url'>> | undefined,
+): SavedPageCandidate[] {
+	const fallback = siteSourceSavedPageUrl(source);
+	if (!fallback) {
+		return [];
+	}
+
+	if (!source.savedPageUrlForHost) {
+		return [{url: fallback, origins: source.origins}];
+	}
+
+	const candidates: SavedPageCandidate[] = [];
+	const seen = new Set<string>();
+	for (const host of [
+		...savedPageHostsForBookmarks(source, bookmarks),
+		new URL(fallback).hostname,
+	]) {
+		const url = siteSourceSavedPageUrl(source, host);
+		if (!url || seen.has(url)) {
+			continue;
+		}
+
+		seen.add(url);
+		candidates.push({
+			url,
+			origins: [`https://${new URL(url).hostname}/*`],
+		});
+	}
+
+	return candidates;
+}
+
+async function resolveSavedPageUrl(
+	source: SiteSource,
+	browser: OpenSavedPagesBrowser,
+	bookmarks: ReadonlyArray<Pick<Bookmark, 'url'>> | undefined,
+): Promise<string | undefined> {
+	const candidates = savedPageCandidates(source, bookmarks);
+	if (candidates.length === 0) {
+		return undefined;
+	}
+
+	if (typeof browser.permissions?.contains !== 'function') {
+		return candidates[0].url;
+	}
+
+	for (const candidate of candidates) {
+		const permitted = await Promise.resolve(
+			browser.permissions.contains({origins: candidate.origins}),
+		).catch(() => false);
+		if (permitted) {
+			return candidate.url;
+		}
+	}
+
+	return undefined;
+}
+
 export type OpenSavedPagesBrowser = {
 	tabs?: Pick<typeof chrome.tabs, 'create'> &
 		Partial<
@@ -159,14 +225,15 @@ export type OpenSavedPagesResult = {
 
 export async function openSavedPageTabs(
 	sources: readonly SiteSource[],
-	options: {group?: boolean; browser?: OpenSavedPagesBrowser} = {},
+	options: {
+		group?: boolean;
+		browser?: OpenSavedPagesBrowser;
+		bookmarks?: ReadonlyArray<Pick<Bookmark, 'url'>>;
+	} = {},
 ): Promise<OpenSavedPagesResult> {
 	const browser = options.browser ?? chrome;
 	const tabsApi = browser.tabs;
-	const candidates = sources.filter(
-		(source): source is SiteSource & {savedPageUrl: string} =>
-			Boolean(source.savedPageUrl),
-	);
+	const candidates = sources.filter((source) => Boolean(source.savedPageUrl));
 	if (!tabsApi || candidates.length === 0) {
 		return {opened: [], failed: [], tabIds: [], grouped: false};
 	}
@@ -182,18 +249,14 @@ export async function openSavedPageTabs(
 	const tabIds: number[] = [];
 
 	for (const source of candidates) {
-		if (typeof browser.permissions?.contains === 'function') {
-			const permitted = await Promise.resolve(
-				browser.permissions.contains({origins: source.origins}),
-			).catch(() => false);
-			if (!permitted) {
-				continue;
-			}
+		const url = await resolveSavedPageUrl(source, browser, options.bookmarks);
+		if (!url) {
+			continue;
 		}
 
 		try {
 			const tab = await tabsApi.create({
-				url: source.savedPageUrl,
+				url,
 				active: false,
 				...(windowId !== undefined && {windowId}),
 			});
@@ -512,7 +575,8 @@ async function requestTabCatchUp(
 }
 
 async function runSourceCatchUp(
-	source: SiteSource & {savedPageUrl: string},
+	source: SiteSource,
+	url: string,
 	browser: OpenSavedPagesBrowser,
 	windowId: number | undefined,
 	options: {
@@ -537,7 +601,7 @@ async function runSourceCatchUp(
 	let tab: chrome.tabs.Tab | undefined;
 	try {
 		tab = await tabsApi.create({
-			url: source.savedPageUrl,
+			url,
 			active: false,
 			...(windowId !== undefined && {windowId}),
 		});
@@ -639,6 +703,7 @@ export async function catchUpSavedPages(
 	options: {
 		skipped?: readonly SiteSource[];
 		browser?: OpenSavedPagesBrowser;
+		bookmarks?: ReadonlyArray<Pick<Bookmark, 'url'>>;
 		timeoutMs?: number;
 		messageRetryMs?: number;
 		signal?: AbortSignal;
@@ -646,10 +711,7 @@ export async function catchUpSavedPages(
 	} = {},
 ): Promise<CatchUpRunResult> {
 	const browser = options.browser ?? chrome;
-	const candidates = sources.filter(
-		(source): source is SiteSource & {savedPageUrl: string} =>
-			Boolean(source.savedPageUrl),
-	);
+	const candidates = sources.filter((source) => Boolean(source.savedPageUrl));
 	const timeoutMs = options.timeoutMs ?? CATCH_UP_PAGE_TIMEOUT_MS;
 	const messageRetryMs = options.messageRetryMs ?? DEFAULT_MESSAGE_RETRY_MS;
 	const skippedUsername = options.skipped ?? [];
@@ -673,17 +735,13 @@ export async function catchUpSavedPages(
 
 		options.onProgress?.({current: source, index, total: candidates.length});
 
-		if (typeof browser.permissions?.contains === 'function') {
-			const permitted = await Promise.resolve(
-				browser.permissions.contains({origins: source.origins}),
-			).catch(() => false);
-			if (!permitted) {
-				outcomes.push({source, status: 'no-permission'});
-				continue;
-			}
+		const url = await resolveSavedPageUrl(source, browser, options.bookmarks);
+		if (!url) {
+			outcomes.push({source, status: 'no-permission'});
+			continue;
 		}
 
-		const step = await runSourceCatchUp(source, browser, windowId, {
+		const step = await runSourceCatchUp(source, url, browser, windowId, {
 			timeoutMs,
 			messageRetryMs,
 			signal: options.signal,

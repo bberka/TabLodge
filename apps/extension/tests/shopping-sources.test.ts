@@ -7,8 +7,10 @@ import {
 	amazonProductUrl,
 	ebayItemUrl,
 	hepsiburadaProductUrl,
+	savedPageHostsForBookmarks,
 	siteSourceById,
 	siteSourceForUrl,
+	siteSourceSavedPageUrl,
 	sourcePriceNote,
 	trendyolProductUrl,
 } from '../src/app/site-sources';
@@ -166,6 +168,58 @@ test('shopping sources match their regional hosts', () => {
 		)?.id,
 		'hepsiburada',
 	);
+});
+
+test('shopping saved page URLs use the regional storefront and fall back to the default store', () => {
+	const amazon = siteSourceById('amazon')!;
+	const ebay = siteSourceById('ebay')!;
+	const github = siteSourceById('github')!;
+
+	assert.equal(
+		siteSourceSavedPageUrl(amazon, 'www.amazon.com.tr'),
+		'https://www.amazon.com.tr/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(amazon, 'm.amazon.de'),
+		'https://www.amazon.de/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(ebay, 'www.ebay.co.uk'),
+		'https://www.ebay.co.uk/mye/myebay/watchlist',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(amazon),
+		'https://www.amazon.com/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(ebay, 'www.ebay.invalid'),
+		'https://www.ebay.com/mye/myebay/watchlist',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(github, 'www.amazon.de'),
+		'https://github.com/stars',
+	);
+});
+
+test('savedPageHostsForBookmarks reads regional shopping hosts in bookmark order', () => {
+	const amazon = siteSourceById('amazon')!;
+	const ebay = siteSourceById('ebay')!;
+	const bookmarks = [
+		{url: 'https://www.amazon.com/dp/B09XS7JWHH'},
+		{url: 'https://www.amazon.co.uk/dp/B09TMN58KL'},
+		{url: 'https://www.amazon.co.uk/dp/B012345678'},
+		{url: 'https://www.ebay.de/itm/123456789012'},
+		{url: 'https://github.com/bberka/TabLodge'},
+	];
+
+	assert.deepEqual(savedPageHostsForBookmarks(amazon, bookmarks), [
+		'www.amazon.com',
+		'www.amazon.co.uk',
+	]);
+	assert.deepEqual(savedPageHostsForBookmarks(ebay, bookmarks), [
+		'www.ebay.de',
+	]);
+	assert.deepEqual(savedPageHostsForBookmarks(amazon, undefined), []);
 });
 
 test('sourcePriceNote accepts concise prices and rejects free text or oversized strings', () => {

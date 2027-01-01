@@ -209,6 +209,70 @@ test('openSavedPageTabs opens background tabs in the current window and groups m
 	assert.deepEqual(updatedGroups, [[42, {title: SAVED_PAGES_GROUP_TITLE}]]);
 });
 
+test('openSavedPageTabs opens the regional Amazon storefront from existing bookmarks and checks that host permission', async () => {
+	const created: string[] = [];
+	const checks: string[][] = [];
+	const browser: OpenSavedPagesBrowser = {
+		permissions: {
+			async contains({origins}) {
+				checks.push(origins ?? []);
+				return origins?.includes('https://www.amazon.co.uk/*') ?? false;
+			},
+		},
+		tabs: {
+			async create(properties) {
+				created.push(properties.url ?? '');
+				return {id: created.length} as chrome.tabs.Tab;
+			},
+		},
+	};
+
+	const result = await openSavedPageTabs([siteSourceById('amazon')!], {
+		group: false,
+		browser,
+		bookmarks: [
+			{url: 'https://www.amazon.com/dp/B09XS7JWHH'},
+			{url: 'https://www.amazon.co.uk/dp/B09TMN58KL'},
+		],
+	});
+	assert.deepEqual(
+		result.opened.map((source) => source.id),
+		['amazon'],
+	);
+	assert.deepEqual(created, ['https://www.amazon.co.uk/hz/wishlist/ls']);
+	assert.deepEqual(checks, [
+		['https://www.amazon.com/*'],
+		['https://www.amazon.co.uk/*'],
+	]);
+});
+
+test('openSavedPageTabs falls back to the default shopping store only when its host permission is granted', async () => {
+	const created: string[] = [];
+	const browser: OpenSavedPagesBrowser = {
+		permissions: {
+			contains: async ({origins}) =>
+				origins?.includes('https://www.ebay.com/*') ?? false,
+		},
+		tabs: {
+			async create(properties) {
+				created.push(properties.url ?? '');
+				return {id: created.length} as chrome.tabs.Tab;
+			},
+		},
+	};
+
+	const result = await openSavedPageTabs([siteSourceById('ebay')!], {
+		group: false,
+		browser,
+		bookmarks: [{url: 'https://www.ebay.de/itm/123456789012'}],
+	});
+	assert.deepEqual(
+		result.opened.map((source) => source.id),
+		['ebay'],
+	);
+	assert.deepEqual(created, ['https://www.ebay.com/mye/myebay/watchlist']);
+});
+
 test('openSavedPageTabs skips sources without host permission and tolerates missing or failing tab groups', async () => {
 	const created: string[] = [];
 	const browser: OpenSavedPagesBrowser = {
@@ -652,6 +716,72 @@ test('catchUpSavedPages stops cleanly and closes the active tab when cancelled',
 		catchUpSummary(result).text,
 		'Catch-up cancelled. Added 2 new items before stopping.',
 	);
+});
+
+test('catchUpSavedPages checks the regional shopping host from existing bookmarks and falls back to the default store when permitted', async () => {
+	const amazon = siteSourceById('amazon')!;
+	const {browser, events} = createCatchUpBrowser({
+		permitted: (origins) =>
+			origins?.includes('https://www.amazon.com.tr/*') ?? false,
+		onCreate(_tabId, url, emitUpdate) {
+			emitUpdate({status: 'complete'}, {
+				url,
+				status: 'complete',
+			} as chrome.tabs.Tab);
+		},
+		onMessage: () => ({ok: true, status: 'done', added: 2}),
+	});
+
+	const result = await catchUpSavedPages([amazon], {
+		browser,
+		bookmarks: [{url: 'https://www.amazon.com.tr/dp/B09V3KXJPB'}],
+	});
+	assert.deepEqual(
+		result.outcomes.map((outcome) => [outcome.source.id, outcome.status]),
+		[['amazon', 'done']],
+	);
+	assert.ok(
+		events.includes('create:100:https://www.amazon.com.tr/hz/wishlist/ls'),
+	);
+
+	const {browser: defaultBrowser, events: defaultEvents} = createCatchUpBrowser(
+		{
+			permitted: (origins) =>
+				origins?.includes('https://www.amazon.com/*') ?? false,
+			onCreate(_tabId, url, emitUpdate) {
+				emitUpdate({status: 'complete'}, {
+					url,
+					status: 'complete',
+				} as chrome.tabs.Tab);
+			},
+			onMessage: () => ({ok: true, status: 'done', added: 1}),
+		},
+	);
+	const fallback = await catchUpSavedPages([amazon], {
+		browser: defaultBrowser,
+		bookmarks: [{url: 'https://www.amazon.com.tr/dp/B09V3KXJPB'}],
+	});
+	assert.deepEqual(
+		fallback.outcomes.map((outcome) => [outcome.source.id, outcome.status]),
+		[['amazon', 'done']],
+	);
+	assert.ok(
+		defaultEvents.includes('create:100:https://www.amazon.com/hz/wishlist/ls'),
+	);
+
+	const {browser: lockedBrowser, events: lockedEvents} = createCatchUpBrowser({
+		permitted: () => false,
+		withTabGroups: false,
+	});
+	const locked = await catchUpSavedPages([amazon], {
+		browser: lockedBrowser,
+		bookmarks: [{url: 'https://www.amazon.com.tr/dp/B09V3KXJPB'}],
+	});
+	assert.deepEqual(
+		locked.outcomes.map((outcome) => [outcome.source.id, outcome.status]),
+		[['amazon', 'no-permission']],
+	);
+	assert.deepEqual(lockedEvents, []);
 });
 
 test('detectUrlBlock and detectDocumentBlock classify login redirects and captcha pages', () => {

@@ -523,15 +523,18 @@ function Help() {
 							on X, All posts or a collection under Saved on Instagram, your own
 							stars on GitHub, your Amazon wish list or saved for later, your
 							eBay Watchlist, your Trendyol favorites, or your Hepsiburada
-							favorites. Catch up now checks each added site that has access and
-							a saved page reader one at a time in a collapsed Saved pages
-							background tab group (or plain background tab where tab groups
-							aren&apos;t supported), adds missing items, closes each tab when
-							done, skips signed-out, blocked, or timed-out pages, and shows one
-							summary at the end; Instagram saved is skipped because its saved
-							page address includes your username, so open it from your
-							Instagram profile. Catch-up also runs when you open a saved page
-							yourself once the page loads its list, though some sites load
+							favorites. For Amazon and eBay, Catch up now and Open saved page
+							use the storefront of your existing bookmarks for that site when
+							the browser allows it, then the default storefront when the
+							browser allows that. Catch up now checks each added site that has
+							access and a saved page reader one at a time in a collapsed Saved
+							pages background tab group (or plain background tab where tab
+							groups aren&apos;t supported), adds missing items, closes each tab
+							when done, skips signed-out, blocked, or timed-out pages, and
+							shows one summary at the end; Instagram saved is skipped because
+							its saved page address includes your username, so open it from
+							your Instagram profile. Catch-up also runs when you open a saved
+							page yourself once the page loads its list, though some sites load
 							their list only when you switch to the tab. When some of the saved
 							items it shows are not in {PROJECT.name}, they are added to the
 							site&apos;s column in the order the site lists them, and a notice

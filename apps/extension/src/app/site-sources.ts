@@ -7,6 +7,7 @@ import {
 	type SourceColumnLook,
 } from '../shared/source-columns';
 import type {
+	Bookmark,
 	BookmarkColumn,
 	SiteSourceNotice,
 	SiteSourceStatus,
@@ -30,6 +31,7 @@ export type SiteSource = {
 	saveLoadsPage?: true;
 	keepOffSite?: true;
 	savedPageUrl?: string;
+	savedPageUrlForHost?: (host: string) => string;
 	savedPageNeedsUsername?: true;
 };
 
@@ -717,6 +719,7 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		priceNote: true,
 		keepOffSite: true,
 		savedPageUrl: 'https://www.amazon.com/hz/wishlist/ls',
+		savedPageUrlForHost: (host) => `https://${host}/hz/wishlist/ls`,
 	},
 	{
 		id: 'ebay',
@@ -734,6 +737,7 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		priceNote: true,
 		keepOffSite: true,
 		savedPageUrl: 'https://www.ebay.com/mye/myebay/watchlist',
+		savedPageUrlForHost: (host) => `https://${host}/mye/myebay/watchlist`,
 	},
 	{
 		id: 'trendyol',
@@ -791,6 +795,57 @@ export function siteSourceForUrl(href: unknown): SiteSource | undefined {
 
 	const url = parse(href, 'about:blank');
 	return SITE_SOURCES.find((source) => onHost(url, ...source.hosts));
+}
+
+export function siteSourceSavedPageUrl(
+	source: SiteSource,
+	host?: string,
+): string | undefined {
+	if (!source.savedPageUrl) {
+		return undefined;
+	}
+
+	const savedHost = host ? savedPageHost(source, host) : undefined;
+	return savedHost && source.savedPageUrlForHost
+		? source.savedPageUrlForHost(savedHost)
+		: source.savedPageUrl;
+}
+
+export function savedPageHostsForBookmarks(
+	source: SiteSource,
+	bookmarks: ReadonlyArray<Pick<Bookmark, 'url'>> | undefined,
+): string[] {
+	if (!source.savedPageUrlForHost || !bookmarks) {
+		return [];
+	}
+
+	const hosts: string[] = [];
+	for (const bookmark of bookmarks) {
+		if (siteSourceForUrl(bookmark.url)?.id !== source.id) {
+			continue;
+		}
+
+		const url = parse(bookmark.url, 'about:blank');
+		const host = url ? savedPageHost(source, url.hostname) : undefined;
+		if (host && !hosts.includes(host)) {
+			hosts.push(host);
+		}
+	}
+
+	return hosts;
+}
+
+function savedPageHost(source: SiteSource, host: string): string | undefined {
+	const name = host.toLowerCase();
+	if (source.hosts.includes(name)) {
+		return name;
+	}
+
+	const domain = bareDomain(name);
+	return source.hosts.find(
+		(candidate) =>
+			!candidate.startsWith('*.') && bareDomain(candidate) === domain,
+	);
 }
 
 export const SITE_SOURCES_KEY = 'tablodge.sources';

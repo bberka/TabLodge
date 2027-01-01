@@ -301,7 +301,7 @@ function Options() {
 	);
 	const savesInFlightRef = useRef(0);
 	const [status, showStatus] = useStatus();
-	const siteSources = useSiteSources(showStatus);
+	const siteSources = useSiteSources(showStatus, state?.bookmarks);
 	const {theme, setTheme, accent, systemColor, setAccent} = useTheme();
 	const [settings, setSettings] = useState<Partial<Settings>>({});
 	const [defaultSettings, setDefaultSettings] = useState<Settings>();
