@@ -320,6 +320,37 @@ export function useSiteSources(
 		setCatchUpNotice(undefined);
 	}
 
+	async function undoLastCatchUp() {
+		const ids =
+			catchUpNotice?.undoIds ??
+			(catchUpNotice?.undoId ? [catchUpNotice.undoId] : []);
+		if (ids.length === 0) {
+			return;
+		}
+
+		let undone = 0;
+		let error: string | undefined;
+		for (const id of ids.toReversed()) {
+			await send('SITE_SOURCE_UNDO_SEEN', {id});
+			const result = await send('SITE_SOURCE_UNDO', {id});
+			if (!result.ok) {
+				error ??= result.error;
+				continue;
+			}
+
+			undone += 1;
+		}
+
+		setCatchUpNotice(undefined);
+		showStatus(
+			error ??
+				(undone === 1
+					? 'Undid the catch-up add.'
+					: `Undid ${undone} catch-up adds.`),
+			Boolean(error),
+		);
+	}
+
 	async function openSourceSavedPage(source: SiteSource) {
 		if (catchingUp || openingSavedPages || !source.savedPageUrl) {
 			return;
@@ -359,6 +390,7 @@ export function useSiteSources(
 		catchUpAll,
 		cancelCatchUp,
 		dismissCatchUpNotice,
+		undoLastCatchUp,
 		openSourceSavedPage,
 	};
 }
@@ -855,6 +887,7 @@ export function SiteSourcesSettings({
 		status,
 		remove,
 		dismissCatchUpNotice,
+		undoLastCatchUp,
 		openSourceSavedPage,
 	} = controller;
 	const [removing, setRemoving] = useState<SiteSource>();
@@ -935,6 +968,16 @@ export function SiteSourcesSettings({
 						)}
 						<span>{catchUpNotice.text}</span>
 					</span>
+					{catchUpNotice.undoId && (
+						<Button
+							variant="ghost"
+							size="sm"
+							className="-my-1 h-6 shrink-0 px-1.5 text-xs font-semibold text-primary"
+							onClick={() => void undoLastCatchUp()}
+						>
+							Undo
+						</Button>
+					)}
 					<IconTooltip label="Dismiss catch-up summary">
 						<Button
 							variant="ghost"

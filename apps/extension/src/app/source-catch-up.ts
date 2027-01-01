@@ -18,8 +18,8 @@ export type SavedPageReader = (document: Document) => SourceLink[] | undefined;
 export type SavedPageBlockReason = 'signed-out' | 'blocked';
 
 export type SavedPageCatchUpReply =
-	| {ok: true; status: 'done'; added: number; column?: string}
-	| {ok: true; status: SavedPageBlockReason}
+	| {ok: true; status: 'done'; added: number; column?: string; undoId?: string}
+	| {ok: true; status: SavedPageBlockReason | 'empty'}
 	| {ok: false; error: string};
 
 const BLOCKED_HOSTS = new Set([

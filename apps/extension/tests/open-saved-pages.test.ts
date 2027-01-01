@@ -685,6 +685,55 @@ test('catchUpSavedPages falls back cleanly when tabGroups is unavailable (Firefo
 	});
 });
 
+test('catchUpSavedPages reports an empty page as not found and keeps the add undo id in the summary', async () => {
+	const youtube = siteSourceById('youtube')!;
+	const github = siteSourceById('github')!;
+	const {browser} = createCatchUpBrowser({
+		onCreate(_tabId, url, emitUpdate) {
+			emitUpdate({status: 'complete'}, {
+				url,
+				status: 'complete',
+			} as chrome.tabs.Tab);
+		},
+		onMessage(_tabId, message) {
+			const payload = message as {source: string};
+			return payload.source === 'youtube'
+				? {ok: true, status: 'empty'}
+				: {
+						ok: true,
+						status: 'done',
+						added: 2,
+						column: 'GitHub',
+						undoId: 'undo-github',
+					};
+		},
+	});
+	const result = await catchUpSavedPages([youtube, github], {browser});
+	assert.deepEqual(
+		result.outcomes.map((outcome) => [
+			outcome.source.id,
+			outcome.status,
+			outcome.status === 'done' ? outcome.undoId : undefined,
+		]),
+		[
+			['youtube', 'empty', undefined],
+			['github', 'done', 'undo-github'],
+		],
+	);
+	assert.deepEqual(catchUpSummary(result), {
+		text: 'Caught up 1 source: added 2 new items. Skipped YouTube Watch later (no saved items found, or the page could not be read).',
+		isError: true,
+		added: 2,
+		skipped: [
+			{
+				source: youtube,
+				reason: 'no saved items found, or the page could not be read',
+			},
+		],
+		undoId: 'undo-github',
+	});
+});
+
 test('catchUpSavedPages stops cleanly and closes the active tab when cancelled', async () => {
 	const youtube = siteSourceById('youtube')!;
 	const github = siteSourceById('github')!;

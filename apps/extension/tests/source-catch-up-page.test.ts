@@ -113,9 +113,9 @@ test('catchUpNow adds missing items without showing an in-tab toast and detects 
 			sent.push(message);
 			return {
 				ok: true,
-				status: 'done',
 				added: 2,
 				column: 'YouTube',
+				undoId: 'undo-manual',
 			} as unknown as T;
 		},
 		appName: 'TabLodge',
@@ -132,6 +132,7 @@ test('catchUpNow adds missing items without showing an in-tab toast and detects 
 		status: 'done',
 		added: 2,
 		column: 'YouTube',
+		undoId: 'undo-manual',
 	});
 	assert.equal(sent.length, 1);
 	assert.equal(sent[0].type, 'SITE_SOURCE_CATCH_UP_ADD');
@@ -158,6 +159,27 @@ test('catchUpNow adds missing items without showing an in-tab toast and detects 
 		ok: true,
 		status: 'blocked',
 	});
+});
+
+test('catchUpNow reports a saved page with no rendered items as empty instead of done', async () => {
+	vi.useFakeTimers();
+	const youtube = siteSourceById('youtube')!;
+	const {document} = savedPage([]);
+	Object.defineProperty(document, 'location', {
+		value: new URL('https://www.youtube.com/playlist?list=WL'),
+	});
+	const controller = watchSavedPage({
+		source: youtube,
+		read: () => [],
+		send: async () => undefined,
+		appName: 'TabLodge',
+		undo: async () => '',
+		manualSettleMs: 50,
+		manualEmptyWaitMs: 200,
+	});
+	const run = controller.catchUpNow();
+	await vi.advanceTimersByTimeAsync(200);
+	assert.deepEqual(await run, {ok: true, status: 'empty'});
 });
 
 test('a saved page with nothing missing shows no catch-up message in either mode', async () => {

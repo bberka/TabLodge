@@ -11189,6 +11189,16 @@ async function handleMessage(
 			return markSourcesPointed(message.sources);
 		}
 
+		case 'SITE_SOURCE_UNDO_SEEN': {
+			return privateSourcesOff() ? {ok: true} : startUndoTime(message.id);
+		}
+
+		case 'SITE_SOURCE_UNDO': {
+			return privateSourcesOff()
+				? {ok: false, error: "Can't undo in this window."}
+				: undoSourceSave(message.id);
+		}
+
 		case 'HANDOFF_NEW_TAB': {
 			const tabId = sender.tab?.id;
 			try {

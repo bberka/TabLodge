@@ -12,6 +12,7 @@ import {
 import {
 	detectUrlBlock,
 	RUN_SAVED_PAGE_CATCH_UP,
+	type SavedPageBlockReason,
 	type SavedPageCatchUpReply,
 } from './source-catch-up';
 
@@ -193,6 +194,7 @@ export type OpenSavedPagesBrowser = {
 export type CatchUpSkipStatus =
 	| 'signed-out'
 	| 'blocked'
+	| 'empty'
 	| 'timed-out'
 	| 'failed'
 	| 'closed'
@@ -200,7 +202,13 @@ export type CatchUpSkipStatus =
 	| 'needs-username';
 
 export type CatchUpSourceOutcome =
-	| {source: SiteSource; status: 'done'; added: number; column?: string}
+	| {
+			source: SiteSource;
+			status: 'done';
+			added: number;
+			column?: string;
+			undoId?: string;
+	  }
 	| {source: SiteSource; status: CatchUpSkipStatus; error?: string};
 
 export type CatchUpProgress = {
@@ -221,6 +229,8 @@ export type CatchUpSummary = {
 	isError: boolean;
 	added: number;
 	skipped: Array<{source: SiteSource; reason: string}>;
+	undoId?: string;
+	undoIds?: string[];
 };
 
 export type OpenSavedPagesResult = {
@@ -311,8 +321,14 @@ function parseCatchUpReply(raw: unknown): SavedPageCatchUpReply | undefined {
 		};
 	}
 
-	if (raw.status === 'signed-out' || raw.status === 'blocked') {
-		return {ok: true, status: raw.status};
+	if (
+		typeof raw.status === 'string' &&
+		['signed-out', 'blocked', 'empty'].includes(raw.status)
+	) {
+		return {
+			ok: true,
+			status: raw.status as SavedPageBlockReason | 'empty',
+		};
 	}
 
 	if (raw.status === 'done' && typeof raw.added === 'number') {
@@ -321,6 +337,8 @@ function parseCatchUpReply(raw: unknown): SavedPageCatchUpReply | undefined {
 			status: 'done',
 			added: Math.max(0, Math.trunc(raw.added)),
 			...(typeof raw.column === 'string' && {column: raw.column}),
+			...(typeof raw.undoId === 'string' &&
+				raw.undoId !== '' && {undoId: raw.undoId}),
 		};
 	}
 
@@ -555,6 +573,7 @@ async function requestTabCatchUp(
 							status: 'done',
 							added: reply.added,
 							...(reply.column && {column: reply.column}),
+							...(reply.undoId && {undoId: reply.undoId}),
 						};
 					}
 
@@ -782,6 +801,7 @@ export async function catchUpSavedPages(
 const SKIP_REASONS: Record<CatchUpSkipStatus, string> = {
 	'signed-out': 'signed out',
 	blocked: 'blocked or captcha',
+	empty: 'no saved items found, or the page could not be read',
 	'timed-out': 'timed out',
 	failed: 'failed',
 	closed: 'tab closed',
@@ -823,8 +843,18 @@ export function catchUpSummary(result: CatchUpRunResult): CatchUpSummary {
 		}));
 
 	const hasFailure = result.outcomes.some((outcome) =>
-		['failed', 'timed-out', 'blocked'].includes(outcome.status),
+		['failed', 'timed-out', 'blocked', 'empty'].includes(outcome.status),
 	);
+
+	const undoIds = result.outcomes.flatMap((outcome) =>
+		outcome.status === 'done' && outcome.undoId ? [outcome.undoId] : [],
+	);
+	const undoFields =
+		undoIds.length === 0
+			? {}
+			: undoIds.length === 1
+				? {undoId: undoIds[0]}
+				: {undoId: undoIds[0], undoIds};
 
 	const skippedNote =
 		skipped.length > 0 ? ` Skipped ${formatSkippedReasons(skipped)}.` : '';
@@ -840,6 +870,7 @@ export function catchUpSummary(result: CatchUpRunResult): CatchUpSummary {
 			isError: false,
 			added: result.added,
 			skipped,
+			...undoFields,
 		};
 	}
 
@@ -848,7 +879,7 @@ export function catchUpSummary(result: CatchUpRunResult): CatchUpSummary {
 			skipped.length > 0
 				? `No new items added.${skippedNote}`
 				: 'No saved pages to catch up.';
-		return {text, isError: hasFailure, added: 0, skipped};
+		return {text, isError: hasFailure, added: 0, skipped, ...undoFields};
 	}
 
 	const sourceWord = doneCount === 1 ? 'source' : 'sources';
@@ -862,5 +893,6 @@ export function catchUpSummary(result: CatchUpRunResult): CatchUpSummary {
 		isError: hasFailure,
 		added: result.added,
 		skipped,
+		...undoFields,
 	};
 }
