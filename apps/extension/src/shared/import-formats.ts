@@ -18,6 +18,7 @@ import type {Bookmark} from './types';
 
 export const MAX_IMPORT_BYTES = 45 * 1024 * 1024;
 const MAX_IMPORT_LINKS = 250_000;
+const MAX_BOOKMARK_TREE_NODES = 10_000;
 const MAX_TITLE = 500;
 const MAX_GROUP_NAME = 120;
 const MAX_NOTES = 10_000;
@@ -1646,8 +1647,14 @@ export function parseBookmarkTree(roots: BookmarkTreeNode[]): ParsedImport {
 	const collector = new Collector();
 	const groups = new Map<string, ImportGroup>();
 	let processed = 0;
+	let truncated = false;
 	const visit = (node: BookmarkTreeNode, path: string[]) => {
-		if (!node || processed >= 10_000) {
+		if (!node) {
+			return;
+		}
+
+		if (processed >= MAX_BOOKMARK_TREE_NODES) {
+			truncated = true;
 			return;
 		}
 
@@ -1690,6 +1697,13 @@ export function parseBookmarkTree(roots: BookmarkTreeNode[]): ParsedImport {
 		'verified',
 		mergeBookmarkFolders([...groups.values()]),
 		collector,
+		truncated
+			? {
+					warnings: [
+						`This browser has more than ${MAX_BOOKMARK_TREE_NODES.toLocaleString('en-US')} bookmarks and folders. Only the first ${MAX_BOOKMARK_TREE_NODES.toLocaleString('en-US')} are imported.`,
+					],
+				}
+			: {},
 	);
 }
 
