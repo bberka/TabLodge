@@ -35,7 +35,7 @@ import {useColors} from '../../ui/theme';
 import {useLinkSettings} from '../../library/use-link-settings';
 import {trackScroll} from '../../ui/scroll-state';
 import {useScrollTop} from '../../ui/scroll-top';
-import {useView} from '../../library/view';
+import {useView, isPrivateView} from '../../library/view';
 import {useRefresh} from '../../library/use-refresh';
 import {takeJump, usePendingJump} from '../../library/jump';
 import {FolderBack, FolderList} from '../../ui/folder-list';
@@ -523,13 +523,17 @@ export function SessionsScreen({
 				folderId={renaming?.folderId}
 				onSave={(name, description, color, chosenFolderId) => {
 					if (renaming) {
-						void editWithUndo(editDone('UPDATE_GROUP'), (current) =>
-							saveSessionDetails(
-								current,
-								renaming,
-								{name, description, color, folderId: chosenFolderId},
-								Date.now,
-							),
+						const library = isPrivateView() ? 'private' : 'regular';
+						void editWithUndo(
+							editDone('UPDATE_GROUP'),
+							(current) =>
+								saveSessionDetails(
+									current,
+									renaming,
+									{name, description, color, folderId: chosenFolderId},
+									Date.now,
+								),
+							library,
 						);
 					}
 
@@ -543,12 +547,16 @@ export function SessionsScreen({
 				session={moving}
 				folders={store.folders}
 				onPick={(target) => {
-					if (moving) {
-						void editWithUndo(
-							`Moved to ${store.folders.find((folder) => folder.id === target)?.name ?? 'the folder'}.`,
-							(current) => moveSession(current, moving.id, target, Date.now()),
-						);
+					if (!moving) {
+						return;
 					}
+
+					const library = isPrivateView() ? 'private' : 'regular';
+					void editWithUndo(
+						`Moved to ${store.folders.find((folder) => folder.id === target)?.name ?? 'the folder'}.`,
+						(current) => moveSession(current, moving.id, target, Date.now()),
+						library,
+					);
 				}}
 				onClose={() => {
 					setMovingId(undefined);

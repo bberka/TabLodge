@@ -52,15 +52,29 @@ const change = async (
 	}
 };
 
-export async function trashDeleted(added: readonly NewTrash[]): Promise<void> {
+export async function trashDeleted(
+	added: readonly NewTrash[],
+	library: LibraryName = isPrivateView() ? 'private' : 'regular',
+): Promise<string[]> {
 	if (added.length === 0) {
-		return;
+		return [];
 	}
 
 	const ids = added.map(() => newId());
-	await change(isPrivateView() ? 'private' : 'regular', (items) =>
-		addToTrash(items, added, ids, Date.now()),
-	);
+	await change(library, (items) => addToTrash(items, added, ids, Date.now()));
+	return ids;
+}
+
+export async function untrashDeleted(
+	name: LibraryName,
+	ids: readonly string[],
+): Promise<void> {
+	if (ids.length === 0) {
+		return;
+	}
+
+	const gone = new Set(ids);
+	await change(name, (items) => items.filter((entry) => !gone.has(entry.id)));
 }
 
 export async function purgeTrash(): Promise<void> {

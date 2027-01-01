@@ -7,14 +7,14 @@ import {addBookmark} from '../../library/board-edits';
 import {addTabsToSession, updateSessionTab} from '../../library/session-edits';
 import {extractUrl, extractUrls} from '../../library/store-shape';
 import {phoneStamp} from '../../platform/device';
-import {edit, editIn, newId} from '../../library/library-store';
+import {editIn, newId} from '../../library/library-store';
 import {editDone, editWithUndo} from '../../library/undoable-edit';
 import {saveMessage} from '../../../../extension/src/shared/save-feedback';
 import {bookmarkCount, counted, tabCount} from '../../library/save-outcome';
 import {showSnack} from '../../ui/snackbar';
 import {useColors} from '../../ui/theme';
 import {Button, Field} from '../../ui/widgets';
-import {useView} from '../../library/view';
+import {isPrivateView, useView} from '../../library/view';
 import type {Session} from '../../../../extension/src/shared/types';
 
 function Title({children}: {children: string}) {
@@ -77,7 +77,8 @@ export function AddLinksSheet({
 								Date.now(),
 							),
 						);
-						void edit(run.change).then(() => {
+						const library = isPrivateView() ? 'private' : 'regular';
+						void editIn(library, run.change).then(() => {
 							showSnack(
 								saveMessage(run.outcome(urls.length, 'link', session.name)),
 							);
@@ -215,14 +216,18 @@ export function EditLinkSheet({
 					disabled={!address}
 					onPress={() => {
 						if (target) {
-							void editWithUndo(editDone('UPDATE_TAB'), (current) =>
-								updateSessionTab(
-									current,
-									target.session.id,
-									target.tabId,
-									{title, url, notes},
-									Date.now(),
-								),
+							const library = isPrivateView() ? 'private' : 'regular';
+							void editWithUndo(
+								editDone('UPDATE_TAB'),
+								(current) =>
+									updateSessionTab(
+										current,
+										target.session.id,
+										target.tabId,
+										{title, url, notes},
+										Date.now(),
+									),
+								library,
 							);
 						}
 

@@ -4,6 +4,7 @@ import type {Store} from '../../extension/src/shared/types';
 
 const snacks: Array<{message: string; run?: () => void}> = [];
 let held = {name: 'start'} as unknown as Store;
+const edited: string[] = [];
 
 vi.mock('../src/ui/snackbar', () => ({
 	showSnack(message: string, action?: {run: () => void}) {
@@ -12,9 +13,11 @@ vi.mock('../src/ui/snackbar', () => ({
 }));
 vi.mock('../src/library/library-store', () => ({
 	async edit(change: (current: Store) => Store) {
+		edited.push('shown');
 		held = change(held);
 	},
-	async editIn(_name: string, change: (current: Store) => Store) {
+	async editIn(name: string, change: (current: Store) => Store) {
+		edited.push(name);
 		held = change(held);
 	},
 }));
@@ -23,6 +26,7 @@ const {editDone, editWithUndo} = await import('../src/library/undoable-edit');
 
 beforeEach(() => {
 	snacks.length = 0;
+	edited.length = 0;
 	held = {name: 'start'} as unknown as Store;
 });
 
@@ -53,3 +57,22 @@ test('an edit that changes nothing shows no toast', async () => {
 	await editWithUndo('Moved.', (current) => current);
 	assert.equal(snacks.length, 0);
 });
+
+for (const library of ['private', 'regular'] as const) {
+	test(`an edit and its Undo stay in the ${library} library`, async () => {
+		await checkLibrary(library);
+	});
+}
+
+async function checkLibrary(library: 'private' | 'regular') {
+	const start = held;
+	await editWithUndo(
+		'Deleted.',
+		() => ({name: 'deleted'}) as unknown as Store,
+		library,
+	);
+	snacks[0].run?.();
+	await Promise.resolve();
+	assert.equal(held, start);
+	assert.deepEqual(edited, [library, library]);
+}

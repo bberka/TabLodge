@@ -9,12 +9,13 @@ import {
 	restoreSession,
 	unarchiveSession,
 } from '../../library/session-edits';
-import {edit, getShownLibrary} from '../../library/library-store';
+import {edit, editIn, getShownLibrary} from '../../library/library-store';
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {sessionDeleteQuestion} from '../../../../extension/src/shared/delete-question';
 import {linkToOpen, type LinkSettings} from '../../library/links';
 import {sessionActionLook} from '../../library/row-actions';
-import {trashDeleted} from '../../library/trash-store';
+import {trashDeleted, untrashDeleted} from '../../library/trash-store';
+import {isPrivateView} from '../../library/view';
 import {openAll, openLink} from '../../platform/open-links';
 import {type LinkAction, type SessionAction} from '../../settings/preferences';
 import {type SheetAction} from '../../ui/action-sheet';
@@ -68,9 +69,10 @@ export function runSessionAction(
 		}
 
 		case 'archive': {
+			const library = isPrivateView() ? 'private' : 'regular';
 			const was = session.folderId;
 			const archived = isArchivedSession(folders, session);
-			void edit((current) =>
+			void editIn(library, (current) =>
 				archived
 					? unarchiveSession(current, session.id, Date.now())
 					: archiveSession(current, session.id, Date.now()),
@@ -78,7 +80,7 @@ export function runSessionAction(
 			showSnack(`${archived ? 'Unarchived' : 'Archived'} ${session.name}`, {
 				label: 'Undo',
 				run() {
-					void edit((current) =>
+					void editIn(library, (current) =>
 						moveSession(current, session.id, was, Date.now()),
 					);
 				},
@@ -107,17 +109,21 @@ export function runSessionAction(
 }
 
 function deleteSession(id: string) {
+	const library = isPrivateView() ? 'private' : 'regular';
 	const session = getShownLibrary().groups.find((group) => group.id === id);
 	if (!session) {
 		return;
 	}
 
-	void edit((current) => removeSession(current, id, Date.now()));
-	void trashDeleted([{kind: 'session', session}]);
+	void editIn(library, (current) => removeSession(current, id, Date.now()));
+	const trashed = trashDeleted([{kind: 'session', session}], library);
 	showSnack(`Deleted ${session.name}`, {
 		label: 'Undo',
-		run() {
-			void edit((current) => restoreSession(current, session, Date.now()));
+		async run() {
+			await editIn(library, (current) =>
+				restoreSession(current, session, Date.now()),
+			);
+			await untrashDeleted(library, await trashed);
 		},
 	});
 }
@@ -131,24 +137,28 @@ export function removeTab(session: Session, tabId: string) {
 		return;
 	}
 
+	const library = isPrivateView() ? 'private' : 'regular';
 	const index = session.tabs.findIndex((candidate) => candidate.id === tabId);
-	void edit((current) =>
+	void editIn(library, (current) =>
 		removeSessionTab(current, session.id, tabId, Date.now()),
 	);
-	void trashDeleted([
-		{
-			kind: 'tab',
-			tab: session.tabs[index],
-			index,
-			sessionId: session.id,
-			sessionName: session.name,
-			folderId: session.folderId,
-		},
-	]);
+	const trashed = trashDeleted(
+		[
+			{
+				kind: 'tab',
+				tab: session.tabs[index],
+				index,
+				sessionId: session.id,
+				sessionName: session.name,
+				folderId: session.folderId,
+			},
+		],
+		library,
+	);
 	showSnack('Removed from the session', {
 		label: 'Undo',
-		run() {
-			void edit((current) =>
+		async run() {
+			await editIn(library, (current) =>
 				restoreSession(
 					current.groups.some((group) => group.id === session.id)
 						? removeSession(current, session.id, Date.now())
@@ -157,6 +167,7 @@ export function removeTab(session: Session, tabId: string) {
 					Date.now(),
 				),
 			);
+			await untrashDeleted(library, await trashed);
 		},
 	});
 }
