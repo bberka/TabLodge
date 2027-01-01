@@ -41,11 +41,6 @@ import {
 	Input,
 	Label,
 	ScrollArea,
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
 	Switch,
 	TooltipProvider,
 	IconTooltip,
@@ -62,7 +57,6 @@ import {columnForUrl} from '../shared/column-sites';
 import {webUrl} from '../shared/web-url';
 import {isSharedPageUrl} from '../shared/sync/shared-pages';
 import {archivedFolderId} from '../shared/session-folders';
-import {defaultTargetSession} from '../shared/save-rules';
 import {PrivateWindowMark} from './private-window-appearance';
 import {
 	LoadingLine,
@@ -81,6 +75,11 @@ import {
 } from './common';
 import {LinkSummary} from './favicon';
 import {useSessionNameAsk} from './name-session-dialog';
+import {
+	TargetPickerDialog,
+	type PickerTarget,
+	type TargetPickerRequest,
+} from './target-picker-dialog';
 import {PROJECT} from './project';
 import {defaultBookmarkColumnId} from './default-column';
 import {offerUndo, reportSessionRestore} from './recovery-core';
@@ -125,12 +124,10 @@ function Popup() {
 		ActionResult<'GET_BOOKMARK_PROMPT'> | undefined
 	>();
 	const [newColumn, setNewColumn] = useState<BookmarkColumnDraft>({name: ''});
-	const [sessionOpen, setSessionOpen] = useState(false);
-	const [sessionTab, setSessionTab] = useState<{
-		title: string;
-		url: string;
-	} | null>(null);
-	const [sessionId, setSessionId] = useState('');
+	const [targetPicker, setTargetPicker] = useState<TargetPickerRequest | null>(
+		null,
+	);
+	const sessionSaveRunningRef = useRef(false);
 	const [chooseOpen, setChooseOpen] = useState(false);
 	const chooseSectionRef = useRef<HTMLElement | null>(null);
 	const [currentTabs, setCurrentTabs] = useState<WebTab[]>([]);
@@ -446,14 +443,18 @@ function Popup() {
 				return;
 			}
 
-			setSessionTab({title: tab.title || url, url});
-			setSessionId(
-				(
-					defaultTargetSession(groups, state?.folders ?? []) ??
-					pickerSessions[0]
-				).id,
-			);
-			setSessionOpen(true);
+			const link = {title: tab.title || url, url};
+			setTargetPicker({
+				title: 'Add this page to a session',
+				description:
+					'The page stays open and is added at the end of the session.',
+				kind: 'session',
+				targets: pickerSessions.map((group) => ({
+					id: group.id,
+					name: group.name.trim() || 'Untitled session',
+				})),
+				onPick: (target) => void addToSession(target, link),
+			});
 		} catch {
 			showStatus(
 				'Could not read the current page. Open a regular web page and try again.',
@@ -464,18 +465,20 @@ function Popup() {
 		}
 	}
 
-	async function addToSession(event: SyntheticEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const target = pickerSessions.find((group) => group.id === sessionId);
-		if (!sessionTab || !target || busy === 'session-save') {
+	async function addToSession(
+		target: PickerTarget,
+		link: {title: string; url: string},
+	) {
+		if (sessionSaveRunningRef.current) {
 			return;
 		}
 
+		sessionSaveRunningRef.current = true;
 		setBusy('session-save');
 		try {
 			const result = await send('ADD_LINKS_TO_SESSION', {
 				groupId: target.id,
-				links: [sessionTab],
+				links: [link],
 			});
 			if (!result?.ok) {
 				showSaveFailure(
@@ -486,8 +489,6 @@ function Popup() {
 				return;
 			}
 
-			setSessionOpen(false);
-			setSessionTab(null);
 			await reload();
 			offerUndo(
 				`Added to “${target.name}”.`,
@@ -503,6 +504,7 @@ function Popup() {
 				true,
 			);
 		} finally {
+			sessionSaveRunningRef.current = false;
 			setBusy('');
 		}
 	}
@@ -1058,59 +1060,10 @@ function Popup() {
 				</Button>
 			</footer>
 			{nameDialog}
-			<Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
-				<DialogContent size="sm">
-					<form onSubmit={addToSession}>
-						<DialogHeader>
-							<DialogTitle>Add this page to a session</DialogTitle>
-							<DialogDescription className="wrap-anywhere">
-								The page stays open and is added at the end of the session.
-							</DialogDescription>
-						</DialogHeader>
-						<DialogBody>
-							{sessionTab && (
-								<LinkSummary
-									title={sessionTab.title}
-									url={sessionTab.url}
-									settings={state?.settings}
-								/>
-							)}
-							<div className="space-y-1.5">
-								<Label htmlFor="popup-session">Session</Label>
-								<Select value={sessionId} onValueChange={setSessionId}>
-									<SelectTrigger id="popup-session">
-										<SelectValue />
-									</SelectTrigger>
-									<SelectContent>
-										{pickerSessions.map((group) => (
-											<SelectItem key={group.id} value={group.id}>
-												{group.name}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</div>
-						</DialogBody>
-						<DialogFooter>
-							<Button
-								type="button"
-								variant="outline"
-								onClick={() => setSessionOpen(false)}
-							>
-								<X aria-hidden="true" />
-								Cancel
-							</Button>
-							<Button
-								type="submit"
-								disabled={!sessionTab || busy === 'session-save'}
-							>
-								<ListPlus aria-hidden="true" />
-								{busy === 'session-save' ? 'Adding' : 'Add to session'}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			<TargetPickerDialog
+				request={targetPicker}
+				onClose={() => setTargetPicker(null)}
+			/>
 			<Dialog open={bookmarkOpen} onOpenChange={setBookmarkOpen}>
 				<DialogContent size="sm">
 					<form onSubmit={saveBookmark}>
