@@ -24,26 +24,83 @@ export type PreviewDeps = {
 	resolve?: (host: string) => Promise<string[]>;
 };
 
+function privateIpv4(a: number, b: number): boolean {
+	return (
+		a === 0 ||
+		a === 10 ||
+		a === 127 ||
+		(a === 100 && b >= 64 && b <= 127) ||
+		(a === 169 && b === 254) ||
+		(a === 172 && b >= 16 && b <= 31) ||
+		(a === 192 && b === 168) ||
+		(a === 192 && b === 0) ||
+		a >= 224
+	);
+}
+
+function ipv6Groups(text: string): number[] | undefined {
+	const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
+	let hex = text;
+	if (dotted) {
+		const octets = dotted[1].split('.').map(Number);
+		if (octets.some((octet) => octet > 255)) {
+			return undefined;
+		}
+
+		const [a = 0, b = 0, c = 0, d = 0] = octets;
+		hex = `${text.slice(0, -dotted[1].length)}${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}`;
+	}
+
+	const halves = hex.split('::');
+	if (halves.length > 2) {
+		return undefined;
+	}
+
+	const parse = (part: string) =>
+		part === ''
+			? []
+			: part
+					.split(':')
+					.map((group) =>
+						/^[0-9a-f]{1,4}$/.test(group) ? Number.parseInt(group, 16) : NaN,
+					);
+	const left = parse(halves[0] ?? '');
+	const right = halves.length === 2 ? parse(halves[1] ?? '') : [];
+	if ([...left, ...right].some((group) => Number.isNaN(group))) {
+		return undefined;
+	}
+
+	if (halves.length === 1) {
+		return left.length === 8 ? left : undefined;
+	}
+
+	const missing = 8 - left.length - right.length;
+	return missing < 0
+		? undefined
+		: [...left, ...Array.from({length: missing}, () => 0), ...right];
+}
+
 export function isPrivateAddress(address: string): boolean {
 	const text = address.toLowerCase().replaceAll(/^\[|\]$/g, '');
-	const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(text);
-	const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(mapped?.[1] ?? text);
+	const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
 	if (v4) {
 		const [a = 0, b = 0] = v4.slice(1).map(Number);
-		return (
-			a === 0 ||
-			a === 10 ||
-			a === 127 ||
-			(a === 100 && b >= 64 && b <= 127) ||
-			(a === 169 && b === 254) ||
-			(a === 172 && b >= 16 && b <= 31) ||
-			(a === 192 && b === 168) ||
-			(a === 192 && b === 0) ||
-			a >= 224
-		);
+		return privateIpv4(a, b);
 	}
 
 	if (text.includes(':')) {
+		const groups = ipv6Groups(text);
+		if (groups) {
+			const mapped =
+				groups.slice(0, 5).every((group) => group === 0) &&
+				groups[5] === 0xff_ff;
+			const compatible = groups.slice(0, 6).every((group) => group === 0);
+			if (mapped || compatible) {
+				const hi = groups[6] ?? 0;
+				return privateIpv4(Math.floor(hi / 256), hi % 256);
+			}
+		}
+
 		return (
 			text === '::' ||
 			text === '::1' ||

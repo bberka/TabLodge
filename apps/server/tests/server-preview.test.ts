@@ -65,6 +65,18 @@ test('addresses on a private network are refused', () => {
 	}
 });
 
+test('IPv6 embedded IPv4 literals use the IPv4 rules', async () => {
+	for (const text of [
+		'http://[::ffff:7f00:1]/',
+		'http://[::ffff:a9fe:a9fe]/',
+		'http://[::127.0.0.1]/',
+	]) {
+		assert.equal(await allowedUrl(text), undefined, text);
+	}
+
+	assert.ok(await allowedUrl('http://[::ffff:5db8:d822]/'));
+});
+
 test('only plain public web addresses may be fetched', async () => {
 	for (const text of [
 		'file:///etc/passwd',
