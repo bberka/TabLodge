@@ -1,6 +1,9 @@
 import {useEffect, useState} from 'react';
 import {Image, StyleSheet, View} from 'react-native';
-import {SYNC_CONFIG_KEY} from '../../../extension/src/shared/sync/client';
+import {
+	parseConfig,
+	SYNC_CONFIG_KEY,
+} from '../../../extension/src/shared/sync/client';
 import {USER_AGENT} from '../library/link-preview';
 import {useSyncStatus} from '../library/library-store';
 import {useLinkSettings} from '../library/use-link-settings';
@@ -9,33 +12,23 @@ import {Avatar} from './widgets';
 
 type Source = {uri: string; headers?: Record<string, string>};
 
-let tokenCache: {url: string; token: Promise<string | undefined>} | undefined;
-
-function serverToken(url: string): Promise<string | undefined> {
-	if (tokenCache?.url !== url) {
-		tokenCache = {url, token: readToken()};
-	}
-
-	return tokenCache.token;
-}
-
-async function readToken(): Promise<string | undefined> {
-	const saved = await readJson(SYNC_CONFIG_KEY);
-	const token = (saved as {token?: unknown} | undefined)?.token;
-	return typeof token === 'string' ? token : undefined;
+async function readToken(url: string): Promise<string | undefined> {
+	const config = parseConfig(await readJson(SYNC_CONFIG_KEY));
+	return config?.url === url ? config.token : undefined;
 }
 
 function useIconSource(host: string, always: boolean): Source | undefined {
 	const {siteIcons} = useLinkSettings(true);
 	const mode = always ? 'direct' : siteIcons === 'browser' ? 'off' : 'server';
 	const {connected, url} = useSyncStatus();
-	const [token, setToken] = useState<string>();
+	const [token, setToken] = useState<{url: string; token: string}>();
 	useEffect(() => {
 		let live = true;
+		setToken(undefined);
 		if (mode !== 'off' && connected && url) {
-			void serverToken(url).then((found) => {
-				if (live) {
-					setToken(found);
+			void readToken(url).then((found) => {
+				if (live && found) {
+					setToken({url, token: found});
 				}
 			});
 		}
@@ -49,10 +42,10 @@ function useIconSource(host: string, always: boolean): Source | undefined {
 	}
 
 	if (connected && url) {
-		return token
+		return token?.url === url
 			? {
 					uri: `${url}/v1/icon?host=${encodeURIComponent(host)}`,
-					headers: {Authorization: `Bearer ${token}`},
+					headers: {Authorization: `Bearer ${token.token}`},
 				}
 			: undefined;
 	}
