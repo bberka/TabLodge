@@ -448,59 +448,61 @@ function Help() {
 							saved, GitHub stars, Hacker News favorites, Stack Overflow
 							bookmarks, dev.to reading list, Lobsters saved, Bluesky saved
 							posts, SoundCloud likes, Spotify library, Letterboxd watchlist,
-							IMDb watchlist, Goodreads Want to Read, Medium reading list, or
-							Substack saved. The browser asks for access to that site only, and
-							nothing runs there until you allow it. Only the sites you added
-							are listed. Then, when you save something there, {PROJECT.name}{' '}
-							bookmarks the same link in the site&apos;s own column, or in the
-							one you choose under Save to. The first save creates the
-							site&apos;s column with an icon and a color for that site, which
-							you can rename and change like any column; saves keep going there.
-							It also starts with the site&apos;s address in its websites (under
-							Advanced in the Edit column dialog), so a page on that site you
-							bookmark with the toolbar popup, the Bookmark this page shortcut,
-							or the browser star goes there too, unless another column already
-							lists that site. Remove the address to stop that. Each site has
-							one such column on all your devices, even when two of them save at
-							the same time. Add bookmark never starts on a site&apos;s column,
-							so saves on a site do not change where your own bookmarks go. When
-							you delete a site&apos;s column, {PROJECT.name} also offers to
-							stop saving from that site, which removes the site as Remove does;
-							without that, the next save there creates the column again. Undo
-							brings the site back too, after asking for its access again. On
-							the Android app, the column list says which site a column is saved
-							from. It saves a video you add to Watch later, a Reddit post or
-							comment, an X post you bookmark, an Instagram post or reel, a
-							GitHub repository you star (titled with its name and description),
-							a Hacker News story you favorite, a Stack Overflow question you
-							bookmark, a dev.to article you save to your reading list, a
-							Lobsters story you save, a Bluesky post you save, a track or
-							playlist you like on SoundCloud, a song, album, playlist, show, or
-							episode you save to your Spotify library in the web player, a film
-							you add to your Letterboxd or IMDb watchlist, a book you mark Want
-							to Read on Goodreads, a Medium story you bookmark, a Substack post
-							you save, or a product you save on Amazon, eBay, Trendyol, or
-							Hepsiburada. Medium and Substack publications on their own domains
-							are not covered. Posts from X, Instagram, and Bluesky are titled
-							with the start of their text or caption. A Hacker News or Lobsters
-							story is saved at the address it links to, with its discussion
-							page in the note; a text post with no link is saved at its
-							discussion page. Shopping saves store the visible price at save
-							time in the bookmark&apos;s note as a one-time snapshot, with no
-							price tracking. Under Save to, under each added site, you can
-							choose another column; if that column is deleted, saves go to the
-							site&apos;s own column again until you choose one. A small notice
-							in the page, in your {PROJECT.name} theme and accent color, offers
-							Undo; press Tab to reach it. A link already in your bookmarks or
-							in the trash bin is not saved again. {PROJECT.name} only watches
-							for your own clicks on the site&apos;s save controls (and, on the
-							saved pages listed below, reads the saved list shown there), reads
-							the link from the page (and, on a site set to Save to{' '}
-							{PROJECT.name} only, stops that click), and makes no network
-							requests of its own; the bookmark syncs only if you connected your
-							own server. It recognizes the English labels of those controls.
-							The Bookmark button on X, Star on GitHub, and the save buttons on
-							Stack Overflow and dev.to work in any language, and so do Like on
+							IMDb watchlist, Goodreads Want to Read, Medium reading list,
+							Substack saved, Amazon wish lists, eBay Watchlist, Trendyol
+							favorites, or Hepsiburada favorites. The browser asks for access
+							to that site only, and nothing runs there until you allow it. Only
+							the sites you added are listed. Then, when you save something
+							there, {PROJECT.name} bookmarks the same link in the site&apos;s
+							own column, or in the one you choose under Save to. The first save
+							creates the site&apos;s column with an icon and a color for that
+							site, which you can rename and change like any column; saves keep
+							going there. It also starts with the site&apos;s address in its
+							websites (under Advanced in the Edit column dialog), so a page on
+							that site you bookmark with the toolbar popup, the Bookmark this
+							page shortcut, or the browser star goes there too, unless another
+							column already lists that site. Remove the address to stop that.
+							Each site has one such column on all your devices, even when two
+							of them save at the same time. Add bookmark never starts on a
+							site&apos;s column, so saves on a site do not change where your
+							own bookmarks go. When you delete a site&apos;s column,{' '}
+							{PROJECT.name} also offers to stop saving from that site, which
+							removes the site as Remove does; without that, the next save there
+							creates the column again. Undo brings the site back too, after
+							asking for its access again. On the Android app, the column list
+							says which site a column is saved from. It saves a video you add
+							to Watch later, a Reddit post or comment, an X post you bookmark,
+							an Instagram post or reel, a GitHub repository you star (titled
+							with its name and description), a Hacker News story you favorite,
+							a Stack Overflow question you bookmark, a dev.to article you save
+							to your reading list, a Lobsters story you save, a Bluesky post
+							you save, a track or playlist you like on SoundCloud, a song,
+							album, playlist, show, or episode you save to your Spotify library
+							in the web player, a film you add to your Letterboxd or IMDb
+							watchlist, a book you mark Want to Read on Goodreads, a Medium
+							story you bookmark, a Substack post you save, or a product you
+							save on Amazon, eBay, Trendyol, or Hepsiburada. Medium and
+							Substack publications on their own domains are not covered. Posts
+							from X, Instagram, and Bluesky are titled with the start of their
+							text or caption. A Hacker News or Lobsters story is saved at the
+							address it links to, with its discussion page in the note; a text
+							post with no link is saved at its discussion page. Shopping saves
+							store the visible price at save time in the bookmark&apos;s note
+							as a one-time snapshot, with no price tracking. Under Save to,
+							under each added site, you can choose another column; if that
+							column is deleted, saves go to the site&apos;s own column again
+							until you choose one. A small notice in the page, in your{' '}
+							{PROJECT.name} theme and accent color, offers Undo; press Tab to
+							reach it. A link already in your bookmarks or in the trash bin is
+							not saved again. {PROJECT.name} only watches for your own clicks
+							on the site&apos;s save controls (and, on the saved pages listed
+							below, reads the saved list shown there), reads the link from the
+							page (and, on a site set to Save to {PROJECT.name} only, stops
+							that click), and makes no network requests of its own; the
+							bookmark syncs only if you connected your own server. It
+							recognizes the English labels of those controls. The Bookmark
+							button on X, Star on GitHub, and the save buttons on Stack
+							Overflow and dev.to work in any language, and so do Like on
 							SoundCloud, the save buttons on Spotify and IMDb, Want to Read on
 							Goodreads, and the bookmark on Medium; the Share menu item on X
 							and the save button on Bluesky work in English. If a site changes
@@ -918,7 +920,7 @@ function Help() {
 				},
 				{
 					title: 'Sync between devices',
-					body: `Run the ${PROJECT.name} sync server yourself, with Docker or on your own Cloudflare account (without a server, Settings under Sync walks you through it: Generate token makes and copies a token, and Deploy to Cloudflare sets the server up on your free Cloudflare account without installing anything), and connect each browser in Settings under Sync with the server address and its token. Sessions, saved tabs, folders, bookmark columns, bookmarks, excluded sites, and settings then stay the same on every connected browser, and a change shows up on the others within a moment while they are open. Edits to different items on different devices combine; when two devices change the same item at once, the later edit wins. Snapshots and backups do not sync, though their settings do. Sync settings in Settings under Sync is on by default; turn it off to keep this browser’s settings separate. Settings both apps share, such as removing tracking parameters and how links are shown, also reach the Android app. The theme, the accents, and the dashboard layout follow your other browsers and never change your phones. The device name, the server connection, and Copy backups to Downloads always stay on each device.${isFirefox ? '' : ' Private windows that use the regular library sync with it. A separate saved private library syncs only if you turn on Sync private windows in Settings from a private window (after you connect, Settings offers to open one); with a password it is encrypted before it leaves the browser, and other browsers need the same password to read it. A temporary private library never syncs.'} Changes made offline are sent when the server can be reached again. While sync is on, the sync icon in the dashboard header shows whether it is up to date, waiting to send changes, or unable to reach the server (while a sync runs it spins and turns the accent color). Its label says the state and ends with “Open Sync settings”, which is where it goes when you press it. The server stores your library in plain text, so only use one you trust. Disconnect stops syncing and keeps everything on this device.`,
+					body: `Run the ${PROJECT.name} sync server yourself, with Docker or on your own Cloudflare account (without a server, Settings under Sync walks you through it: Generate token makes and copies a token, and Deploy to Cloudflare sets the server up on your free Cloudflare account without installing anything), and connect each browser in Settings under Sync with the server address and its token. Sessions, saved tabs, folders, bookmark columns, bookmarks, excluded sites, and settings then stay the same on every connected browser, and a change shows up on the others within a moment while they are open. Edits to different items on different devices combine; when two devices change the same item at once, the later edit wins. Snapshots and backups do not sync, though their settings do. Sync settings in Settings under Sync is on by default; turn it off to keep this browser’s settings separate. Settings both apps share, such as removing tracking parameters and how links are shown, also reach the Android app. The theme, the accents, and the dashboard layout follow your other browsers and never change your phones. The device name, the server connection, and Also save a copy to Downloads always stay on each device.${isFirefox ? '' : ' Private windows that use the regular library sync with it. A separate saved private library syncs only if you turn on Sync private windows in Settings from a private window (after you connect, Settings offers to open one); with a password it is encrypted before it leaves the browser, and other browsers need the same password to read it. A temporary private library never syncs.'} Changes made offline are sent when the server can be reached again. While sync is on, the sync icon in the dashboard header shows whether it is up to date, waiting to send changes, or unable to reach the server (while a sync runs it spins and turns the accent color). Its label says the state and ends with “Open Sync settings”, which is where it goes when you press it. The server stores your library in plain text, so only use one you trust. Disconnect stops syncing and keeps everything on this device.`,
 					searchText:
 						'sync server self hosted docker cloudflare devices computers token connect disconnect offline merge conflict',
 				},

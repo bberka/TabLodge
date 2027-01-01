@@ -486,7 +486,7 @@ export function SyncSettings({showStatus}: {showStatus: ShowStatus}) {
 						Link settings such as removing tracking parameters reach every
 						browser and phone you connect. The theme, the accent, and the
 						dashboard layout follow your other browsers but not your phones. The
-						device name and Copy backups to Downloads stay on this device.
+						device name and Also save a copy to Downloads stay on this device.
 						Turning this back on uploads this browser’s settings.
 					</p>
 				</div>

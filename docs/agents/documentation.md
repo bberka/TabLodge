@@ -16,7 +16,7 @@ Change not done while document describes old behavior. Check these for feature n
 - `docs/architecture.md`, `docs/PRIVACY.md`, `docs/self-hosting.md`: storage, sync, permissions, network behavior, server setup.
 - `docs/agents/`: doc for any workflow or app rule you changed.
 
-Research notes are GitHub comments, not files: mobile app memo on issue #1, tab manager comparison on issue #21 (`gh issue view <number> --comments`). Read only for roadmap or competitor questions.
+Research notes are GitHub comments, not files: mobile app memo on issue #1, tab manager comparison on issue #21 (`gh issue view <number> --comments`), roadmap #300. Read only for roadmap or competitor questions.
 
 ## Agent docs
 

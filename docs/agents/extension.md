@@ -1,6 +1,6 @@
 # Extension (`apps/extension`)
 
-The Chrome, Brave, Firefox extension (Manifest V3). Also holds code other apps share: `src/shared/` (library storage, sync protocol and client) and data types. Change there can reach server and Android app, so read [Cross app work](cross-app.md) before editing it.
+The Chrome, Brave, Firefox extension (Manifest V3). Also holds shared code: `src/shared/` (library storage, sync protocol and client) and data types. Changes reach server, Android app, and MCP, so read [Cross app work](cross-app.md) before editing it.
 
 ## Where things are
 

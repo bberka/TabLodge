@@ -11,11 +11,12 @@ Workflows in `.github/workflows/`: `test.yml` (checks on every pull request and 
 | Only `docs/`, `*.md`, `LICENSE`, `apps/site/`, issue templates | none (the website has its own workflow) |
 | `apps/mobile/` | `lint`, `typecheck`, `unit`, `mobile` |
 | `apps/server/` | `lint`, `typecheck`, `unit`, `cloudflare` |
+| `apps/mcp/` | `lint`, `typecheck`, `unit` |
 | `apps/extension/src/shared/` | all of them |
 | other `apps/extension/` | `lint`, `typecheck`, `unit`, and the browser jobs (`extension`, `a11y`, `browser`, `private-storage`) |
 | anything else, including `package.json`, the lockfile, and this workflow | all of them |
 
-Path `changes` job does not know runs everything, so add rule there when new top level folder should skip jobs. The jobs:
+Unknown path runs every job; add a rule when a top level folder should skip jobs. The jobs:
 
 | Job | Runs |
 | --- | --- |
@@ -30,7 +31,7 @@ Path `changes` job does not know runs everything, so add rule there when new top
 | `cloudflare` | `pnpm run cf:bundle`, then `git diff --exit-code` on `apps/server/cloudflare-deploy` |
 | `mobile` | `pnpm run mobile:export`, which first lists licences of every package in bundle, fails on one with no licence |
 
-Jobs run side by side, so slowest sets wait. Split a job before it becomes longest. Every tracked source file must belong to exactly one `lint` group, so add new top level folder to third. `check:a11y` runs every fourth check when `A11Y_SHARD=<index>/4` set, each shard seeds own profile, so a check must not rely on state an earlier check left.
+Jobs run side by side, so slowest sets wait. Split a job before it becomes longest. Every tracked source file belongs to one `lint` group; add a new top level folder to the third. `check:a11y` runs every fourth check when `A11Y_SHARD=<index>/4` set, each shard seeds own profile, so a check must not rely on state an earlier check left.
 
 Browser jobs install Playwright Chromium with `vp run browser:install`, cache `~/.cache/ms-playwright`. What CI does not run: Android Gradle build (only **Mobile** does, behind path filter), Docker image build (only **Sync server image**, behind path filter), website build (**Pages** runs on every pull request, because its check is required). Nothing runs app on emulator or checks Store publishing steps.
 
