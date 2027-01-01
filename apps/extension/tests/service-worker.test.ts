@@ -8791,6 +8791,37 @@ test('RESTORE_FULL_BACKUP enables restored Sources immediately when host permiss
 	);
 });
 
+test('RESTORE_FULL_BACKUP nudges sync after restoring Sources', async () => {
+	let clearedAtSources = false;
+	const harness = createWorkerHarness(stateWithSession(), undefined, {
+		manualTimers: true,
+		storage: regularSync,
+		afterLocalSet(values) {
+			if (!Object.hasOwn(values, 'tablodge.sources')) {
+				return;
+			}
+
+			harness.timers.clear();
+			clearedAtSources = true;
+		},
+	});
+	const restored = await harness.sendMessage(
+		fullBackupInput({
+			preferences: {
+				uiTheme: 'dark',
+				uiAccent: 'blue',
+				sources: {youtube: {keepOffSite: true}},
+			},
+		}),
+	);
+	assert.equal(restored.ok, true, restored.error);
+	assert.equal(clearedAtSources, true);
+	assert.ok(
+		[...harness.timers.values()].some((timer) => timer.delay <= 10_000),
+		'the Sources write schedules a sync',
+	);
+});
+
 test('RESTORE_FULL_BACKUP keeps existing Sources and privateAccent when restoring an older backup without those fields', async () => {
 	const harness = createWorkerHarness(bookmarksState(), undefined, {
 		storage: {
@@ -15369,6 +15400,52 @@ test('a saved page counts what the library lacks and adds exactly that, in its o
 	);
 	assert.equal(undone.ok, true, undone.ok ? '' : undone.error);
 	assert.equal(inColumn().length, 1);
+});
+
+test('saved page catch-up reads bookmarks without loading sessions', async () => {
+	const harness = sourcesHarness();
+	await switchOnReddit(harness);
+	await harness.sendMessage({type: 'CREATE_BOOKMARK_COLUMN', name: 'Warm'});
+	const sessions = Object.keys(harness.extraStorage).filter((key) =>
+		key.startsWith('tablodge.session.session-1.'),
+	);
+	assert.ok(sessions.length > 0);
+	for (const key of sessions) {
+		harness.extraStorage[key] = {tabs: []};
+	}
+
+	const links = [savedPost('aaa111')];
+	assert.deepEqual(
+		await counted(
+			harness.sendMessage(
+				{type: 'SITE_SOURCE_CATCH_UP', source: 'reddit', links},
+				redditSaved,
+			),
+		),
+		{ok: true, missing: 1, ask: true, mode: 'add'},
+	);
+	assert.equal(
+		(
+			await harness.sendMessage(
+				{type: 'SITE_SOURCE_CATCH_UP_ADD', source: 'reddit', links},
+				redditSaved,
+			)
+		).ok,
+		true,
+	);
+	await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_CATCH_UP_DISMISS',
+			source: 'reddit',
+			links: [savedPost('bbb222')],
+		},
+		redditSaved,
+	);
+	assert.equal(
+		(await harness.sendMessage({type: 'GET_STATE'})).ok,
+		false,
+		'a whole read still trips over the damaged session record',
+	);
 });
 
 test('Not now keeps the saved page quiet until a new missing item appears', async () => {

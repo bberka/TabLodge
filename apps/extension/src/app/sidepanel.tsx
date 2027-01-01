@@ -315,32 +315,47 @@ function SidePanel() {
 
 	const bookmarkGroups = useMemo(() => {
 		const known = new Set(columns?.map((column) => column.id));
-		const all = [...(columns || []), {id: UNFILED, name: 'Unfiled'}].map(
-			(column) => ({
+		const grouped = new Map<string, SavedBookmark[]>();
+		for (const bookmark of bookmarks) {
+			if (!matches(bookmark.title, bookmark.url, bookmark.notes)) {
+				continue;
+			}
+
+			const columnId = known.has(bookmark.columnId)
+				? bookmark.columnId
+				: UNFILED;
+			const items = grouped.get(columnId);
+			if (items) {
+				items.push(bookmark);
+			} else {
+				grouped.set(columnId, [bookmark]);
+			}
+		}
+
+		return [...(columns || []), {id: UNFILED, name: 'Unfiled'}]
+			.map((column) => ({
 				id: column.id,
 				name: column.name,
-				items: bookmarks.filter(
-					(bookmark) =>
-						(bookmark.columnId === column.id ||
-							(column.id === UNFILED && !known.has(bookmark.columnId))) &&
-						matches(bookmark.title, bookmark.url, bookmark.notes),
-				),
-			}),
-		);
-		return all.filter((column) => column.items.length > 0);
+				items: grouped.get(column.id) ?? [],
+			}))
+			.filter((column) => column.items.length > 0);
 	}, [bookmarks, columns, matches]);
 
 	const visibleSessions = useMemo(
 		() =>
-			sessions
-				.map((session) => ({
-					session,
-					tabs: matches(session.name)
-						? session.tabs
-						: session.tabs.filter((tab) => matches(tab.title, tab.url)),
-				}))
-				.filter(({session, tabs}) => matches(session.name) || tabs.length > 0),
-		[sessions, matches],
+			search
+				? sessions
+						.map((session) => ({
+							session,
+							tabs: matches(session.name)
+								? session.tabs
+								: session.tabs.filter((tab) => matches(tab.title, tab.url)),
+						}))
+						.filter(
+							({session, tabs}) => matches(session.name) || tabs.length > 0,
+						)
+				: sessions.map((session) => ({session, tabs: session.tabs})),
+		[sessions, search, matches],
 	);
 
 	const sectionCount =
