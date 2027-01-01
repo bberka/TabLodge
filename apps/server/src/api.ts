@@ -75,7 +75,7 @@ export const DEFAULT_LIMITS: Limits = {
 };
 const MINUTE_MS = 60 * 1000;
 
-const MAX_BODY_BYTES = 8 * 1024 * 1024;
+export const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_PUSH_CHANGES = 500;
 const MAX_CHANGE_BYTES = 256 * 1024;
 const MAX_KEY_CHARS = 4096;
@@ -111,7 +111,7 @@ export type ApiOptions = {
 
 const utf8Bytes = (text: string) => new TextEncoder().encode(text).length;
 
-const problem = (error: string, detail?: Record<string, unknown>) => ({
+export const problem = (error: string, detail?: Record<string, unknown>) => ({
 	error,
 	...detail,
 });

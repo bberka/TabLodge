@@ -24,6 +24,7 @@ import {
 	readyMessage,
 } from './live';
 import {sqlite} from './node-sqlite';
+import {mountPrivateProxy} from './private-proxy';
 import {SqlChangeLog} from './sql-change-log';
 import {SqlPageStore} from './shared-pages';
 import {runTransfer} from './transfer';
@@ -139,21 +140,7 @@ function startServer() {
 		live(() => main),
 	);
 	app.get(`${PRIVATE_PREFIX}${LIVE_PATH}`, live(privateLibrary));
-	app.all(`${PRIVATE_PREFIX}/*`, async (c) => {
-		const url = new URL(c.req.url);
-		url.pathname = url.pathname.slice(PRIVATE_PREFIX.length);
-		const {method} = c.req;
-		return privateLibrary().api.fetch(
-			new Request(url, {
-				method,
-				headers: c.req.raw.headers,
-				body:
-					method === 'GET' || method === 'HEAD'
-						? undefined
-						: await c.req.arrayBuffer(),
-			}),
-		);
-	});
+	mountPrivateProxy(app, privateLibrary);
 	app.all('*', async (c) => main.api.fetch(c.req.raw));
 
 	const port = positive('PORT', 8787);
