@@ -20,12 +20,15 @@ import {
 	onPrivatePasswordUpdated,
 	openFromServer,
 	PASSWORD_UPDATED_NOTICE,
+	privateEraseCopy,
+	privateEraseNotice,
 	privateServerInfo,
 	protectPrivate,
 	refreshLockedPrivateKey,
 	removePrivate,
 	setupPrivate,
 	unlockPrivate,
+	type PrivateEraseCopy,
 } from './private-library';
 
 export type PrivateSheet = 'setup' | 'unlock' | 'server' | 'protect' | 'change';
@@ -372,13 +375,23 @@ function UnlockForm({onDone}: {onDone: () => void}) {
 	);
 }
 
-export function confirmErase(
+export async function confirmErase(
 	afterErase?: () => void,
 	onWorking?: (working: boolean) => void,
-) {
+): Promise<void> {
+	onWorking?.(true);
+	let copy: PrivateEraseCopy;
+	try {
+		copy = await privateEraseCopy();
+	} catch {
+		copy = 'uncertain';
+	} finally {
+		onWorking?.(false);
+	}
+
 	confirm(
 		'Erase the private library from this phone?',
-		'Its bookmarks and sessions and its password are deleted from this phone, and you start again with a new password. Your server keeps its copy, if it has one, and you can bring it back from there with its password.',
+		privateEraseNotice(copy),
 		{label: 'Erase', destructive: true},
 		() => {
 			onWorking?.(true);

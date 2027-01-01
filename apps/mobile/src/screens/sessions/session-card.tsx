@@ -426,7 +426,7 @@ export const SessionCard = memo(SessionCardView);
 const styles = StyleSheet.create({
 	footer: {flexDirection: 'row', gap: 8, padding: 8},
 	footerButton: {flex: 1},
-	tabCompact: {minHeight: 40, paddingVertical: 4},
+	tabCompact: {minHeight: TARGET, paddingVertical: 4},
 	head: {flexDirection: 'row', alignItems: 'center'},
 	headMain: {
 		flex: 1,

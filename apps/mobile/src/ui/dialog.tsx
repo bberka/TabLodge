@@ -9,6 +9,7 @@ import {
 	View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {markActive} from '../private/private-autolock';
 import {keyboardInset, settleKeyboard} from './keyboard';
 import {motion} from './motion';
 import {TARGET, useColors, useShape} from './theme';
@@ -145,6 +146,7 @@ export function DialogHost() {
 					styles.root,
 					{paddingTop: insets.top + 16, paddingBottom: keyboard},
 				]}
+				onTouchStart={markActive}
 			>
 				<Animated.View style={[styles.scrim, {opacity: progress}]}>
 					<Pressable
@@ -235,7 +237,7 @@ const styles = StyleSheet.create({
 	row: {flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8},
 	stack: {gap: 4, marginTop: 8},
 	button: {
-		minHeight: TARGET - 4,
+		minHeight: TARGET,
 		paddingHorizontal: 16,
 		alignItems: 'center',
 		justifyContent: 'center',

@@ -245,6 +245,8 @@ export function SaveLinksForm({
 						)}
 					</View>
 				)}
+			</ScrollView>
+			<View style={[styles.footer, {borderColor: colors.border}]}>
 				{problem !== '' && (
 					<Text accessibilityLiveRegion="polite" style={{color: colors.danger}}>
 						{problem}
@@ -257,14 +259,20 @@ export function SaveLinksForm({
 					loading={saving}
 					onPress={() => void save()}
 				/>
-			</ScrollView>
+			</View>
 		</View>
 	);
 }
 
 const styles = StyleSheet.create({
 	screen: {flexShrink: 1},
-	scroll: {flexGrow: 0},
+	scroll: {flexGrow: 0, flexShrink: 1},
+	footer: {
+		gap: 8,
+		paddingHorizontal: 20,
+		paddingVertical: 12,
+		borderTopWidth: StyleSheet.hairlineWidth,
+	},
 	body: {paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8, gap: 14},
 	group: {gap: 8},
 });

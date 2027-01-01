@@ -11,6 +11,7 @@ import {
 	View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {markActive} from '../private/private-autolock';
 import {keyboardInset, settleKeyboard} from './keyboard';
 import {motion, spring} from './motion';
 import {useColors, useShape} from './theme';
@@ -178,6 +179,7 @@ function Sheet({
 				styles.root,
 				{paddingTop: insets.top + 8, paddingBottom: keyboard},
 			]}
+			onTouchStart={markActive}
 		>
 			<Animated.View
 				style={[styles.scrim, {opacity: scrim}]}
