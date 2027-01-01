@@ -10178,7 +10178,7 @@ async function countSourceCatchUp(
 		return {ok: true, missing: 0, ask: false};
 	}
 
-	const store = await getStore();
+	const {store} = await openStore({bookmarks: 'all'});
 	const missing = await missingFromSource(store, source, links);
 	const dismissed = (await readCatchUpState())[source.id];
 	return {
@@ -10202,10 +10202,10 @@ async function addSourceCatchUp(
 	const label = siteSourceUndoLabel(source);
 	const bookmarkIds: string[] = [];
 	let columnId = '';
-	let newColumnId: string | undefined;
+	let newColumn: {id: string; hash: string} | undefined;
 	const now = Date.now();
 	const add = async (): Promise<ActionResult<'SITE_SOURCE_CATCH_UP_ADD'>> => {
-		const store = await getStore();
+		const {store, save} = await openStore({bookmarks: 'all'});
 		const missing = await missingFromSource(store, source, links);
 		const answered = automatic
 			? new Set((await readCatchUpState())[source.id])
@@ -10221,9 +10221,18 @@ async function addSourceCatchUp(
 		const column = sourceSaveColumn(store, source, state, now);
 		columnId = column.id;
 		if (store.bookmarkColumns.length > columnCount) {
-			newColumnId = column.id;
+			const stored = normalizeBookmarkColumn(column);
+			if (stored) {
+				newColumn = {id: stored.id, hash: undoHash(stored)};
+			}
 		}
 
+		const {cleanTitles} = store.settings;
+		const openTitles = added.some((link) =>
+			bookmarkTitleIsUrl(link.title, link.url),
+		)
+			? await openBookmarkTitleMap(cleanTitles)
+			: undefined;
 		const device = await savedHere();
 		const inserted: Bookmark[] = [];
 		for (const link of added) {
@@ -10232,11 +10241,14 @@ async function addSourceCatchUp(
 			bookmarkIds.push(id);
 			inserted.push({
 				id,
-				title: await bestBookmarkTitle(
-					link.title,
-					link.url,
-					store.settings.cleanTitles,
-				),
+				title:
+					openTitles && bookmarkTitleIsUrl(link.title, link.url)
+						? importedBookmarkTitle(link.title, link.url, openTitles)
+						: pageTitle(
+								link.title,
+								fallbackBookmarkTitle(link.url),
+								cleanTitles,
+							),
 				url: link.url,
 				columnId: column.id,
 				...(notes && {notes}),
@@ -10252,7 +10264,7 @@ async function addSourceCatchUp(
 			store.settings.newBookmarkPosition,
 		);
 
-		await writeStore(store);
+		await save();
 		return {ok: true, added: added.length, column: column.name};
 	};
 
@@ -10267,9 +10279,6 @@ async function addSourceCatchUp(
 		}
 
 		try {
-			const column = (await getStore()).bookmarkColumns.find(
-				(entry) => entry.id === newColumnId,
-			);
 			const record: UndoRecord = {
 				id: makeId(),
 				label,
@@ -10281,9 +10290,7 @@ async function addSourceCatchUp(
 					bookmarkIds,
 					columnId,
 					addedAt: now,
-					...(column && {
-						newColumn: {id: column.id, hash: undoHash(column)},
-					}),
+					...(newColumn && {newColumn}),
 					unseen: true,
 				},
 			};
@@ -10330,7 +10337,8 @@ async function dismissSourceCatchUp(
 			return;
 		}
 
-		const missing = await missingFromSource(await getStore(), source, links);
+		const {store} = await openStore({bookmarks: 'all'});
+		const missing = await missingFromSource(store, source, links);
 		const state = await readCatchUpState();
 		state[source.id] = dismissMissing(state[source.id], missing);
 		await chrome.storage.local.set({

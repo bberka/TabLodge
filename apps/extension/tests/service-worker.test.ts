@@ -15371,6 +15371,52 @@ test('a saved page counts what the library lacks and adds exactly that, in its o
 	assert.equal(inColumn().length, 1);
 });
 
+test('saved page catch-up reads bookmarks without loading sessions', async () => {
+	const harness = sourcesHarness();
+	await switchOnReddit(harness);
+	await harness.sendMessage({type: 'CREATE_BOOKMARK_COLUMN', name: 'Warm'});
+	const sessions = Object.keys(harness.extraStorage).filter((key) =>
+		key.startsWith('tablodge.session.session-1.'),
+	);
+	assert.ok(sessions.length > 0);
+	for (const key of sessions) {
+		harness.extraStorage[key] = {tabs: []};
+	}
+
+	const links = [savedPost('aaa111')];
+	assert.deepEqual(
+		await counted(
+			harness.sendMessage(
+				{type: 'SITE_SOURCE_CATCH_UP', source: 'reddit', links},
+				redditSaved,
+			),
+		),
+		{ok: true, missing: 1, ask: true, mode: 'add'},
+	);
+	assert.equal(
+		(
+			await harness.sendMessage(
+				{type: 'SITE_SOURCE_CATCH_UP_ADD', source: 'reddit', links},
+				redditSaved,
+			)
+		).ok,
+		true,
+	);
+	await harness.sendMessage(
+		{
+			type: 'SITE_SOURCE_CATCH_UP_DISMISS',
+			source: 'reddit',
+			links: [savedPost('bbb222')],
+		},
+		redditSaved,
+	);
+	assert.equal(
+		(await harness.sendMessage({type: 'GET_STATE'})).ok,
+		false,
+		'a whole read still trips over the damaged session record',
+	);
+});
+
 test('Not now keeps the saved page quiet until a new missing item appears', async () => {
 	const harness = sourcesHarness();
 	await switchOnReddit(harness);
