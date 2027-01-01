@@ -1,13 +1,14 @@
 import {useState} from 'react';
 import type {Session, Store} from '../../../../extension/src/shared/types';
-import {edit, getShownLibrary} from '../../library/library-store';
+import {edit, editIn, getShownLibrary} from '../../library/library-store';
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {sessionDeleteQuestion} from '../../../../extension/src/shared/delete-question';
 import {linkToOpen, type LinkSettings} from '../../library/links';
 import {openAll} from '../../platform/open-links';
 import {showSnack} from '../../ui/snackbar';
 import {useColors} from '../../ui/theme';
-import {trashDeleted} from '../../library/trash-store';
+import {trashDeleted, untrashDeleted} from '../../library/trash-store';
+import {isPrivateView} from '../../library/view';
 import {ActionBar} from '../bookmarks/bookmark-parts';
 import {openShare} from '../transfer/transfer-sheets';
 import {MoveSessionsSheet} from './session-sheets';
@@ -39,6 +40,7 @@ export function SessionSelectionBar({
 	const colors = useColors();
 	const [moving, setMoving] = useState(false);
 	const deleteSelected = (ids: ReadonlySet<string>) => {
+		const library = isPrivateView() ? 'private' : 'regular';
 		const gone = getShownLibrary().groups.filter((session) =>
 			ids.has(session.id),
 		);
@@ -46,13 +48,19 @@ export function SessionSelectionBar({
 			return;
 		}
 
-		void edit((current) => deleteSessions(current, gone, Date.now));
-		void trashDeleted(gone.map((session) => ({kind: 'session', session})));
+		void editIn(library, (current) => deleteSessions(current, gone, Date.now));
+		const trashed = trashDeleted(
+			gone.map((session) => ({kind: 'session', session})),
+			library,
+		);
 		stop();
 		showSnack(`Deleted ${sessionCount(gone.length)}`, {
 			label: 'Undo',
-			run() {
-				void edit((current) => restoreSessions(current, gone, Date.now));
+			async run() {
+				await editIn(library, (current) =>
+					restoreSessions(current, gone, Date.now),
+				);
+				await untrashDeleted(library, await trashed);
 			},
 		});
 	};

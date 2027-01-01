@@ -29,7 +29,7 @@ import {
 	searchBookmarks,
 } from '../../library/board-edits';
 import {
-	edit,
+	editIn,
 	getShownLibrary,
 	newId,
 	setSyncedSetting,
@@ -39,7 +39,7 @@ import {
 import {editDone, editWithUndo} from '../../library/undoable-edit';
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {bookmarkDeleteQuestion} from '../../../../extension/src/shared/delete-question';
-import {trashDeleted} from '../../library/trash-store';
+import {trashDeleted, untrashDeleted} from '../../library/trash-store';
 import {linkToOpen} from '../../library/links';
 import {openAll, openLink} from '../../platform/open-links';
 import {useLinkSettings} from '../../library/use-link-settings';
@@ -58,7 +58,7 @@ import {useStableCallback} from '../../ui/stable-callback';
 import {trackScroll} from '../../ui/scroll-state';
 import {useScrollTop} from '../../ui/scroll-top';
 import {bookmarkSortName} from '../../library/bookmark-sort';
-import {useView} from '../../library/view';
+import {isPrivateView, useView} from '../../library/view';
 import {usePrivateState} from '../../private/private-library';
 import {
 	canSendToPrivate,
@@ -338,13 +338,19 @@ export function BookmarksScreen({
 		: [];
 
 	const deleteNow = (ids: ReadonlySet<string>) => {
+		const library = isPrivateView() ? 'private' : 'regular';
 		const gone = removedBookmarks(getShownLibrary(), ids);
 		if (gone.length === 0) {
 			return;
 		}
 
-		void edit((current) => removeBookmarks(current, ids, Date.now()));
-		void trashDeleted(gone.map((entry) => ({kind: 'bookmark', ...entry})));
+		void editIn(library, (current) =>
+			removeBookmarks(current, ids, Date.now()),
+		);
+		const trashed = trashDeleted(
+			gone.map((entry) => ({kind: 'bookmark', ...entry})),
+			library,
+		);
 		selection.stop();
 		showSnack(
 			gone.length === 1
@@ -352,8 +358,8 @@ export function BookmarksScreen({
 				: `${gone.length} bookmarks deleted`,
 			{
 				label: 'Undo',
-				run() {
-					void edit((current) =>
+				async run() {
+					await editIn(library, (current) =>
 						restoreBookmarks(
 							current,
 							gone,
@@ -361,6 +367,7 @@ export function BookmarksScreen({
 							Date.now(),
 						),
 					);
+					await untrashDeleted(library, await trashed);
 				},
 			},
 		);

@@ -9,8 +9,9 @@ import {
 	type SessionFolderView,
 	sessionsIn,
 } from '../../library/session-edits';
-import {edit} from '../../library/library-store';
-import {trashDeleted} from '../../library/trash-store';
+import {editIn} from '../../library/library-store';
+import {trashDeleted, untrashDeleted} from '../../library/trash-store';
+import {isPrivateView} from '../../library/view';
 import {type SheetAction} from '../../ui/action-sheet';
 import {columnGlyph, useChipLook} from '../../ui/column-icons';
 import {showSnack} from '../../ui/snackbar';
@@ -142,16 +143,23 @@ export function folderMenuFor(
 				label: 'Delete folder',
 				destructive: true,
 				onPress() {
+					const library = isPrivateView() ? 'private' : 'regular';
 					const held = sessions.map((session) => session.id);
-					void edit((current) => deleteFolder(current, id, Date.now()));
-					void trashDeleted([{kind: 'folder', folder, sessionIds: held}]);
+					void editIn(library, (current) =>
+						deleteFolder(current, id, Date.now()),
+					);
+					const trashed = trashDeleted(
+						[{kind: 'folder', folder, sessionIds: held}],
+						library,
+					);
 					removed(id);
 					showSnack(`Deleted ${folder.name}`, {
 						label: 'Undo',
-						run() {
-							void edit((current) =>
+						async run() {
+							await editIn(library, (current) =>
 								restoreFolder(current, folder, held, Date.now()),
 							);
+							await untrashDeleted(library, await trashed);
 						},
 					});
 				},

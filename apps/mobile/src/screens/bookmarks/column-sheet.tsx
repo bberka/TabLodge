@@ -16,7 +16,7 @@ import {
 } from '../../library/board-edits';
 import {showSnack} from '../../ui/snackbar';
 import {
-	edit,
+	editIn,
 	getShownLibrary,
 	newId,
 	useLibrary,
@@ -24,7 +24,8 @@ import {
 import {askBeforeDeleting} from '../../library/delete-prompt';
 import {columnDeleteQuestion} from '../../../../extension/src/shared/delete-question';
 import {editDone, editWithUndo} from '../../library/undoable-edit';
-import {trashDeleted} from '../../library/trash-store';
+import {trashDeleted, untrashDeleted} from '../../library/trash-store';
+import {isPrivateView} from '../../library/view';
 import {useColors} from '../../ui/theme';
 import {Button, Field, IconButton} from '../../ui/widgets';
 
@@ -58,6 +59,7 @@ function columnAfterDelete(store: Store, id: string) {
 }
 
 function deleteColumnWithUndo(id: string, onDeleted: () => void): void {
+	const library = isPrivateView() ? 'private' : 'regular';
 	const store = getShownLibrary();
 	const whole = store.bookmarkColumns.find((entry) => entry.id === id);
 	if (!whole) {
@@ -66,15 +68,21 @@ function deleteColumnWithUndo(id: string, onDeleted: () => void): void {
 
 	const own = store.bookmarks.filter((bookmark) => bookmark.columnId === id);
 	const target = columnAfterDelete(store, id);
-	void edit((current) =>
+	void editIn(library, (current) =>
 		deleteColumn(current, id, target?.id ?? '', Date.now()),
 	);
-	void trashDeleted([{kind: 'column', column: whole, bookmarks: own}]);
+	const trashed = trashDeleted(
+		[{kind: 'column', column: whole, bookmarks: own}],
+		library,
+	);
 	onDeleted();
 	showSnack(`Deleted ${whole.name}`, {
 		label: 'Undo',
-		run() {
-			void edit((current) => restoreColumn(current, whole, own, Date.now()));
+		async run() {
+			await editIn(library, (current) =>
+				restoreColumn(current, whole, own, Date.now()),
+			);
+			await untrashDeleted(library, await trashed);
 		},
 	});
 }
