@@ -8793,15 +8793,16 @@ test('RESTORE_FULL_BACKUP enables restored Sources immediately when host permiss
 
 test('RESTORE_FULL_BACKUP nudges sync after restoring Sources', async () => {
 	let clearedAtSources = false;
-	let harness: ReturnType<typeof createWorkerHarness> | undefined;
-	harness = createWorkerHarness(stateWithSession(), undefined, {
+	const harness = createWorkerHarness(stateWithSession(), undefined, {
 		manualTimers: true,
 		storage: regularSync,
 		afterLocalSet(values) {
-			if (Object.hasOwn(values, 'tablodge.sources')) {
-				harness!.timers.clear();
-				clearedAtSources = true;
+			if (!Object.hasOwn(values, 'tablodge.sources')) {
+				return;
 			}
+
+			harness.timers.clear();
+			clearedAtSources = true;
 		},
 	});
 	const restored = await harness.sendMessage(
