@@ -141,7 +141,15 @@ test('shopping sources match their regional hosts', () => {
 		'amazon',
 	);
 	assert.equal(
+		siteSourceForUrl('https://m.amazon.com.tr/dp/B09V3KXJPB')?.id,
+		'amazon',
+	);
+	assert.equal(
 		siteSourceForUrl('https://www.ebay.co.uk/itm/123456789012')?.id,
+		'ebay',
+	);
+	assert.equal(
+		siteSourceForUrl('https://m.ebay.co.uk/itm/123456789012')?.id,
 		'ebay',
 	);
 	assert.equal(
@@ -150,6 +158,12 @@ test('shopping sources match their regional hosts', () => {
 	);
 	assert.equal(
 		siteSourceForUrl('https://listelerim.hepsiburada.com/begendiklerim')?.id,
+		'hepsiburada',
+	);
+	assert.equal(
+		siteSourceForUrl(
+			'https://m.hepsiburada.com/sony-dualsense-pm-HBC00000123AB',
+		)?.id,
 		'hepsiburada',
 	);
 });

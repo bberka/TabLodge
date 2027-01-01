@@ -706,8 +706,11 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		description:
 			'Products you add to a wish list or save for later on Amazon regional stores',
 		homepage: 'https://www.amazon.com/',
-		origins: AMAZON_DOMAINS.map((domain) => `https://www.${domain}/*`),
-		hosts: AMAZON_DOMAINS.map((domain) => `www.${domain}`),
+		origins: AMAZON_DOMAINS.flatMap((domain) => [
+			`https://www.${domain}/*`,
+			`https://m.${domain}/*`,
+		]),
+		hosts: AMAZON_DOMAINS.flatMap((domain) => [`www.${domain}`, `m.${domain}`]),
 		columnSites: [...AMAZON_DOMAINS],
 		scriptId: 'tablodge-source-amazon',
 		canonicalUrl: amazonProductUrl,
@@ -720,8 +723,11 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		label: 'eBay Watchlist',
 		description: 'Listings you add to your Watchlist on eBay regional stores',
 		homepage: 'https://www.ebay.com/',
-		origins: EBAY_DOMAINS.map((domain) => `https://www.${domain}/*`),
-		hosts: EBAY_DOMAINS.map((domain) => `www.${domain}`),
+		origins: EBAY_DOMAINS.flatMap((domain) => [
+			`https://www.${domain}/*`,
+			`https://m.${domain}/*`,
+		]),
+		hosts: EBAY_DOMAINS.flatMap((domain) => [`www.${domain}`, `m.${domain}`]),
 		columnSites: [...EBAY_DOMAINS],
 		scriptId: 'tablodge-source-ebay',
 		canonicalUrl: ebayItemUrl,
@@ -750,9 +756,14 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		homepage: 'https://www.hepsiburada.com/',
 		origins: [
 			'https://www.hepsiburada.com/*',
+			'https://m.hepsiburada.com/*',
 			'https://listelerim.hepsiburada.com/*',
 		],
-		hosts: ['www.hepsiburada.com', 'listelerim.hepsiburada.com'],
+		hosts: [
+			'www.hepsiburada.com',
+			'm.hepsiburada.com',
+			'listelerim.hepsiburada.com',
+		],
 		columnSites: ['hepsiburada.com'],
 		scriptId: 'tablodge-source-hepsiburada',
 		canonicalUrl: hepsiburadaProductUrl,
