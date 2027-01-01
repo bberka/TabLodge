@@ -313,7 +313,7 @@ export function watchSavedPage({
 			}
 
 			if (outcome.kind === 'empty') {
-				return {ok: true, status: 'done', added: 0};
+				return {ok: true, status: 'empty'};
 			}
 
 			lastAsked = outcome.links
@@ -340,6 +340,7 @@ export function watchSavedPage({
 				status: 'done',
 				added: result.added,
 				...(result.column && {column: result.column}),
+				...(result.undoId && {undoId: result.undoId}),
 			};
 		} finally {
 			runningManual = false;

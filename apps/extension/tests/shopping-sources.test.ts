@@ -7,8 +7,10 @@ import {
 	amazonProductUrl,
 	ebayItemUrl,
 	hepsiburadaProductUrl,
+	savedPageHostsForBookmarks,
 	siteSourceById,
 	siteSourceForUrl,
+	siteSourceSavedPageUrl,
 	sourcePriceNote,
 	trendyolProductUrl,
 } from '../src/app/site-sources';
@@ -141,7 +143,15 @@ test('shopping sources match their regional hosts', () => {
 		'amazon',
 	);
 	assert.equal(
+		siteSourceForUrl('https://m.amazon.com.tr/dp/B09V3KXJPB')?.id,
+		'amazon',
+	);
+	assert.equal(
 		siteSourceForUrl('https://www.ebay.co.uk/itm/123456789012')?.id,
+		'ebay',
+	);
+	assert.equal(
+		siteSourceForUrl('https://m.ebay.co.uk/itm/123456789012')?.id,
 		'ebay',
 	);
 	assert.equal(
@@ -152,6 +162,64 @@ test('shopping sources match their regional hosts', () => {
 		siteSourceForUrl('https://listelerim.hepsiburada.com/begendiklerim')?.id,
 		'hepsiburada',
 	);
+	assert.equal(
+		siteSourceForUrl(
+			'https://m.hepsiburada.com/sony-dualsense-pm-HBC00000123AB',
+		)?.id,
+		'hepsiburada',
+	);
+});
+
+test('shopping saved page URLs use the regional storefront and fall back to the default store', () => {
+	const amazon = siteSourceById('amazon')!;
+	const ebay = siteSourceById('ebay')!;
+	const github = siteSourceById('github')!;
+
+	assert.equal(
+		siteSourceSavedPageUrl(amazon, 'www.amazon.com.tr'),
+		'https://www.amazon.com.tr/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(amazon, 'm.amazon.de'),
+		'https://www.amazon.de/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(ebay, 'www.ebay.co.uk'),
+		'https://www.ebay.co.uk/mye/myebay/watchlist',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(amazon),
+		'https://www.amazon.com/hz/wishlist/ls',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(ebay, 'www.ebay.invalid'),
+		'https://www.ebay.com/mye/myebay/watchlist',
+	);
+	assert.equal(
+		siteSourceSavedPageUrl(github, 'www.amazon.de'),
+		'https://github.com/stars',
+	);
+});
+
+test('savedPageHostsForBookmarks reads regional shopping hosts in bookmark order', () => {
+	const amazon = siteSourceById('amazon')!;
+	const ebay = siteSourceById('ebay')!;
+	const bookmarks = [
+		{url: 'https://www.amazon.com/dp/B09XS7JWHH'},
+		{url: 'https://www.amazon.co.uk/dp/B09TMN58KL'},
+		{url: 'https://www.amazon.co.uk/dp/B012345678'},
+		{url: 'https://www.ebay.de/itm/123456789012'},
+		{url: 'https://github.com/bberka/TabLodge'},
+	];
+
+	assert.deepEqual(savedPageHostsForBookmarks(amazon, bookmarks), [
+		'www.amazon.com',
+		'www.amazon.co.uk',
+	]);
+	assert.deepEqual(savedPageHostsForBookmarks(ebay, bookmarks), [
+		'www.ebay.de',
+	]);
+	assert.deepEqual(savedPageHostsForBookmarks(amazon, undefined), []);
 });
 
 test('sourcePriceNote accepts concise prices and rejects free text or oversized strings', () => {
@@ -247,6 +315,16 @@ test('eBay: Watchlist capture on product page and listing card, already-watching
 	});
 
 	site.document.querySelector('[data-testid="x-price-primary"]')?.remove();
+	assert.deepEqual(site.click('[data-testid="x-watch-action"] button'), {
+		kind: 'save',
+		link: {
+			url: 'https://www.ebay.com/itm/111222333444',
+			title: 'Nintendo Switch OLED White',
+			note: 'US $279.99',
+		},
+	});
+
+	site.document.querySelector('[itemprop="price"]')?.remove();
 	assert.deepEqual(site.click('[data-testid="x-watch-action"] button'), {
 		kind: 'save',
 		link: {
@@ -360,6 +438,16 @@ test('Hepsiburada: like capture on product page and listing card, already-liked 
 	});
 
 	site.document.querySelector('[data-test-id="price-current-price"]')?.remove();
+	assert.deepEqual(site.click('button[data-test-id="like-button"]'), {
+		kind: 'save',
+		link: {
+			url: 'https://www.hepsiburada.com/philips-airfryer-xxl-p-HBCV0000123456',
+			title: 'Philips Airfryer XXL',
+			note: '4.999,00 TL',
+		},
+	});
+
+	site.document.querySelector('[itemprop="price"]')?.remove();
 	assert.deepEqual(site.click('button[data-test-id="like-button"]'), {
 		kind: 'save',
 		link: {

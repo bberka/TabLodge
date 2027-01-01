@@ -15547,6 +15547,23 @@ test('Undo for a catch-up added in a background tab starts when the notice is fi
 	}
 });
 
+test('an extension page can undo a catch-up add whose notice was shown after the tabs closed', async () => {
+	const harness = sourcesHarness();
+	await switchOnReddit(harness);
+	const undoId = await addUnseen(harness, [savedPost('aaa111')]);
+	const seen = await harness.sendMessage({
+		type: 'SITE_SOURCE_UNDO_SEEN',
+		id: undoId,
+	});
+	assert.equal(seen.ok, true, seen.ok ? '' : seen.error);
+	const undone = await harness.sendMessage({
+		type: 'SITE_SOURCE_UNDO',
+		id: undoId,
+	});
+	assert.equal(undone.ok, true, undone.ok ? '' : undone.error);
+	assert.deepEqual(redditAddresses(harness), []);
+});
+
 test('an unseen catch-up Undo record is deleted when its seven days end, with no other activity', async () => {
 	vi.useFakeTimers({toFake: ['Date']});
 	try {

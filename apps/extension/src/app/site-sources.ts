@@ -7,6 +7,7 @@ import {
 	type SourceColumnLook,
 } from '../shared/source-columns';
 import type {
+	Bookmark,
 	BookmarkColumn,
 	SiteSourceNotice,
 	SiteSourceStatus,
@@ -30,6 +31,7 @@ export type SiteSource = {
 	saveLoadsPage?: true;
 	keepOffSite?: true;
 	savedPageUrl?: string;
+	savedPageUrlForHost?: (host: string) => string;
 	savedPageNeedsUsername?: true;
 };
 
@@ -706,28 +708,36 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		description:
 			'Products you add to a wish list or save for later on Amazon regional stores',
 		homepage: 'https://www.amazon.com/',
-		origins: AMAZON_DOMAINS.map((domain) => `https://www.${domain}/*`),
-		hosts: AMAZON_DOMAINS.map((domain) => `www.${domain}`),
+		origins: AMAZON_DOMAINS.flatMap((domain) => [
+			`https://www.${domain}/*`,
+			`https://m.${domain}/*`,
+		]),
+		hosts: AMAZON_DOMAINS.flatMap((domain) => [`www.${domain}`, `m.${domain}`]),
 		columnSites: [...AMAZON_DOMAINS],
 		scriptId: 'tablodge-source-amazon',
 		canonicalUrl: amazonProductUrl,
 		priceNote: true,
 		keepOffSite: true,
 		savedPageUrl: 'https://www.amazon.com/hz/wishlist/ls',
+		savedPageUrlForHost: (host) => `https://${host}/hz/wishlist/ls`,
 	},
 	{
 		id: 'ebay',
 		label: 'eBay Watchlist',
 		description: 'Listings you add to your Watchlist on eBay regional stores',
 		homepage: 'https://www.ebay.com/',
-		origins: EBAY_DOMAINS.map((domain) => `https://www.${domain}/*`),
-		hosts: EBAY_DOMAINS.map((domain) => `www.${domain}`),
+		origins: EBAY_DOMAINS.flatMap((domain) => [
+			`https://www.${domain}/*`,
+			`https://m.${domain}/*`,
+		]),
+		hosts: EBAY_DOMAINS.flatMap((domain) => [`www.${domain}`, `m.${domain}`]),
 		columnSites: [...EBAY_DOMAINS],
 		scriptId: 'tablodge-source-ebay',
 		canonicalUrl: ebayItemUrl,
 		priceNote: true,
 		keepOffSite: true,
 		savedPageUrl: 'https://www.ebay.com/mye/myebay/watchlist',
+		savedPageUrlForHost: (host) => `https://${host}/mye/myebay/watchlist`,
 	},
 	{
 		id: 'trendyol',
@@ -750,9 +760,14 @@ const SITES: ReadonlyArray<Omit<SiteSource, 'column'>> = [
 		homepage: 'https://www.hepsiburada.com/',
 		origins: [
 			'https://www.hepsiburada.com/*',
+			'https://m.hepsiburada.com/*',
 			'https://listelerim.hepsiburada.com/*',
 		],
-		hosts: ['www.hepsiburada.com', 'listelerim.hepsiburada.com'],
+		hosts: [
+			'www.hepsiburada.com',
+			'm.hepsiburada.com',
+			'listelerim.hepsiburada.com',
+		],
 		columnSites: ['hepsiburada.com'],
 		scriptId: 'tablodge-source-hepsiburada',
 		canonicalUrl: hepsiburadaProductUrl,
@@ -780,6 +795,55 @@ export function siteSourceForUrl(href: unknown): SiteSource | undefined {
 
 	const url = parse(href, 'about:blank');
 	return SITE_SOURCES.find((source) => onHost(url, ...source.hosts));
+}
+
+export function siteSourceSavedPageUrl(
+	source: SiteSource,
+	host?: string,
+): string | undefined {
+	if (!source.savedPageUrl) {
+		return undefined;
+	}
+
+	const savedHost = host ? savedPageHost(source, host) : undefined;
+	return savedHost && source.savedPageUrlForHost
+		? source.savedPageUrlForHost(savedHost)
+		: source.savedPageUrl;
+}
+
+export function savedPageHostsForBookmarks(
+	source: SiteSource,
+	bookmarks: ReadonlyArray<Pick<Bookmark, 'url'>> | undefined,
+): string[] {
+	if (!source.savedPageUrlForHost || !bookmarks) {
+		return [];
+	}
+
+	const hosts: string[] = [];
+	for (const bookmark of bookmarks) {
+		if (siteSourceForUrl(bookmark.url)?.id !== source.id) {
+			continue;
+		}
+
+		const url = parse(bookmark.url, 'about:blank');
+		const host = url ? savedPageHost(source, url.hostname) : undefined;
+		if (host && !hosts.includes(host)) {
+			hosts.push(host);
+		}
+	}
+
+	return hosts;
+}
+
+function savedPageHost(source: SiteSource, host: string): string | undefined {
+	const name = host.toLowerCase();
+	const domain = bareDomain(name);
+	return (
+		source.hosts.find(
+			(candidate) =>
+				candidate.startsWith('www.') && bareDomain(candidate) === domain,
+		) ?? (source.hosts.includes(name) ? name : undefined)
+	);
 }
 
 export const SITE_SOURCES_KEY = 'tablodge.sources';

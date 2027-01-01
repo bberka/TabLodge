@@ -49,8 +49,9 @@ function firstPrice(
 				continue;
 			}
 
+			const text = element.textContent?.trim();
 			const price = sourcePriceNote(
-				element.textContent ?? element.getAttribute('content'),
+				text || element.getAttribute('content') || '',
 			);
 			if (price) {
 				return price;
