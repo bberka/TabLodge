@@ -1,17 +1,18 @@
 # TabLodge
 
-Local first tab session + bookmark manager: four apps in pnpm workspace sharing one library format and sync protocol. Humans start at [docs/README.md](docs/README.md); agents load [docs/agents/](docs/agents/) on demand below.
+Local first tab session + bookmark manager: five apps in pnpm workspace sharing one library format and sync protocol. Humans start at [docs/README.md](docs/README.md); agents load [docs/agents/](docs/agents/) on demand below.
 
 ## Layout
 
-- `apps/extension`: Chrome, Brave, Firefox extension. Its `src/shared` and `src/shared/types.ts` also imported by server and Android app
+- `apps/extension`: Chrome, Brave, Firefox extension. Its `src/shared` also imported by server, Android app, and MCP
 - `apps/server`: Self hosted sync server (Docker or Cloudflare)
 - `apps/mobile`: Android app (Expo, React Native)
 - `apps/site`: Website, tablodge.bbay.dev (Astro)
+- `apps/mcp`: Local MCP server ([mcp.md](docs/mcp.md))
 - `scripts/`, `tsconfig/`: Repo tooling and shared TypeScript settings
-- `docs/`: All Markdown except `AGENTS.md` files. `docs/agents/` is for you; each app also has short `AGENTS.md` that loads when you work in it
+- `docs/`: All Markdown except `AGENTS.md` files; `docs/agents/` is for you, plus each app's short `AGENTS.md`
 
-Run tasks as `vp run <task>` from root; scripts in root `package.json` forward to right app.
+Run tasks as `vp run <task>` from root.
 
 ## Hard rules
 

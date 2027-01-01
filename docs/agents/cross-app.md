@@ -1,10 +1,10 @@
 # Cross app work
 
-Apps share one library format and one sync protocol, so feature in one app can need work in another. Decide that before coding.
+Apps share one library and sync protocol, so a feature can need work in multiple apps. Decide before coding.
 
 ## Shared code
 
-`apps/extension/src/shared/` is code extension, server, Android app share: data types (`types.ts`), library storage, sync protocol and client, private library crypto, link helpers. Page code in `src/app/` is extension only, lint rule stops server and Android app importing it. `grep -rn "extension/src" apps/mobile apps/server` lists every shared import. When you change one of these files:
+`apps/extension/src/shared/` is code extension, server, Android app, MCP share: data types (`types.ts`), library storage, sync protocol and client, private library crypto, link helpers. Page code in `src/app/` is extension only; lint stops server, Android app, MCP importing it. `grep -rn "extension/src" apps/mobile apps/server apps/mcp` lists every shared import. When you change one of these files:
 
 - Keep it free of browser and Node APIs.
 - Run `vp run check`, which type checks and tests all apps, and `pnpm run mobile:export` when Android app imports it.

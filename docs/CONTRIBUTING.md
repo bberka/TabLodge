@@ -36,6 +36,7 @@ Install the [Vite+ CLI](https://viteplus.dev/) once, run `pnpm install`, then us
 | `pnpm run mobile:export` | Write the licences list, then bundle the Android app's JavaScript to check that it builds |
 | `pnpm run cf:setup` | Deploy the sync server to Cloudflare (see [Self hosting](self-hosting.md)) |
 | `pnpm run cf:bundle` | Rebuild `apps/server/cloudflare-deploy/worker.js` after changing the server or the sync code |
+| `vp run mcp:build` | Build the local MCP server into `apps/mcp/dist/cli.js` (see [Local MCP server](mcp.md)) |
 
 The test browser keeps its own profile in `apps/extension/.dev/`, apart from your regular one. After a rebuild, reload TabLodge on the extensions page. Headless runs (`dev:chrome --headless`, `dev:firefox --headless`) are for automated checks; see [Browser access](agents/extension.md#browser-access).
 
@@ -45,7 +46,7 @@ The test browser keeps its own profile in `apps/extension/.dev/`, apart from you
 apps/extension/   The browser extension (Chrome, Brave, Firefox)
   shell/            Manifest, icons, HTML shells, service worker
   src/app/          Extension pages, data types, and messages
-  src/shared/       Shared helpers, library storage, and the sync protocol (src/shared/sync/), also used by the server and the Android app
+  src/shared/       Shared helpers, library storage, the sync protocol (src/shared/sync/), used by server, Android app, and MCP
   src/components/ui/  UI primitives (Radix and Tailwind)
   styles/           Tailwind stylesheet for the extension pages
   scripts/          Build, packaging, dev browser, and accessibility tooling
@@ -53,6 +54,7 @@ apps/extension/   The browser extension (Chrome, Brave, Firefox)
 apps/server/      Self hosted sync server for Docker and Cloudflare (cloudflare-deploy/ is what the Deploy to Cloudflare button copies)
 apps/mobile/      Android app (Expo and React Native), in progress
 apps/site/        Website for tablodge.bbay.dev (vp run site:dev)
+apps/mcp/         Local MCP server for AI assistants ([mcp.md](mcp.md))
 scripts/          Repository wide tooling (release versioning)
 tsconfig/         TypeScript settings shared by every app
 docs/             All documentation except AGENTS.md

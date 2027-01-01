@@ -50,6 +50,6 @@ Node tests replace `TablodgeCryptoModule` with Web Crypto stand-in, so change to
 
 ## Profiling a large library
 
-`apps/mobile/scripts/perf/scenarios.ts` builds #415 scale matrix (bookmarks, columns, sessions, links, folders) on extension's `perf-fixture.ts`. `tests/large-library.test.ts` checks cost as counts, not timings (reads per bookmark, records sent for one edit, state saved per round); add case there when change touches list, search, or sync round.
+`apps/mobile/scripts/perf/scenarios.ts` builds the scale matrix (bookmarks, columns, sessions, links, folders) on extension's `perf-fixture.ts`. `tests/large-library.test.ts` checks cost as counts, not timings (reads per bookmark, records sent for one edit, state saved per round); add case there when change touches list, search, or sync round.
 
 On emulator, from `apps/mobile`: `git apply scripts/perf/probe.patch` (timing probes; undo with `git apply -R scripts/perf/probe.patch` before committing), build release APK with `EXPO_PUBLIC_PERF=1`, then run `scripts/perf/run-matrix.sh` (its header lists setup, including `adb root` and redirect for `localhost:18917`) and `node scripts/perf/collate.mjs <dir>`. Allow plain HTTP in generated `android/` manifest for that build only. Check `uptime` and state load next to numbers: busy machine and software GPU inflate them.
