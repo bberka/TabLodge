@@ -837,6 +837,26 @@ test("browser bookmark trees read like the service worker's browser import", () 
 	assert.deepEqual(names(parsed, 'bookmarks'), ['Bookmarks bar', 'Sub']);
 	assert.equal(parsed.invalid, 1);
 	assert.equal(parsed.bookmarks[0].links[0].createdAt, 1_700_000_000_000);
+	assert.deepEqual(parsed.warnings, []);
+});
+
+test('a browser bookmark tree past the node limit warns that the rest are not imported', () => {
+	const children = Array.from({length: 10_000}, (_, index) => ({
+		id: `b${index}`,
+		title: `B${index}`,
+		url: `https://b.example/${index}`,
+	}));
+	const parsed = parseBookmarkTree([
+		{
+			id: '0',
+			title: '',
+			children: [{id: '1', title: 'Bookmarks bar', children}],
+		},
+	]);
+	assert.equal(parsed.bookmarks[0].links.length, 9998);
+	assert.deepEqual(parsed.warnings, [
+		'This browser has more than 10,000 bookmarks and folders. Only the first 10,000 are imported.',
+	]);
 });
 
 test('bookmark HTML folders merge by name and unfiled links use the first column', () => {
