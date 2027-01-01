@@ -22,6 +22,12 @@ import {
 	Badge,
 	Button,
 	ConfirmationDialog,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
 	IconTooltip,
 	Input,
 	Label,
@@ -46,6 +52,7 @@ import {PROJECT} from './project';
 import {
 	catchUpSavedPages,
 	catchUpSummary,
+	manualCatchUpNeedsConfirm,
 	openSavedPagesStatus,
 	openSavedPageTabs,
 	savedPagesPlan,
@@ -360,8 +367,10 @@ export type SiteSourcesController = ReturnType<typeof useSiteSources>;
 
 export function SourcesHeaderActions({
 	controller,
+	catchUpMode,
 }: {
 	controller: SiteSourcesController;
+	catchUpMode?: SourceCatchUpMode;
 }) {
 	const {
 		privateWindow,
@@ -371,9 +380,19 @@ export function SourcesHeaderActions({
 		catchUpAll,
 		cancelCatchUp,
 	} = controller;
+	const [confirmOpen, setConfirmOpen] = useState(false);
 	if (privateWindow) {
 		return null;
 	}
+
+	const requestCatchUp = () => {
+		if (manualCatchUpNeedsConfirm(catchUpMode)) {
+			setConfirmOpen(true);
+			return;
+		}
+
+		void catchUpAll();
+	};
 
 	const hasOpenable = savedPages.openable.length > 0;
 	const skippedHint =
@@ -399,7 +418,7 @@ export function SourcesHeaderActions({
 			variant="outline"
 			size="sm"
 			disabled={openingSavedPages}
-			onClick={() => void catchUpAll()}
+			onClick={requestCatchUp}
 		>
 			<RefreshCw className="h-4 w-4" aria-hidden="true" />
 			Catch up now
@@ -407,14 +426,50 @@ export function SourcesHeaderActions({
 	) : null;
 
 	return (
-		<div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1">
-			{!catchingUp && catchUpButton && skippedHint ? (
-				<IconTooltip label={skippedHint}>{catchUpButton}</IconTooltip>
-			) : (
-				catchUpButton
-			)}
-			<AddSiteSource controller={controller} />
-		</div>
+		<>
+			<div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1">
+				{!catchingUp && catchUpButton && skippedHint ? (
+					<IconTooltip label={skippedHint}>{catchUpButton}</IconTooltip>
+				) : (
+					catchUpButton
+				)}
+				<AddSiteSource controller={controller} />
+			</div>
+			<Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+				<DialogContent size="sm">
+					<DialogHeader>
+						<DialogTitle>Catch up now?</DialogTitle>
+						<DialogDescription>
+							Catch up now opens each added site&apos;s saved page in a
+							background tab and adds missing items to that site&apos;s column
+							automatically. Cancel changes nothing.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button
+							type="button"
+							variant="outline"
+							onClick={() => {
+								setConfirmOpen(false);
+							}}
+						>
+							<X aria-hidden="true" />
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							onClick={() => {
+								setConfirmOpen(false);
+								void catchUpAll();
+							}}
+						>
+							<RefreshCw aria-hidden="true" />
+							Catch up now
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</>
 	);
 }
 
@@ -842,7 +897,7 @@ export function SiteSourcesSettings({
 					<RadioCard
 						value="ask"
 						title="Ask first"
-						description="The notice offers Add them and Not now."
+						description="Catch up now asks before it adds, and the notice offers Add them and Not now."
 					/>
 				</RadioCardGroup>
 			</div>

@@ -1673,7 +1673,12 @@ function Options() {
 							description={SOURCES_DESCRIPTION}
 							icon={Inbox}
 							className={SECTION_SCROLL_CLASS}
-							action={<SourcesHeaderActions controller={siteSources} />}
+							action={
+								<SourcesHeaderActions
+									controller={siteSources}
+									catchUpMode={settings.sourceCatchUp}
+								/>
+							}
 						>
 							<SiteSourcesSettings
 								controller={siteSources}

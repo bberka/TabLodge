@@ -4,6 +4,7 @@ import {test} from 'vite-plus/test';
 import {
 	catchUpSavedPages,
 	catchUpSummary,
+	manualCatchUpNeedsConfirm,
 	openSavedPagesStatus,
 	openSavedPageTabs,
 	SAVED_PAGES_GROUP_TITLE,
@@ -821,4 +822,10 @@ test('detectUrlBlock and detectDocumentBlock classify login redirects and captch
 		'<html><head><meta name="user-login" content="octo"></head><body></body></html>',
 	);
 	assert.equal(detectDocumentBlock(signedInGithub, github), undefined);
+});
+
+test('manual Catch up now asks first only when Ask first is chosen', () => {
+	assert.equal(manualCatchUpNeedsConfirm('ask'), true);
+	assert.equal(manualCatchUpNeedsConfirm('add'), false);
+	assert.equal(manualCatchUpNeedsConfirm(undefined), false);
 });

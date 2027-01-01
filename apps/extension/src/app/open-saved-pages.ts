@@ -1,4 +1,8 @@
-import type {Bookmark, SiteSourceStatus} from '../shared/types';
+import type {
+	Bookmark,
+	SiteSourceStatus,
+	SourceCatchUpMode,
+} from '../shared/types';
 import {isRecord} from '../shared/library-values';
 import {
 	savedPageHostsForBookmarks,
@@ -13,6 +17,9 @@ import {
 
 export const SAVED_PAGES_GROUP_TITLE = 'Saved pages';
 export const CATCH_UP_PAGE_TIMEOUT_MS = 20_000;
+export const manualCatchUpNeedsConfirm = (
+	mode: SourceCatchUpMode | undefined,
+) => mode === 'ask';
 const DEFAULT_MESSAGE_RETRY_MS = 250;
 const MAX_MESSAGE_ATTEMPTS = 8;
 

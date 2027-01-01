@@ -531,29 +531,31 @@ function Help() {
 							pages background tab group (or plain background tab where tab
 							groups aren&apos;t supported), adds missing items, closes each tab
 							when done, skips signed-out, blocked, or timed-out pages, and
-							shows one summary at the end; Instagram saved is skipped because
-							its saved page address includes your username, so open it from
-							your Instagram profile. Catch-up also runs when you open a saved
-							page yourself once the page loads its list, though some sites load
-							their list only when you switch to the tab. When some of the saved
-							items it shows are not in {PROJECT.name}, they are added to the
-							site&apos;s column in the order the site lists them, and a notice
-							says how many, with Undo. The time to undo starts when you first
-							see the notice, so a background tab you open later still offers
-							it, for up to seven days. Under When a saved page has items{' '}
-							{PROJECT.name} lacks, choose Ask first to be offered Add them and
-							Not now instead; Not now keeps the notice quiet until something
-							new appears there, and an item answered Not now is never added
-							automatically. It counts only what the page has loaded, so scroll
-							down, or go to the next page, for more; X keeps only the posts
-							near the screen, so it counts those. Saved comments are included
-							on old Reddit only. Someone else&apos;s GitHub stars are never
-							offered. The other sites don&apos;t offer this yet. Hacker News,
-							Letterboxd, Goodreads, and IMDb lists can be public, and telling
-							your own list from someone else&apos;s has not been checked on a
-							signed-in page. The saved pages of Stack Overflow, Lobsters,
-							dev.to, Bluesky, SoundCloud, Spotify, Medium, and Substack have
-							not been checked on a signed-in account with saves.
+							shows one summary at the end; with Ask first chosen, it asks
+							before it adds. Instagram saved is skipped because its saved page
+							address includes your username, so open it from your Instagram
+							profile. Catch-up also runs when you open a saved page yourself
+							once the page loads its list, though some sites load their list
+							only when you switch to the tab. When some of the saved items it
+							shows are not in {PROJECT.name}, they are added to the site&apos;s
+							column in the order the site lists them, and a notice says how
+							many, with Undo. The time to undo starts when you first see the
+							notice, so a background tab you open later still offers it, for up
+							to seven days. Under When a saved page has items {PROJECT.name}{' '}
+							lacks, choose Ask first to be offered Add them and Not now
+							instead, and Catch up now asks before it adds; Not now keeps the
+							notice quiet until something new appears there, and an item
+							answered Not now is never added automatically. It counts only what
+							the page has loaded, so scroll down, or go to the next page, for
+							more; X keeps only the posts near the screen, so it counts those.
+							Saved comments are included on old Reddit only. Someone
+							else&apos;s GitHub stars are never offered. The other sites
+							don&apos;t offer this yet. Hacker News, Letterboxd, Goodreads, and
+							IMDb lists can be public, and telling your own list from someone
+							else&apos;s has not been checked on a signed-in page. The saved
+							pages of Stack Overflow, Lobsters, dev.to, Bluesky, SoundCloud,
+							Spotify, Medium, and Substack have not been checked on a signed-in
+							account with saves.
 						</>
 					),
 					searchText:
