@@ -261,10 +261,18 @@ export function createMcpSyncStore(
 			}
 
 			await syncAndVerify();
+			const before = {store, trash};
 			const updated = work({store, trash});
 			store = updated.store;
 			trash = updated.trash;
-			await syncAndVerify();
+			try {
+				await syncAndVerify();
+			} catch (error) {
+				store = before.store;
+				trash = before.trash;
+				throw error;
+			}
+
 			return updated.result;
 		},
 

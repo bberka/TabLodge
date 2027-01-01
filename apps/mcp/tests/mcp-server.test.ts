@@ -752,6 +752,81 @@ describe('TabLodge MCP write tools, Trash, and Undo', () => {
 
 		syncStore.stop();
 	});
+
+	it('rolls back a mutation when the sync after it fails and does not duplicate on retry', async () => {
+		const harness = createHarness();
+		harness.log.push(makeSeedChanges(harness.now), harness.now);
+		let failNextPush = false;
+		const fetchImpl = async (
+			url: string,
+			init: RequestInit,
+		): Promise<Response> => {
+			if (
+				failNextPush &&
+				init.method === 'POST' &&
+				url.endsWith('/v1/changes')
+			) {
+				failNextPush = false;
+				return Response.json(
+					{error: 'temporary failure'},
+					{
+						status: 500,
+						headers: {'content-type': 'application/json'},
+					},
+				);
+			}
+
+			return harness.fetch(url, init);
+		};
+
+		const syncStore = createMcpSyncStore(
+			{url: SERVER_URL, token: VALID_TOKEN, allowWrites: true},
+			{fetch: fetchImpl, now: () => harness.now},
+		);
+		const server = createMcpServer({
+			name: 'tablodge-mcp',
+			version: '0.1.0',
+			tools: createMcpTools(syncStore, () => harness.now),
+		});
+
+		const before = (await callTool(server, 'list_bookmarks')).result as {
+			structuredContent: {total: number};
+		};
+		expect(before.structuredContent.total).toBe(2);
+
+		failNextPush = true;
+		const failed = await callTool(server, 'add_bookmark', {
+			url: 'https://example.com/rollback',
+			title: 'Rollback Candidate',
+		});
+		expect(failed.result).toMatchObject({isError: true});
+
+		const afterFailure = (await callTool(server, 'list_bookmarks')).result as {
+			structuredContent: {total: number};
+		};
+		expect(afterFailure.structuredContent.total).toBe(2);
+
+		const retried = await callTool(server, 'add_bookmark', {
+			url: 'https://example.com/rollback',
+			title: 'Rollback Candidate',
+		});
+		expect(retried.result).toHaveProperty('structuredContent');
+
+		const afterRetry = (await callTool(server, 'list_bookmarks')).result as {
+			structuredContent: {
+				total: number;
+				bookmarks: Array<{url: string}>;
+			};
+		};
+		expect(afterRetry.structuredContent.total).toBe(3);
+		expect(
+			afterRetry.structuredContent.bookmarks.filter(
+				(bookmark) => bookmark.url === 'https://example.com/rollback',
+			),
+		).toHaveLength(1);
+
+		syncStore.stop();
+	});
 });
 
 describe('TabLodge MCP stdio transport', () => {
